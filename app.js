@@ -1505,15 +1505,27 @@ async function loadAdminData(){
       if(k.is_active)act+='<button class="btn btn-danger btn-sm" onclick="blockKey('+k.id+')">Блок</button> ';
       else act+='<button class="btn btn-success btn-sm" onclick="unblockKey('+k.id+')">Разблок</button> ';
       if(k.device_id)act+='<button class="btn btn-warn btn-sm" onclick="resetDevice('+k.id+')">Сброс</button> ';
+      act+='<button class="btn btn-ghost btn-sm" title="Привязать к Telegram — ключ появится в боте в «Мои ключи»" onclick="setKeyTelegram('+k.id+',\''+(k.telegram_id||'')+'\')">TG'+(k.telegram_id?' ✓':'')+'</button> ';
       act+='<button class="btn btn-ghost btn-sm" onclick="deleteKey('+k.id+')">Удалить</button>';
     } else act+='<button class="btn btn-warn btn-sm" onclick="resetDevice('+k.id+')">Сброс устройства</button>';
     return'<tr>'+ 
       '<td><code style="font-size:12px;font-weight:700;color:var(--accent)">'+esc(k.key)+'</code></td>'+ 
-      '<td>'+esc(k.master_name||'—')+'</td>'+ 
+      '<td>'+esc(k.master_name||'—')+(k.telegram_id?'<div style="font-size:11px;color:var(--text3)">TG: '+esc(String(k.telegram_id))+'</div>':'')+'</td>'+ 
       '<td>'+st+'</td><td>'+dev+'</td>'+ 
       '<td style="color:var(--text2);font-size:12px">'+lu+'</td>'+ 
       '<td><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">'+act+'</div></td></tr>';
   }).join('');
+}
+
+function setKeyTelegram(id,cur){
+  appPrompt('Telegram ID клиента (число из бота, «Мои ключи»). Пусто — отвязать:',async function(val){
+    val=String(val||'').trim();
+    if(val&&!/^\d{5,15}$/.test(val)){toast('Telegram ID — это только цифры','error');return;}
+    var args=Object.assign(rpcAuthParams(),{p_target_id:id,p_telegram_id:val?Number(val):null});
+    var res=await sb.rpc('kp_admin_set_telegram',args);
+    if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка'),'error');return;}
+    toast(val?'Ключ привязан к Telegram ✓':'Привязка снята','success');loadAdminData();
+  },cur||'');
 }
 
 async function addDays(id){

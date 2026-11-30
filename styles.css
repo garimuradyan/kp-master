@@ -5188,3 +5188,18 @@ input::placeholder, textarea::placeholder { color: var(--text3) !important; }
   .history-clear-btn{width:100%!important;margin-left:0!important;justify-content:center!important}
   .history-filters>.btn{width:100%!important;margin-left:0!important;justify-content:center!important}
 }
+
+/* ═══════════════════════════════════════
+   Роли «только просмотр» (сервер всё равно запрещает изменения)
+   ═══════════════════════════════════════ */
+body.kp-ro-kp [onclick^="openContactModal"],
+body.kp-ro-kp [onclick^="deleteContact"],
+body.kp-ro-kp [onclick^="newKpFromContact"],
+body.kp-ro-kp [onclick^="importContacts"],
+body.kp-ro-kp [onclick^="showPage('new'"],
+body.kp-ro-kp [onclick^="kbAddCard"],
+body.kp-ro-kp .contacts-td-check,
+body.kp-ro-wh .wh-ops,
+body.kp-ro-emp #page-employees [onclick^="openEmployeeForm"],
+body.kp-ro-emp #page-employees [onclick^="resetEmpDevices"],
+body.kp-ro-emp #page-employees [onclick^="deleteEmployee"]{display:none!important}

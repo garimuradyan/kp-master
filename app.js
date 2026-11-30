@@ -2,6 +2,11 @@
 window.KP_APP_VERSION='v76-v74-plus-clear-contract-names';
 var SURL='https://jjfkkvjkjnenwyuiznzv.supabase.co';
 var SKEY='sb_publishable_GH0SGWZlueuHL_jWB4zY5Q_Z8BXdfpI';
+// Открыт локально (localhost) — работаем с тестовой базой, а не с рабочей
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+  SURL='https://shwqnjnojvfpllsqrzph.supabase.co';
+  SKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNod3Fuam5vanZmcGxsc3FyenBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMzkwMTQsImV4cCI6MjExMTYxNTAxNH0.RoLCcoQ5G6g8FyNihzPEYhLZhFg7ttm5aDPwGp9328U';
+}
 var sb=null;
 try{
   if(window.supabase&&window.supabase.createClient){sb=window.supabase.createClient(SURL,SKEY);}
@@ -171,6 +176,7 @@ function setAuthMsg(msg,color){
 }
 
 function doLogout(){
+  if(currentEmployeeData&&sb){try{sb.rpc('kp_logout_session',rpcAuthParams()).then(function(){},function(){});}catch(e){}}
   if(demoTimer){clearInterval(demoTimer);demoTimer=null;}
   localStorage.removeItem('kp_access_key');localStorage.removeItem('kp_key_id');
   localStorage.removeItem('kp_employee_id');localStorage.removeItem('kp_crm_role');
@@ -209,6 +215,8 @@ function showApp(){
     }
   }
   initRoleNav();
+  var _act=document.querySelector('.page.active');
+  if(!_act||!kpPageAllowed(_act.id.replace('page-',''))){var _fp=kpFirstAllowedPage();showPage(_fp,document.getElementById('bnav-'+_fp));}
   if(typeof updateSidebarProfile==='function')updateSidebarProfile();
   loadUserData();
 }
@@ -320,6 +328,7 @@ function showPage(name,el){
     setAuthMsg('Введите ключ доступа, чтобы открыть рабочие разделы','var(--danger)');
     return;
   }
+  if(!kpPageAllowed(name)){name=kpFirstAllowedPage();el=document.getElementById('bnav-'+name);}
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.bottom-nav-btn').forEach(function(b){b.classList.remove('active');});
   document.getElementById('page-'+name).classList.add('active');
@@ -1139,7 +1148,7 @@ function _getFilteredHistory(){
 function renderHistory(){
   var list=document.getElementById('historyList');
   var role=getCrmRole();
-  var readOnly=(role==='master'||role==='accountant');
+  var readOnly=!kpCanEditKP();
   var data=_getFilteredHistory();
   var hasFilter=(_historyFilter.q||'')||_historyFilter.clientName||_historyFilter.dateFrom||_historyFilter.dateTo;
   if(!data.length){
@@ -2271,21 +2280,24 @@ async function doEmployeeLogin(){
   currentKeyData=comp;
   currentKeyId=comp.id;
   localStorage.setItem('kp_employee_id',emp.id);
-  localStorage.setItem('kp_access_key',comp.key);
+  if(!res.data.session){setAuthMsg('Ошибка входа');return;}
+  localStorage.setItem('kp_access_key',res.data.session);
   localStorage.setItem('kp_key_id',String(comp.id));
   showApp();
 }
 
 async function verifyEmployeeSession(empId,silent){
   if(!sb){if(!silent)setAuthMsg('Ошибка соединения.');return;}
-  var res;
-  try{res=await sb.rpc('kp_verify_employee',{p_employee_id:empId,p_fingerprint:getDeviceId()});}
-  catch(e){if(!silent)setAuthMsg('Ошибка проверки');return;}
-  if(res.error||rpcFailed(res)){
-    localStorage.removeItem('kp_employee_id');
-    var sk=localStorage.getItem('kp_access_key'),sid=localStorage.getItem('kp_key_id');
-    if(sk&&sid)verifyKey(sk,parseInt(sid,10),true);
-    else showPublicLanding();
+  var tok=localStorage.getItem('kp_access_key')||'',kid=parseInt(localStorage.getItem('kp_key_id')||'0',10);
+  var res=null;
+  if(tok.indexOf('S-')===0&&kid){
+    try{res=await sb.rpc('kp_verify_session',{p_key_id:kid,p_key:tok,p_device_id:getDeviceId()});}
+    catch(e){if(!silent)setAuthMsg('Ошибка проверки');return;}
+  }
+  if(!res||res.error||rpcFailed(res)){
+    localStorage.removeItem('kp_employee_id');localStorage.removeItem('kp_access_key');localStorage.removeItem('kp_key_id');
+    showPublicLanding();
+    if(!silent||tok)setAuthMsg('Сессия истекла. Войдите заново.','var(--text2)');
     return;
   }
   var emp=res.data.employee,comp=res.data.company;
@@ -2297,14 +2309,27 @@ async function verifyEmployeeSession(empId,silent){
 // Ролевая навигация
 // ================================================================
 
+var KP_ALL_PAGES=['dashboard','new','deals','contacts','history','schedule','analytics','tasks','kanban','files','calls','master','accountant','warehouse','employees','settings','about'];
 var _crmRoleMap={
-  manager:    ['new','deals','history','schedule','tasks','analytics','warehouse','settings','about'],
-  director:   ['new','deals','history','schedule','tasks','analytics','warehouse','settings','employees','about'],
-  master:     ['history','schedule','tasks','settings','about'],
-  accountant: ['accountant','deals','history','analytics','schedule','settings','about'],
-  warehouse:  ['warehouse','schedule','settings','about'],
-  admin:      ['new','deals','master','accountant','warehouse','history','schedule','tasks','analytics','settings','employees','about','admin'],
+  director:   KP_ALL_PAGES,
+  admin:      KP_ALL_PAGES,
+  manager:    KP_ALL_PAGES.filter(function(p){return p!=='accountant';}),
+  accountant: ['dashboard','deals','history','kanban','analytics','warehouse','contacts','tasks','accountant','about'],
+  warehouse:  ['warehouse','deals','history','kanban','schedule','tasks','about'],
+  master:     ['schedule','tasks','about']
 };
+// superadmin и ключ компании — это владелец (директор)
+function kpNormRole(r){return(r==='superadmin'||r==='director'||!r)?'director':r;}
+function kpRoleCanEditKP(r){r=kpNormRole(r);return r==='director'||r==='admin'||r==='manager';}
+function kpRoleCanEditWarehouse(r){return kpRoleCanEditKP(r)||kpNormRole(r)==='warehouse';}
+function kpRoleCanManageEmployees(r){r=kpNormRole(r);return r==='director'||r==='admin';}
+function kpCanEditKP(){return kpRoleCanEditKP(getCrmRole());}
+function kpCanEditWarehouse(){return kpRoleCanEditWarehouse(getCrmRole());}
+function kpPageAllowed(page,role){
+  if(page==='admin')return !!(currentKeyData&&currentKeyData.is_admin&&!currentEmployeeData);
+  return(_crmRoleMap[kpNormRole(role||getCrmRole())]||[]).indexOf(page)>-1;
+}
+function kpFirstAllowedPage(role){var l=_crmRoleMap[kpNormRole(role||getCrmRole())]||['about'];return l.indexOf('new')>-1?'new':l[0];}
 
 function getCrmRole(){
   if(currentEmployeeData&&currentEmployeeData.role)return currentEmployeeData.role;
@@ -2315,26 +2340,24 @@ function getCrmRole(){
 }
 
 function applyRoleNav(role){
-  var isAdmin=currentKeyData&&currentKeyData.is_admin;
-  var allowed=_crmRoleMap[role]||_crmRoleMap.manager;
-  if(isAdmin)allowed=_crmRoleMap.admin;
-  document.querySelectorAll('.bottom-nav-btn[data-roles]').forEach(function(btn){
-    var id=btn.id||'';
-    var page=id.replace('bnav-','');
-    var roles=(btn.getAttribute('data-roles')||'').split(',');
-    var show=roles.indexOf('all')>-1||roles.indexOf(role)>-1||(isAdmin&&roles.indexOf('admin')>-1);
-    if(isAdmin&&id!=='bnav-about')show=true;
-    // суперадмин-панель — отдельно
-    if(id==='bnav-admin'){btn.style.display=isAdmin?'':'none';return;}
-    btn.style.display=show?'':'none';
+  var isAdmin=!!(currentKeyData&&currentKeyData.is_admin&&!currentEmployeeData);
+  document.querySelectorAll('.bottom-nav-btn[id^="bnav-"]').forEach(function(btn){
+    var page=btn.id.replace('bnav-','');
+    btn.style.display=(page==='admin'?isAdmin:kpPageAllowed(page,role))?'':'none';
   });
+  document.querySelectorAll('.sidebar-nav-item[data-page]').forEach(function(item){
+    var page=item.getAttribute('data-page');
+    item.style.display=(page==='admin'?isAdmin:kpPageAllowed(page,role))?'':'none';
+  });
+  document.body.classList.toggle('kp-ro-kp',!kpRoleCanEditKP(role));
+  document.body.classList.toggle('kp-ro-wh',!kpRoleCanEditWarehouse(role));
+  document.body.classList.toggle('kp-ro-emp',!kpRoleCanManageEmployees(role));
   // переключатель ролей — только директор ключом (не сотрудник)
   var sw=document.getElementById('roleSwitcher');
   if(sw){
     var showSw=(currentKeyData&&!currentKeyData.is_admin&&!currentEmployeeData&&(currentKeyData.role==='director'));
     sw.style.display=showSw?'':'none';
   }
-  // подсветить активную кнопку переключателя
   document.querySelectorAll('.rs-btn').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-role')===role);});
 }
 
@@ -2343,8 +2366,7 @@ function setCrmRole(role){
   try{localStorage.setItem('kp_crm_role',role);}catch(e){}
   applyRoleNav(role);
   // перейти на первую доступную страницу
-  var allowed=_crmRoleMap[role]||[];
-  var first=allowed[0]||'new';
+  var first=kpFirstAllowedPage(role);
   var btn=document.getElementById('bnav-'+first);
   showPage(first,btn);
 }
@@ -2365,7 +2387,7 @@ async function sha256hex(str){
   return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
 }
 
-var ROLE_LABELS={director:'Директор',admin:'Администратор',manager:'Менеджер',accountant:'Бухгалтер',master:'Мастер'};
+var ROLE_LABELS={director:'Директор',admin:'Администратор',manager:'Менеджер',accountant:'Бухгалтер',master:'Мастер',warehouse:'Складовщик'};
 var ROLE_DEVICE_LIMITS={director:3,admin:2,manager:2,accountant:2,master:1};
 
 async function loadEmployees(){
@@ -3244,8 +3266,9 @@ function openAddTaskModal(){
   var me = currentEmployeeData ? currentEmployeeData.name : (currentKeyData ? (currentKeyData.master_name||'') : '');
   sel.innerHTML = '<option value="">— Не назначено —</option>';
   if(me) sel.innerHTML += '<option value="'+esc(me)+'" selected>'+esc(me)+' (я)</option>';
-  if(employeesData && employeesData.length){
-    employeesData.forEach(function(e){
+  var team = (employeesData && employeesData.length) ? employeesData : (teamData || []);
+  if(team.length){
+    team.forEach(function(e){
       if(e.name !== me) sel.innerHTML += '<option value="'+esc(e.name)+'">'+esc(e.name)+'</option>';
     });
   }
@@ -3393,7 +3416,7 @@ function _renderKanbanMobile(colCards, fmtMoney){
       +'<div class="kbm-row"><span class="kbm-client">'+esc(h.clientName||'Клиент')+'</span>'+(h.total?'<span class="kbm-sum">'+fmtMoney(h.total)+'</span>':'')+'</div>'
       +(desc?'<div class="kbm-desc">'+esc(desc)+'</div>':'')
       +'<div class="kbm-row"><span class="kbm-meta">'+esc(meta)+'</span>'
-      +'<button class="kbm-move" onclick="event.stopPropagation();kbToggleMove(\''+h.id+'\')">Стадия '+(open?'▴':'▾')+'</button></div>'
+      +(kpCanEditKP()?'<button class="kbm-move" onclick="event.stopPropagation();kbToggleMove(\''+h.id+'\')">Стадия '+(open?'▴':'▾')+'</button>':'')+'</div>'
       +menu+'</div>';
   }).join('') : '<div class="kbm-empty">В этой стадии сделок нет</div>';
   box.innerHTML = '<div class="kbm-tabs">'+tabs+'</div>'
@@ -3409,6 +3432,7 @@ function kbToggleMove(id){ _kbMoveOpen = String(_kbMoveOpen)===String(id) ? null
 function kbOpenCard(id){
   var h = (historyData||[]).find(function(x){return String(x.id)===String(id);});
   if(!h) return;
+  if(!kpCanEditKP()){if(typeof openHistoryPreview==='function')openHistoryPreview(h.id);return;}
   loadFromHistory(h.id);
 }
 
@@ -3419,7 +3443,7 @@ function kbAddCard(colStatus){
 }
 
 function _initKanbanSortable(){
-  if(!window.Sortable) return;
+  if(!window.Sortable || !kpCanEditKP()) return;
   document.querySelectorAll('.kb-cards-wrap').forEach(function(wrap){
     Sortable.create(wrap,{
       group:'kanban',

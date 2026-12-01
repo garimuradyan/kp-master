@@ -7,6 +7,27 @@ if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
   SURL='https://shwqnjnojvfpllsqrzph.supabase.co';
   SKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNod3Fuam5vanZmcGxsc3FyenBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMzkwMTQsImV4cCI6MjExMTYxNTAxNH0.RoLCcoQ5G6g8FyNihzPEYhLZhFg7ttm5aDPwGp9328U';
 }
+// Журнал ошибок: необработанные ошибки уходят боту, он пишет их в базу и уведомляет владельца
+(function(){
+  var URL_='https://late-wildflower-7e0e.gari1998vedimail-ru.workers.dev/log-error',sent=0,seen={};
+  var IGNORE=/^(Script error\.?|ResizeObserver loop)/;
+  function report(msg,src,line,stack){
+    try{
+      msg=String(msg||'');if(!msg||IGNORE.test(msg)||sent>=5)return;
+      var k=msg+'|'+src+'|'+line;if(seen[k])return;seen[k]=1;sent++;
+      var act=document.querySelector('.page.active');
+      var body={message:msg.slice(0,500),source:String(src||'').split('/').pop().split('?')[0].slice(0,200),line:String(line||''),
+        stack:String(stack||'').slice(0,2000),page:act?act.id.replace('page-',''):'',
+        role:(typeof currentKeyData!=='undefined'&&currentKeyData&&typeof getCrmRole==='function')?getCrmRole():'',
+        company_id:(typeof currentKeyId!=='undefined'&&currentKeyId)?String(currentKeyId):'',
+        app_version:window.KP_APP_VERSION||'',user_agent:navigator.userAgent,url:location.origin+location.pathname};
+      fetch(URL_,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify(body)}).catch(function(){});
+    }catch(e){}
+  }
+  window.addEventListener('error',function(e){if(e&&e.message)report(e.message,e.filename,e.lineno,e.error&&e.error.stack);});
+  window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;report((r&&r.message)||String(r),'','',r&&r.stack);});
+  window.kpReportError=report;
+})();
 var sb=null;
 try{
   if(window.supabase&&window.supabase.createClient){sb=window.supabase.createClient(SURL,SKEY);}
@@ -1515,6 +1536,7 @@ async function loadAdminData(){
       '<td style="color:var(--text2);font-size:12px">'+lu+'</td>'+ 
       '<td><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">'+act+'</div></td></tr>';
   }).join('');
+  loadAdminErrors();
 }
 
 function setKeyTelegram(id,cur){
@@ -1526,6 +1548,36 @@ function setKeyTelegram(id,cur){
     if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка'),'error');return;}
     toast(val?'Ключ привязан к Telegram ✓':'Привязка снята','success');loadAdminData();
   },cur||'');
+}
+
+async function loadAdminErrors(){
+  var box=document.getElementById('adminErrorsList');if(!box)return;
+  var res=await sb.rpc('kp_admin_errors',rpcAuthParams());
+  if(res.error||rpcFailed(res)){box.textContent=rpcMsg(res,'Не удалось загрузить журнал');return;}
+  var list=res.data.errors||[];
+  var cnt=document.getElementById('adminErrorsCount');if(cnt)cnt.textContent=list.length?'('+list.length+')':'';
+  if(!list.length){box.innerHTML='<div style="padding:8px 0;color:var(--success)">Ошибок нет ✓</div>';return;}
+  box.innerHTML=list.map(function(e){
+    var when=new Date(e.last_seen).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    var meta=[when,e.count>1?('×'+e.count):'',e.page?('раздел «'+e.page+'»'):'',e.role||'',
+      e.company?e.company:(e.company_id?('компания id '+e.company_id):''),e.source?(e.source):''].filter(Boolean).join(' · ');
+    return '<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px">'+
+      '<div style="display:flex;gap:8px;align-items:flex-start"><code style="flex:1;min-width:0;overflow-wrap:anywhere;color:var(--danger);font-size:12px">'+esc(e.message)+'</code>'+
+      '<button class="btn btn-ghost btn-sm" title="Удалить запись" onclick="clearAdminErrors('+e.id+')">✕</button></div>'+
+      '<div style="font-size:11px;color:var(--text3);margin-top:4px">'+esc(meta)+'</div>'+
+      (e.stack?'<details style="margin-top:6px"><summary style="font-size:11px;color:var(--text3);cursor:pointer">Подробности</summary>'+
+        '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;margin:6px 0 0;color:var(--text2)">'+esc(e.stack)+'\n\n'+esc(e.user_agent||'')+'\n'+esc(e.url||'')+' '+esc(e.app_version||'')+'</pre></details>':'')+
+    '</div>';
+  }).join('');
+}
+
+function clearAdminErrors(id){
+  var run=async function(){
+    var res=await sb.rpc('kp_admin_errors_clear',Object.assign(rpcAuthParams(),{p_id:id||null}));
+    if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка'),'error');return;}
+    loadAdminErrors();
+  };
+  if(id)run();else appConfirm('Очистить весь журнал ошибок?',run);
 }
 
 async function addDays(id){

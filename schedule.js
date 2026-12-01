@@ -578,7 +578,10 @@
     if(document.getElementById('page-schedule') && document.getElementById('page-schedule').classList.contains('active')){
       renderSchedule();
     }
+    if(typeof window.refreshNotifs === 'function') window.refreshNotifs();
   };
+
+  window.getScheduleJobs = function(){ return scheduleJobs; };
 
   function ensureScheduleLoaded(){
     var key = storageKey();

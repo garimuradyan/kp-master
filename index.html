@@ -425,11 +425,19 @@
     </button>
     <button class="sidebar-nav-item" data-page="accountant" id="sidebar-bnav-accountant" onclick="navTo('accountant')" style="display:none">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-      Бухгалтер
+      Итоги
+    </button>
+    <button class="sidebar-nav-item" data-page="service" id="sidebar-bnav-service" onclick="navTo('service')" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      ТО и гарантия
     </button>
     <button class="sidebar-nav-item" data-page="warehouse" id="sidebar-bnav-warehouse" onclick="navTo('warehouse')" style="display:none">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
       Склад
+    </button>
+    <button class="sidebar-nav-item" data-page="catalog" id="sidebar-bnav-catalog" onclick="navTo('catalog')" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      Каталог
     </button>
     <button class="sidebar-nav-item" data-page="employees" id="sidebar-bnav-employees" onclick="navTo('employees')" style="display:none">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -523,8 +531,11 @@
 <button class="bottom-nav-btn" id="bnav-master" data-roles="master,director,admin" onclick="showPage('master',this)" style="display:none">
 <span class="bnav-icon">🔧</span>Мастер
     </button>
-<button class="bottom-nav-btn" id="bnav-accountant" data-roles="accountant,director,admin" onclick="showPage('accountant',this)" style="display:none">
-<span class="bnav-icon">💰</span>Бухгалтер
+<button class="bottom-nav-btn" id="bnav-accountant" data-roles="manager,accountant,director,admin" onclick="showPage('accountant',this)" style="display:none">
+<span class="bnav-icon">💰</span>Итоги
+    </button>
+<button class="bottom-nav-btn" id="bnav-service" data-roles="manager,director,admin" onclick="showPage('service',this)" style="display:none">
+<span class="bnav-icon">🛠</span>ТО
     </button>
 <button class="bottom-nav-btn" id="bnav-warehouse" data-roles="warehouse,director,admin" onclick="showPage('warehouse',this)" style="display:none">
 <span class="bnav-icon">📦</span>Склад
@@ -836,19 +847,43 @@
 
 <div class="page" id="page-settings">
 <div class="page-header">
-  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Настройки Мастера</div>
-  <div class="page-header-sub">Параметры, шаблоны и стиль КП</div>
+  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Настройки</div>
+  <div class="page-header-sub">Реквизиты компании, печать, подпись, шаблоны и стиль КП</div>
 </div>
-<div class="card">
-<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.314 2.686-6 6-6s6 2.686 6 6"/></svg></span> Мои данные</div>
-<p style="font-size:12px;color:var(--text3);margin-bottom:14px">Все поля необязательны</p>
+<div class="card" id="companyCard">
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="1.5" width="10" height="13" rx="1"/><line x1="6" y1="4.5" x2="6.01" y2="4.5"/><line x1="10" y1="4.5" x2="10.01" y2="4.5"/><line x1="6" y1="7.5" x2="6.01" y2="7.5"/><line x1="10" y1="7.5" x2="10.01" y2="7.5"/><path d="M6.5 14.5v-3h3v3"/></svg></span> Компания</div>
+<p class="settings-note">Реквизиты, печать и подпись сами подставляются в КП, договоры и акты. Заполните то, что нужно в ваших документах.</p>
+<div class="legal-form-seg" id="legalFormSeg" role="group" aria-label="Форма компании">
+<button type="button" data-form="ip" onclick="setLegalForm('ip')">ИП</button>
+<button type="button" data-form="ooo" onclick="setLegalForm('ooo')">ООО</button>
+<button type="button" data-form="self" onclick="setLegalForm('self')">Самозанятый</button>
+</div>
 <div class="form-grid">
-<div class="field span2"><label>ФИО</label><input id="s-company" placeholder="Иванов Иван Иванович" type="text"/></div>
-<div class="field"><label>Телефон</label><input id="s-phone" placeholder="+7 (999) 000-00-00" type="tel"/></div>
-<div class="field"><label>Email</label><input id="s-email" placeholder="master@mail.ru" type="email"/></div>
+<div class="field span2"><label id="l-company">Наименование</label><input id="s-company" maxlength="160" placeholder="ИП Иванов Иван Иванович" type="text"/></div>
+<div class="field"><label>ИНН</label><input id="s-inn" inputmode="numeric" maxlength="12" placeholder="770000000000" type="text"/></div>
+<div class="field lf-ooo"><label>КПП</label><input id="s-kpp" inputmode="numeric" maxlength="9" placeholder="770001001" type="text"/></div>
+<div class="field lf-ip lf-ooo"><label id="l-ogrn">ОГРНИП</label><input id="s-ogrn" inputmode="numeric" maxlength="15" placeholder="320770000000000" type="text"/></div>
+<div class="field span2"><label>Юридический адрес</label><input id="s-legal-address" maxlength="250" placeholder="г. Москва, ул. Примерная, д. 1, оф. 10" type="text"/></div>
 <div class="field"><label>Город</label><input id="s-city" placeholder="Москва" type="text"/></div>
-<div class="field"><label>ИНН</label><input id="s-inn" placeholder="123456789012" type="text"/></div>
-<div class="field span2"><label>Доп. реквизиты</label><textarea id="s-requisites" placeholder="ОГРНИП и т.д." style="min-height:52px"></textarea></div>
+<div class="field"><label>Телефон</label><input id="s-phone" placeholder="+7 (999) 000-00-00" type="tel"/></div>
+<div class="field span2"><label>Email</label><input id="s-email" placeholder="info@company.ru" type="email"/></div>
+</div>
+<div class="settings-subtitle">Банк</div>
+<div class="form-grid">
+<div class="field span2"><label>Расчётный счёт</label><input id="s-bank-account" inputmode="numeric" maxlength="20" placeholder="40702810000000000000" type="text"/></div>
+<div class="field"><label>БИК</label><input id="s-bik" inputmode="numeric" maxlength="9" placeholder="044525000" type="text"/></div>
+<div class="field"><label>Корр. счёт</label><input id="s-corr-account" inputmode="numeric" maxlength="20" placeholder="30101810000000000000" type="text"/></div>
+<div class="field span2"><label>Банк</label><input id="s-bank-name" maxlength="160" placeholder="ПАО Сбербанк" type="text"/></div>
+</div>
+<div class="settings-subtitle lf-ooo">Руководитель</div>
+<div class="form-grid lf-ooo">
+<div class="field span2"><label>ФИО руководителя</label><input id="s-director-name" maxlength="120" placeholder="Иванов Иван Иванович" type="text"/></div>
+<div class="field"><label>Должность</label><input id="s-director-position" maxlength="80" placeholder="Генеральный директор" type="text"/></div>
+<div class="field"><label>Действует на основании</label><input id="s-director-basis" maxlength="80" placeholder="Устава" type="text"/></div>
+</div>
+<div class="settings-subtitle">Дополнительно</div>
+<div class="form-grid">
+<div class="field span2"><label>Доп. реквизиты</label><textarea id="s-requisites" placeholder="Любые сведения, которые нужно показать в документах" style="min-height:52px"></textarea></div>
 <div class="field span2"><label>Гарантия / условия</label><textarea id="s-warranty" placeholder="Гарантия на работы 2 года..."></textarea></div>
 </div>
 </div>
@@ -874,14 +909,26 @@
 </div>
 </div>
 <div class="card">
-<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5a2.121 2.121 0 0 1 3 3L5.5 14H2v-3.5L11 2.5z"/></svg></span> Подпись мастера</div>
-<p class="settings-note">Расписывайтесь пальцем на телефоне или мышкой на компьютере. Сохранённая подпись автоматически подставится в договор и акт.</p>
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5a2.121 2.121 0 0 1 3 3L5.5 14H2v-3.5L11 2.5z"/></svg></span> Подпись и печать</div>
+<p class="settings-note">Расписывайтесь пальцем на телефоне или мышкой на компьютере. Подпись и печать сами подставятся в договор и акт.</p>
 <div class="signature-pad-wrap">
 <canvas id="signatureCanvas" width="640" height="180"></canvas>
 </div>
 <div class="modal-actions" style="justify-content:flex-start;margin-top:10px">
 <button class="btn btn-ghost btn-sm" onclick="clearSignaturePad()">Очистить</button>
 <button class="btn btn-primary btn-sm" onclick="saveSignaturePad()">Сохранить подпись</button>
+</div>
+<div class="settings-subtitle">Печать</div>
+<p class="settings-note">Сфотографируйте оттиск печати на белом листе или загрузите скан. Белый фон программа уберёт сама, печать останется цветной.</p>
+<div class="stamp-row">
+<div class="stamp-zone" id="stampZone" onclick="document.getElementById('stampInput').click()" role="button" tabindex="0" aria-label="Загрузить печать">
+<input accept="image/*" id="stampInput" onchange="handleStamp(event)" style="display:none" type="file"/>
+<div id="stampPreviewWrap"></div>
+</div>
+<div class="stamp-actions">
+<button class="btn btn-ghost btn-sm" onclick="document.getElementById('stampInput').click()">Загрузить печать</button>
+<button class="btn btn-ghost btn-sm" onclick="clearStamp()">Удалить печать</button>
+</div>
 </div>
 </div>
 <div class="card">
@@ -896,16 +943,39 @@
 <div class="field"><label>Текст договора поставки оборудования</label><textarea id="s-supply-contract-body" class="contract-template-textarea" spellcheck="true"></textarea></div>
 <div style="margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="resetSupplyContractTemplate()">Вернуть стандартный договор поставки</button></div>
 </div>
-<div class="card">
-<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 17v-10h4a3 3 0 0 1 0 6h-6"/><path d="M14 15h-6"/></svg></span> Прайс-лист работ</div>
-<div class="services-list" id="priceList"></div>
-<div style="margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="addPriceItem()">+ Добавить</button></div>
+<div class="card" id="diskCard">
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10.5 4 3.5h8l2 7"/><rect x="2" y="10.5" width="12" height="3" rx="1"/><line x1="11" y1="12" x2="11.01" y2="12"/></svg></span> Диск компании</div>
+<p class="settings-note">Фото с выездов, подписи клиентов и документы сохраняются на диск вашей компании, а не у нас. Подключается один раз — для всех сотрудников. Программа видит только свою папку «Приложения / КП Мастер».</p>
+<div id="diskCardBody"></div>
 </div>
-<div class="card">
-<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="14" height="5" rx="2"/><line x1="3" y1="6.5" x2="10" y2="6.5"/><line x1="3" y1="8" x2="10" y2="8"/><circle cx="12.5" cy="6.5" r="1"/><path d="M4 9v2M7 9v2.5M10 9v2"/></svg></span> Оборудование</div>
-<p class="settings-note">Список кондиционеров и оборудования для быстрого добавления в КП. В акт выполненных работ эти позиции не попадают.</p>
-<div class="services-list" id="equipmentPriceList"></div>
-<div style="margin-top:12px"><button class="btn btn-ghost btn-sm" onclick="addEquipmentItem()">+ Добавить</button></div>
+<div class="card" id="payMethodsCard">
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3.5" width="14" height="9" rx="1.5"/><line x1="1" y1="6.5" x2="15" y2="6.5"/><line x1="4" y1="10" x2="7" y2="10"/></svg></span> Оплата и налог</div>
+<p class="settings-note">Способы оплаты, комиссия за каждый и облагается ли он налогом — например «Карта 2.5% · налог», «Счёт ООО 0% · налог», «Наличные 0% · без налога». Клиент может заплатить частями разными способами: комиссия и налог посчитаются по каждой части.</p>
+<div id="payMethodsList"></div>
+<button class="fin-link" onclick="addPayMethod()">+ Способ оплаты</button>
+<div class="field" style="margin-top:12px;max-width:220px"><label for="s-tax">Налог, % от суммы сделки</label><input id="s-tax" type="number" min="0" max="100" step="0.1" placeholder="Например, 6"/></div>
+<label class="res-check" style="margin-top:10px"><input type="checkbox" id="s-master-done"/> ЗП мастеру — только за выезды, которые мастер отметил «Готово»</label>
+</div>
+<div class="card" id="serviceCard">
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span> ТО и гарантия</div>
+<p class="settings-note">Как часто клиентам нужно ТО и сколько действует гарантия на монтаж. За указанное число дней до ТО менеджер сделки получит задачу «Пора ТО». Клиенту сами ничего не отправляем. По каждой сделке можно задать свои сроки.</p>
+<div class="srv-set">
+<div class="field"><label for="s-to-interval">ТО каждые, мес.</label><input id="s-to-interval" type="number" min="0" max="120" step="1" placeholder="12"/></div>
+<div class="field"><label for="s-warranty-months">Гарантия, мес.</label><input id="s-warranty-months" type="number" min="0" max="240" step="1" placeholder="12"/></div>
+<div class="field"><label for="s-to-remind">Напомнить за, дней</label><input id="s-to-remind" type="number" min="0" max="120" step="1" placeholder="14"/></div>
+</div>
+<p class="settings-note">0 месяцев в поле «ТО каждые» — ТО не напоминать.</p>
+<label class="res-check" style="margin-top:6px"><input type="checkbox" id="s-warranty-extend" onchange="document.getElementById('srvExtFields').hidden=!this.checked"/> Каждое ТО, сделанное вовремя, продлевает гарантию</label>
+<div class="srv-set" id="srvExtFields" hidden style="margin-top:8px">
+<div class="field"><label for="s-warranty-max">Гарантия по договору максимум, мес. (от монтажа)</label><input id="s-warranty-max" type="number" min="1" max="240" step="1" placeholder="60"/></div>
+<div class="field"><label for="s-to-grace">Опоздание с ТО не больше, дней</label><input id="s-to-grace" type="number" min="0" max="120" step="1" placeholder="30"/></div>
+</div>
+<p class="settings-note" id="srvExtNote">После каждого ТО гарантия продлевается на срок «Гарантия, мес.» от даты ТО, но не дальше максимума по договору. Если клиент опоздал с ТО больше допустимого — гарантия больше не продлевается.</p>
+</div>
+<div class="card settings-catalog-card">
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2.5h4.5a1.5 1.5 0 0 1 1.5 1.5v10a1 1 0 0 0-1-1H2z"/><path d="M14 2.5H9.5A1.5 1.5 0 0 0 8 4v10a1 1 0 0 1 1-1h5z"/></svg></span> Прайс работ и оборудование</div>
+<p class="settings-note">Работы, оборудование и материалы теперь в отдельном разделе «Каталог» — с закупкой, ставками мастеров, импортом и экспортом.</p>
+<button class="btn btn-ghost btn-sm" onclick="navTo('catalog')">Открыть каталог</button>
 </div>
 <button class="btn btn-primary btn-full" onclick="saveSettings(true)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 14H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h8l3 3v9a1 1 0 0 1-1 1z"/><polyline points="5 14 5 9 11 9 11 14"/><polyline points="5 2 5 6 10 6"/></svg> Сохранить настройки</button>
 </div>
@@ -1003,6 +1073,7 @@
     <button class="dp-close" onclick="closeDealPanel()">✕</button>
   </div>
   <div class="dp-body" id="dpBody"></div>
+  <button class="btn btn-primary btn-sm dp-fin-btn" onclick="if(_dealsActiveDeal)openDealFinance(_dealsActiveDeal.num)">Финансы сделки</button>
   <div class="dp-st-row">
     <button class="dp-st-btn" onclick="changeDealStatus('new')">Новая</button>
     <button class="dp-st-btn" onclick="changeDealStatus('sent')">КП отправлено</button>
@@ -1041,18 +1112,75 @@
 <!-- ══════ БУХГАЛТЕР ══════ -->
 <div class="page" id="page-accountant">
 <div class="page-header">
-  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Показатели сотрудников</div>
-  <div class="page-header-sub">КП и выручка сотрудников за месяц</div>
+  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Итоги</div>
+  <div class="page-header-sub">Деньги по сделкам за месяц монтажа, зарплата и прибыль</div>
 </div>
-<div class="sal-top">
-  <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3)">Период:</span>
-  <select id="salPeriodSel" onchange="renderAccountantPage()"></select>
-  <button class="btn btn-ghost btn-sm" onclick="exportSalaryReport()">↓ Отчёт</button>
+<div id="resultsRoot"></div>
 </div>
-<div class="sal-grid" id="salGrid"></div>
+
+<div class="page" id="page-service">
+<div class="page-header">
+  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>ТО и гарантия</div>
+  <div class="page-header-sub">Когда клиентам пора на обслуживание и до какого числа гарантия</div>
+</div>
+<div id="serviceRoot"></div>
 </div>
 
 <!-- ══════ СКЛАД ══════ -->
+<!-- ── КАТАЛОГ ─────────────────────────────────────────── -->
+<div class="page" id="page-catalog">
+<div class="page-header">
+  <div class="page-header-row">
+    <div class="page-header-info">
+      <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Каталог</div>
+      <div class="page-header-sub">Работы, оборудование и материалы — для КП, себестоимости и зарплаты</div>
+    </div>
+  </div>
+</div>
+<input accept=".xlsx,.xls,.csv" id="catImportInput" onchange="catImportFile(event)" style="display:none" type="file"/>
+<div class="contacts-toolbar io-toolbar">
+  <div class="contacts-toolbar-actions">
+    <div class="contacts-search-wrap">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="contacts-search-icon"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+      <input class="contacts-search-input" id="catSearch" type="text" placeholder="Поиск..." oninput="renderCatalog()" maxlength="60"/>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="catExport()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v10M4 7l4 4 4-4"/><path d="M2 13h12"/></svg>
+      Экспорт
+    </button>
+    <button class="btn btn-ghost btn-sm cat-edit-only" onclick="catDownloadTemplate()" title="Скачать шаблон Excel для импорта">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="1" width="12" height="14" rx="1"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
+      Шаблон
+    </button>
+    <button class="btn btn-ghost btn-sm cat-edit-only" onclick="catImportClick()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V1M4 5l4-4 4 4"/><path d="M2 13h12"/></svg>
+      Импорт
+    </button>
+    <button class="btn btn-primary btn-sm cat-edit-only" onclick="catAdd()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+      Добавить
+    </button>
+  </div>
+</div>
+<div class="wh-table-card">
+  <div class="wh-toolbar">
+    <div class="wh-tabs" id="catTabs">
+      <button class="wh-tab on" data-tab="works" onclick="catSetTab('works')">Работы <span class="cat-count" id="catCount-works">0</span></button>
+      <button class="wh-tab" data-tab="equipment" onclick="catSetTab('equipment')">Оборудование <span class="cat-count" id="catCount-equipment">0</span></button>
+      <button class="wh-tab" data-tab="materials" onclick="catSetTab('materials')">Материалы <span class="cat-count" id="catCount-materials">0</span></button>
+    </div>
+  </div>
+  <div class="cat-status" id="catStatus" aria-live="polite"></div>
+  <div class="wh-table-wrap">
+    <table class="wh-tbl cat-tbl">
+      <thead id="catHead"></thead>
+      <tbody id="catBody"></tbody>
+    </table>
+  </div>
+</div>
+<datalist id="catGroupList"><option value="Инверторные сплит-системы"><option value="On-Off сплит-системы"><option value="Мульти-сплит системы"><option value="Канальные и кассетные"><option value="Обработка воздуха"><option value="Аксессуары"><option value="Wi-Fi модули"></datalist>
+</div>
+
 <div class="page" id="page-warehouse">
 <div class="page-header">
   <div class="page-header-row">
@@ -1069,7 +1197,7 @@
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="8" x2="14" y2="8"/></svg>
         Расход
       </button>
-      <button class="wh-op-btn wh-op-inv" onclick="openWhOp('inv')">
+      <button class="wh-op-btn wh-op-inv" onclick="openWhInv()">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="2" width="12" height="12" rx="2"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
         Инвентаризация
       </button>
@@ -1107,6 +1235,27 @@
   </div>
 </div>
 
+<input accept=".xlsx,.xls,.csv" id="whImportInput" onchange="whImportFile(event)" style="display:none" type="file"/>
+<div class="contacts-toolbar io-toolbar">
+  <div class="contacts-toolbar-actions">
+    <div class="contacts-search-wrap">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="contacts-search-icon"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+      <input class="contacts-search-input" id="whSearch" type="text" placeholder="Поиск..." oninput="filterWH(_whFilter,null)" maxlength="60"/>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="whExport()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v10M4 7l4 4 4-4"/><path d="M2 13h12"/></svg>
+      Экспорт
+    </button>
+    <button class="btn btn-ghost btn-sm wh-edit-only" onclick="whDownloadTemplate()" title="Скачать шаблон Excel для импорта">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="1" width="12" height="14" rx="1"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
+      Шаблон
+    </button>
+    <button class="btn btn-ghost btn-sm wh-edit-only" onclick="whImportClick()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V1M4 5l4-4 4 4"/><path d="M2 13h12"/></svg>
+      Импорт
+    </button>
+  </div>
+</div>
 <div class="wh-table-card">
   <div class="wh-toolbar">
     <div class="wh-tabs">
@@ -1115,7 +1264,6 @@
       <button class="wh-tab" onclick="filterWH('Расходники',this)">Расходники</button>
       <button class="wh-tab" onclick="filterWH('Инструменты',this)">Инструменты</button>
     </div>
-    <input class="wh-search" id="whSearch" placeholder="Поиск..." oninput="filterWH(_whFilter,null)" maxlength="60"/>
   </div>
   <div class="wh-table-wrap">
     <table class="wh-tbl">
@@ -1594,23 +1742,11 @@
 <div class="page" id="page-files">
   <div class="page-header">
     <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Файлы</div>
-    <div class="page-header-sub">Документы, КП и медиафайлы</div>
+    <div class="page-header-sub">Документы и фото компании — хранятся на диске компании</div>
   </div>
-  <div class="calls-wip-wrap">
-    <div class="calls-wip-icon">
-      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-    </div>
-    <div class="calls-wip-title">Раздел в разработке</div>
-    <div class="calls-wip-desc">Здесь появится хранилище документов, КП и фотографий с объектов.</div>
-    <div class="calls-wip-features">
-      <div class="calls-wip-feat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Хранение КП, договоров и актов в одном месте</div>
-      <div class="calls-wip-feat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Фото объектов и монтажа</div>
-      <div class="calls-wip-feat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Привязка файлов к клиенту и сделке</div>
-    </div>
-  </div>
+  <div id="filesRoot"></div>
 </div>
 
-<!-- ── ЗВОНКИ / SMS ───────────────────────────────────── -->
 <div class="page" id="page-calls">
   <div class="page-header">
     <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.5 19.79 19.79 0 0 1 1.61 4.9 2 2 0 0 1 3.59 2.72h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 10a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Звонки и SMS</div>
@@ -2025,10 +2161,17 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
-<script defer="True" src="./app.js?v=76"></script>
-<script defer="True" src="./documentTemplates.js?v=76"></script>
-<script defer="True" src="./documents.js?v=76"></script>
-<script defer="True" src="./schedule.js?v=76"></script>
+<script defer="True" src="./app.js?v=78"></script>
+<script defer="True" src="./documentTemplates.js?v=78"></script>
+<script defer="True" src="./documents.js?v=78"></script>
+<script defer="True" src="./schedule.js?v=78"></script>
+<script defer="True" src="./catalog.js?v=78"></script>
+<script defer="True" src="./inventory.js?v=78"></script>
+<script defer="True" src="./finance.js?v=78"></script>
+<script defer="True" src="./results.js?v=78"></script>
+<script defer="True" src="./disk.js?v=78"></script>
+<script defer="True" src="./field.js?v=78"></script>
+<script defer="True" src="./service.js?v=78"></script>
 <script>
 (function(){
   var CARD_W=340,GAP=14,STEP=CARD_W+GAP,STIFFNESS=330,DAMPING=30;

@@ -195,6 +195,7 @@
       discount:{val:parseFloat(val('discountVal'))||0, type:val('discountType')||'percent'},
       prepay:parseFloat(val('prepayVal'))||0,
       createdAt:new Date().toISOString(),
+      quoteNum:(typeof window.kpCurrentQuoteNum==='function'?window.kpCurrentQuoteNum(c):''),
       selectedStages:selectedIdxs,
       originalServices:JSON.parse(JSON.stringify(window.services||[])),
       originalExtraStages:JSON.parse(JSON.stringify(window.extraStages||[])),
@@ -213,6 +214,7 @@
   window.closeScheduleModal = function(){
     var modal = document.getElementById('scheduleModal');
     if(modal) modal.style.display='none';
+    window.__pendingServiceOf = null;
   };
 
   window.addScheduleItemFromSelect = function(){
@@ -290,6 +292,10 @@
       updatedAt: new Date().toISOString()
     };
     if(quoteSnapshot) job.quoteSnapshot = quoteSnapshot;
+    if(old && old.field) job.field = old.field;
+    var svcOf = (old && old.serviceOf) || (!old && window.__pendingServiceOf) || '';
+    if(svcOf) job.serviceOf = svcOf;
+    window.__pendingServiceOf = null;
     window.__pendingQuoteSnapshot = null;
 
     if(!job.date){toast('Выберите дату','error');return;}
@@ -528,7 +534,7 @@
       var typeLabel = visitType !== 'one_stage' ? (VISIT_LABELS[visitType] || 'Выезд') : '';
       var works = j.works || itemsToText(normalizeItemsFromJob(j));
       var eqText = j.equipmentText || itemsToText(normalizeEquipmentFromJob(j));
-      return '<div class="schedule-job">'+
+      return '<div class="schedule-job" id="sjob-'+esc(j.id)+'">'+
         '<div class="schedule-job-time"><b>'+esc(j.start||'—')+'</b>'+(j.end?'–'+esc(j.end):'')+'</div>'+
         '<div class="schedule-job-body"><div class="schedule-job-top"><b>'+esc(j.clientName)+'</b>'+(typeLabel?'<span class="schedule-status visit-type-badge">'+esc(typeLabel)+'</span>':'')+'</div>'+
         (j.phone?'<div class="schedule-line">☎ '+esc(j.phone)+'</div>':'')+
@@ -538,6 +544,7 @@
         '<div class="schedule-job-bottom"><span>'+(j.total?fmt(j.total):'Без суммы')+'</span>'+(j.source?'<span>'+esc(j.source)+'</span>':'')+'</div>'+ 
         (j.assigned_master?'<div class="schedule-line schedule-master-line">👷 '+esc(j.assigned_master)+'</div>':'')+
         (j.notes?'<div class="schedule-note">'+esc(j.notes)+'</div>':'')+
+        (typeof window.kpFieldBlock==='function'?window.kpFieldBlock(j):'')+
         (function(){
           var schRole = typeof getCrmRole === 'function' ? getCrmRole() : '';
           var schRO = (schRole === 'accountant' || schRole === 'warehouse' || schRole === 'master');
@@ -582,6 +589,22 @@
   };
 
   window.getScheduleJobs = function(){ return scheduleJobs; };
+  // Новый выезд с заполненными полями (например, ТО из раздела «ТО и гарантия»)
+  window.kpSchedulePrefill = function(o){
+    o = o || {};
+    window.__pendingQuoteSnapshot = null;
+    window.openScheduleModal();
+    window.__pendingQuoteSnapshot = null;
+    window.__pendingServiceOf = o.serviceOf || null;
+    if(o.date) setIf('schDate', o.date);
+    if(o.visitType) setIf('schVisitType', o.visitType);
+    setIf('schClient', o.clientName || ''); setIf('schPhone', o.phone || ''); setIf('schAddress', o.address || '');
+    if(o.notes) setIf('schNotes', o.notes);
+    scheduleModalItems = JSON.parse(JSON.stringify(o.items || []));
+    scheduleModalEquipment = [];
+    renderScheduleEditors();
+  };
+  window.kpScheduleRerender = function(){ if(document.getElementById('page-schedule') && document.getElementById('page-schedule').classList.contains('active')) renderSchedule(); };
 
   function ensureScheduleLoaded(){
     var key = storageKey();

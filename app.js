@@ -300,6 +300,7 @@ function _applyUserData(d){
   }
   renderServices();renderEquipment();
   applyRoleDataFilters();
+  if(typeof loadCatalogFromServer==='function')loadCatalogFromServer(true);
 }
 
 async function loadUserData(){
@@ -341,6 +342,110 @@ function applySettings(){
   if(document.getElementById('s-supply-contract-body')) document.getElementById('s-supply-contract-body').value = settings.supplyContractBody || window.KP_DEFAULT_SUPPLY_CONTRACT_BODY || '';
   if(settings.signatureImage) drawSavedSignature(settings.signatureImage);
   if(settings.logo){logoDataURL=settings.logo;document.getElementById('logoPreviewWrap').innerHTML='<img src="'+logoDataURL+'" class="logo-preview">';}
+  KP_COMPANY_FIELDS.forEach(function(f){var el=document.getElementById(f[0]);if(el)el.value=settings[f[1]]||'';});
+  setLegalForm(settings.legalForm||'ip',true);
+  renderStampPreview();
+  _kpPayMethods=Array.isArray(settings.paymentMethods)?settings.paymentMethods.map(function(m){return{name:m.name||'',pct:m.pct==null||m.pct===0?'':m.pct,taxed:m.taxed!==false};}):[];
+  renderPayMethods();
+  var taxEl=document.getElementById('s-tax');if(taxEl)taxEl.value=settings.taxPercent?settings.taxPercent:'';
+  [['s-to-interval','toIntervalMonths'],['s-warranty-months','warrantyMonths'],['s-to-remind','toRemindDays']].forEach(function(x){var el=document.getElementById(x[0]);if(el)el.value=settings[x[1]]!=null&&settings[x[1]]!==''?settings[x[1]]:'';});
+  var mdEl=document.getElementById('s-master-done');if(mdEl)mdEl.checked=!!settings.masterPayOnDone;
+  var weEl=document.getElementById('s-warranty-extend');if(weEl){weEl.checked=!!settings.warrantyExtend;var wf=document.getElementById('srvExtFields');if(wf)wf.hidden=!weEl.checked;}
+  [['s-warranty-max','warrantyMaxMonths'],['s-to-grace','toGraceDays']].forEach(function(x){var el=document.getElementById(x[0]);if(el)el.value=settings[x[1]]!=null&&settings[x[1]]!==''?settings[x[1]]:'';});
+}
+
+// ── Профиль компании и печать ──────────────────────────────────
+var KP_COMPANY_FIELDS=[['s-kpp','kpp'],['s-ogrn','ogrn'],['s-legal-address','legalAddress'],['s-bank-account','bankAccount'],['s-bik','bik'],
+  ['s-corr-account','corrAccount'],['s-bank-name','bankName'],['s-director-name','directorName'],['s-director-position','directorPosition'],['s-director-basis','directorBasis']];
+var _legalForm='ip';
+// способы оплаты компании (название + комиссия %)
+var _kpPayMethods=[];
+function renderPayMethods(){
+  var w=document.getElementById('payMethodsList');if(!w)return;
+  w.innerHTML=_kpPayMethods.length?_kpPayMethods.map(function(m,i){
+    return '<div class="pm-row"><input class="fin-in" maxlength="40" placeholder="Название" value="'+esc(m.name)+'" oninput="_kpPayMethods['+i+'].name=this.value"/>'+
+      '<input class="fin-in pm-pct" type="number" min="0" max="100" step="0.1" placeholder="0" value="'+esc(m.pct)+'" oninput="_kpPayMethods['+i+'].pct=this.value" aria-label="Комиссия, %"/><span>%</span>'+
+      '<label class="pm-tax"><input type="checkbox"'+(m.taxed!==false?' checked':'')+' onchange="_kpPayMethods['+i+'].taxed=this.checked"/> налог</label>'+
+      '<button class="fin-x" onclick="_kpPayMethods.splice('+i+',1);renderPayMethods()" aria-label="Удалить">×</button></div>';
+  }).join(''):'<div class="settings-note">Пока не задано</div>';
+}
+function addPayMethod(){_kpPayMethods.push({name:'',pct:'',taxed:true});renderPayMethods();var l=document.querySelectorAll('#payMethodsList .pm-row input');if(l.length)l[l.length-2].focus();}
+
+function setLegalForm(f,silent){
+  if(['ip','ooo','self'].indexOf(f)<0)f='ip';
+  _legalForm=f;
+  var card=document.getElementById('companyCard');if(card)card.setAttribute('data-form',f);
+  document.querySelectorAll('#legalFormSeg button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-form')===f);});
+  var lc=document.getElementById('l-company'),inp=document.getElementById('s-company');
+  if(lc)lc.textContent=f==='ooo'?'Полное наименование':(f==='ip'?'Наименование (ИП и ФИО)':'ФИО');
+  if(inp)inp.placeholder=f==='ooo'?'ООО «Климат Сервис»':(f==='ip'?'ИП Иванов Иван Иванович':'Иванов Иван Иванович');
+  var lo=document.getElementById('l-ogrn');if(lo)lo.textContent=f==='ooo'?'ОГРН':'ОГРНИП';
+  var og=document.getElementById('s-ogrn');if(og){og.maxLength=f==='ooo'?13:15;og.placeholder=f==='ooo'?'1237700000000':'320770000000000';}
+  var inn=document.getElementById('s-inn');if(inn)inn.placeholder=f==='ooo'?'7700000000':'770000000000';
+}
+// печать: убираем белый фон, обрезаем поля, уменьшаем
+function handleStamp(e){
+  var file=e&&e.target&&e.target.files&&e.target.files[0];if(!file)return;
+  if(!/^image\//.test(file.type)){toast('Нужна картинка: фото или скан печати','error');return;}
+  if(file.size>15*1024*1024){toast('Файл слишком большой','error');return;}
+  var r=new FileReader();
+  r.onload=function(ev){
+    var img=new Image();
+    img.onload=function(){
+      try{settings.stampImage=kpProcessStamp(img);renderStampPreview();saveSettings(false);toast('Печать загружена — сохраните настройки, если меняли другие поля','success');}
+      catch(err){toast('Не удалось обработать картинку','error');}
+      e.target.value='';
+    };
+    img.onerror=function(){toast('Не удалось открыть картинку','error');};
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+function kpProcessStamp(img){
+  var max=900,w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,max/Math.max(w,h));
+  w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
+  var c=document.createElement('canvas');c.width=w;c.height=h;
+  var ctx=c.getContext('2d');ctx.drawImage(img,0,0,w,h);
+  var id=ctx.getImageData(0,0,w,h),d=id.data,i;
+  // яркость бумаги — по краям снимка
+  var edge=[];
+  for(var x=0;x<w;x+=Math.max(1,Math.floor(w/60))){[0,h-1].forEach(function(y){var j=(y*w+x)*4;edge.push((d[j]+d[j+1]+d[j+2])/3);});}
+  for(var y=0;y<h;y+=Math.max(1,Math.floor(h/60))){[0,w-1].forEach(function(xx){var j=(y*w+xx)*4;edge.push((d[j]+d[j+1]+d[j+2])/3);});}
+  edge.sort(function(a,b){return a-b;});
+  var paper=Math.max(150,edge[Math.floor(edge.length/2)]||235);
+  var minX=w,minY=h,maxX=-1,maxY=-1;
+  for(i=0;i<d.length;i+=4){
+    var rr=d[i],gg=d[i+1],bb=d[i+2],mx=Math.max(rr,gg,bb),mn=Math.min(rr,gg,bb),lum=(rr+gg+bb)/3,sat=mx-mn;
+    var aL=Math.min(1,Math.max(0,(paper-18-lum)/70)),aS=Math.min(1,Math.max(0,(sat-22)/45));
+    var a=Math.max(aL,aS);
+    d[i+3]=Math.round(a*255);
+    if(a>0.25){var p=i/4,px=p%w,py=(p-px)/w;if(px<minX)minX=px;if(px>maxX)maxX=px;if(py<minY)minY=py;if(py>maxY)maxY=py;}
+  }
+  if(maxX<0)throw new Error('empty');
+  ctx.putImageData(id,0,0);
+  var pad=6;minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(w-1,maxX+pad);maxY=Math.min(h-1,maxY+pad);
+  var cw=maxX-minX+1,ch=maxY-minY+1,out=360,k2=Math.min(1,out/Math.max(cw,ch));
+  var o=document.createElement('canvas');o.width=Math.round(cw*k2);o.height=Math.round(ch*k2);
+  o.getContext('2d').drawImage(c,minX,minY,cw,ch,0,0,o.width,o.height);
+  return o.toDataURL('image/png');
+}
+function renderStampPreview(){
+  var wrap=document.getElementById('stampPreviewWrap');if(!wrap)return;
+  wrap.innerHTML=(settings&&settings.stampImage)?'<img src="'+settings.stampImage+'" alt="Печать">':'<div class="stamp-empty">Нажмите, чтобы загрузить печать</div>';
+}
+function clearStamp(){if(!settings||!settings.stampImage)return;settings.stampImage='';renderStampPreview();saveSettings(false);toast('Печать удалена','success');}
+// реквизиты одной строкой для КП и документов
+function kpCompanyIds(){
+  var s=settings||{},f=s.legalForm||'ip';
+  return [s.inn?'ИНН '+s.inn:'',(f==='ooo'&&s.kpp)?'КПП '+s.kpp:'',(f!=='self'&&s.ogrn)?(f==='ooo'?'ОГРН ':'ОГРНИП ')+s.ogrn:''].filter(Boolean).join(' · ');
+}
+function kpCompanyBank(){
+  var s=settings||{};if(!s.bankAccount)return '';
+  return 'р/с '+s.bankAccount+(s.bankName?' в '+s.bankName:'')+(s.bik?', БИК '+s.bik:'')+(s.corrAccount?', к/с '+s.corrAccount:'');
+}
+function kpCompanyFooter(){
+  var s=settings||{};
+  return [s.legalAddress,kpCompanyIds(),kpCompanyBank(),s.requisites].filter(Boolean).join(' · ');
 }
 
 function showPage(name,el){
@@ -367,13 +472,16 @@ function showPage(name,el){
     renderHistory();
   }
   if(name==='schedule'&&typeof renderSchedule==='function')renderSchedule();
-  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);}
+  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();}
+  if(name==='files'&&typeof renderFilesPage==='function')renderFilesPage();
+  if(name==='service'&&typeof renderServicePage==='function')renderServicePage();
   if(name==='admin')loadAdminData();
   if(name==='employees')loadEmployees();
   if(name==='deals'&&typeof renderDealsPage==='function')renderDealsPage();
   if(name==='master'&&typeof renderMasterPage==='function')renderMasterPage();
-  if(name==='accountant'&&typeof renderAccountantPage==='function')renderAccountantPage();
+  if(name==='accountant'&&typeof renderResultsPage==='function')renderResultsPage();
   if(name==='warehouse'&&typeof renderWarehousePage==='function')renderWarehousePage();
+  if(name==='catalog'&&typeof renderCatalog==='function'){renderCatalog();if(typeof loadCatalogFromServer==='function')loadCatalogFromServer();}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -662,6 +770,7 @@ function applyModalItems(){
 async function saveSettings(showMsg){
   if(!isLoggedIn()){showPublicLanding();toast('Введите ключ доступа','error');return;}
 
+  var _prevStamp=(settings&&settings.stampImage)||'';
   settings={
     company:document.getElementById('s-company').value,
     phone:getPhoneWithDialCode('s-phone'),
@@ -675,10 +784,18 @@ async function saveSettings(showMsg){
     signatureImage:(typeof getSignatureImageForSave==='function' ? getSignatureImageForSave() : ((settings && settings.signatureImage) || '')),
     contractBody:document.getElementById('s-contract-body') ? document.getElementById('s-contract-body').value : '',
     supplyContractBody:document.getElementById('s-supply-contract-body') ? document.getElementById('s-supply-contract-body').value : '',
-    equipmentItems:JSON.parse(JSON.stringify(equipmentItems||[])),
-    logo:logoDataURL
+    equipmentItems:(equipmentItems||[]).map(function(e){return{name:e.name,price:e.price,unit:e.unit};}),
+    logo:logoDataURL,
+    legalForm:_legalForm,
+    stampImage:_prevStamp,
+    paymentMethods:_kpPayMethods.filter(function(m){return m.name.trim();}).map(function(m){return{name:m.name.trim(),pct:Math.max(0,Math.min(100,parseFloat(m.pct)||0)),taxed:m.taxed!==false};}),
+    taxPercent:Math.max(0,Math.min(100,parseFloat((document.getElementById('s-tax')||{}).value)||0)),
+    masterPayOnDone:!!(document.getElementById('s-master-done')||{}).checked,
+    warrantyExtend:!!(document.getElementById('s-warranty-extend')||{}).checked
   };
-  var args=Object.assign(rpcAuthParams(),{p_settings:settings,p_items:priceItems});
+  [['s-to-interval','toIntervalMonths',120],['s-warranty-months','warrantyMonths',240],['s-to-remind','toRemindDays',120],['s-warranty-max','warrantyMaxMonths',240],['s-to-grace','toGraceDays',120]].forEach(function(x){var el=document.getElementById(x[0]);var v=el?String(el.value).trim():'';settings[x[1]]=v===''?'':String(Math.max(0,Math.min(x[2],Math.round(parseFloat(v)||0))));});
+  KP_COMPANY_FIELDS.forEach(function(f){var el=document.getElementById(f[0]);settings[f[1]]=el?String(el.value||'').trim():'';});
+  var args=Object.assign(rpcAuthParams(),{p_settings:settings,p_items:(priceItems||[]).map(function(p){return{name:p.name,price:p.price,unit:p.unit};})});
   var res=await sb.rpc('kp_save_settings',args);
   if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка сохранения'),'error');return;}
   if(showMsg)toast('Настройки сохранены ✓','success');
@@ -909,7 +1026,7 @@ function buildPreview(){
     '<div>'+(logoDataURL?'<img src="'+logoDataURL+'" style="max-height:52px;max-width:150px;object-fit:contain;display:block;margin-bottom:4px">':'')+
     (settings.company?'<div style="font-size:15px;font-weight:800;color:#111">'+esc(settings.company)+'</div>':'')+
     '<div style="font-size:11px;color:#666">'+[getPhoneWithDialCode('s-phone')||settings.phone,settings.email].filter(Boolean).join(' · ')+'</div>'+
-    ([settings.city,settings.inn?'ИНН '+settings.inn:''].filter(Boolean).length?'<div style="font-size:10px;color:#999">'+[settings.city,settings.inn?'ИНН '+settings.inn:''].filter(Boolean).join(' · ')+'</div>':'')+
+    ([settings.city,kpCompanyIds()].filter(Boolean).length?'<div style="font-size:10px;color:#999">'+esc([settings.city,kpCompanyIds()].filter(Boolean).join(' · '))+'</div>':'')+
     '</div><div style="text-align:right"><div style="font-size:16px;font-weight:900;color:'+color+';line-height:1.2">КОММЕРЧЕСКОЕ<br/>ПРЕДЛОЖЕНИЕ</div><div style="font-size:10px;color:#888;margin-top:4px">№ '+num+' от '+today+'</div></div></div>'+
     '<div style="background:#f8fafc;border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:12px;max-width:100%;overflow:hidden;overflow-wrap:anywhere;word-break:break-word">'+
     '<div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#999;font-weight:700;margin-bottom:4px">Клиент</div>'+
@@ -930,7 +1047,7 @@ function buildPreview(){
     (settings.warranty?'<div data-wrap-fix="1" style="background:#f0f8ff;border-left:3px solid '+color+';padding:8px 12px;margin-top:10px;font-size:11px;color:#445;overflow-wrap:anywhere;word-break:break-word;white-space:normal">'+esc(settings.warranty)+'</div>':'')+
     (quotePhotos.length?'<div style="margin-top:14px;padding-top:10px;border-top:2px solid '+color+'"><div style="font-size:9px;font-weight:700;text-transform:uppercase;color:'+color+';margin-bottom:8px">Фото оборудования</div><div style="display:grid;grid-template-columns:repeat('+Math.min(quotePhotos.length,3)+',1fr);gap:6px">'+quotePhotos.map(function(p){return'<img src="'+p.dataURL+'" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;border:1px solid #ddd">';}).join('')+'</div></div>':'')+
     '<div style="margin-top:14px;padding-top:10px;border-top:1px solid #eee;display:flex;justify-content:space-between;font-size:10px;color:#aaa">'+
-    '<div>'+[settings.requisites,settings.inn?'ИНН '+settings.inn:'',settings.city].filter(Boolean).join(' · ')+'</div>'+
+    '<div>'+esc(kpCompanyFooter())+'</div>'+
     '<div>'+esc(settings.signature||'')+'</div></div>';
   document.getElementById('pdfPreview').innerHTML=h;
 }
@@ -967,12 +1084,12 @@ function printPDF(){
   var masterH='';
   if(settings.company)masterH+='<div style="font-size:15px;font-weight:800;color:#111;margin-bottom:2px;word-break:normal;overflow-wrap:normal;white-space:normal;hyphens:none;word-break:keep-all;max-width:100%;overflow:hidden">'+esc(settings.company)+'</div>';
   var ct=[getPhoneWithDialCode('s-phone')||settings.phone,settings.email].filter(Boolean).join(' · ');if(ct)masterH+='<div style="font-size:11px;color:#555;word-break:normal;overflow-wrap:normal;white-space:normal;hyphens:none;word-break:keep-all;max-width:100%;overflow:hidden">'+ct+'</div>';
-  var dt=[settings.city,settings.inn?'ИНН '+settings.inn:''].filter(Boolean).join(' · ');if(dt)masterH+='<div style="font-size:10px;color:#888;word-break:normal;overflow-wrap:normal;white-space:normal;hyphens:none;word-break:keep-all;max-width:100%;overflow:hidden">'+dt+'</div>';
+  var dt=esc([settings.city,kpCompanyIds()].filter(Boolean).join(' · '));if(dt)masterH+='<div style="font-size:10px;color:#888;word-break:normal;overflow-wrap:normal;white-space:normal;hyphens:none;word-break:keep-all;max-width:100%;overflow:hidden">'+dt+'</div>';
   var discH=t.discount>0?'<tr><td style="color:#444">Скидка:</td><td class="money-td" style="color:#c00">−'+moneyHtml(t.discount)+'</td></tr>':'';
   var prepayH=t.prepay>0?'<tr><td style="color:#059669">Предоплата:</td><td class="money-td" style="color:#059669">−'+moneyHtml(t.prepay)+'</td></tr>':'';
   var photosH='';
   if(quotePhotos.length){photosH='<div style="margin-top:18px;padding-top:12px;border-top:2px solid '+color+'"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:'+color+';margin-bottom:8px">Фото оборудования</div><div style="display:grid;grid-template-columns:repeat('+Math.min(quotePhotos.length,3)+',1fr);gap:8px;align-items:start">'+quotePhotos.map(function(p){return'<img src="'+p.dataURL+'" style="width:100%;height:auto;max-height:160px;object-fit:contain;border-radius:4px;border:1px solid #ddd;display:block">';}).join('')+'</div></div>';}
-  var footer=[settings.requisites,settings.inn?'ИНН '+settings.inn:'',settings.city].filter(Boolean).join(' · ');
+  var footer=esc(kpCompanyFooter());
   var pdfTitle='КП_'+safeFileName(c.name||'Клиент')+'_'+num;
   var html='<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no"><title>'+esc(pdfTitle)+'</title>'+
     '<style>'+
@@ -1057,7 +1174,7 @@ async function saveToHistory(){
   var args=Object.assign(rpcAuthParams(),{p_client_name:c.name,p_client_phone:c.phone,p_total:t.grand,p_data:entry});
   var res=await sb.rpc('kp_save_quote',args);
   if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка сохранения'),'error');return;}
-  entry.id=res.data.id;historyData.unshift(entry);updateHistoryBadge();hideUpdateKpBtn();toast('КП сохранено ✓','success');
+  entry.id=res.data.id;if(res.data.num)entry.num=res.data.num;historyData.unshift(entry);window._kpLastSaved={num:entry.num,phone:c.phone||''};updateHistoryBadge();hideUpdateKpBtn();toast('КП сохранено ✓','success');
 }
 
 async function updateToHistory(){
@@ -1090,10 +1207,19 @@ async function updateToHistory(){
   var saveArgs=Object.assign(rpcAuthParams(),{p_client_name:c.name,p_client_phone:c.phone,p_total:t.grand,p_data:entry});
   var saveRes=await sb.rpc('kp_save_quote',saveArgs);
   if(saveRes.error||rpcFailed(saveRes)){toast(rpcMsg(saveRes,'Ошибка сохранения'),'error');return;}
-  entry.id=saveRes.data.id;
+  entry.id=saveRes.data.id;if(saveRes.data.num)entry.num=saveRes.data.num;
   historyData.splice(existingIdx,1,entry);
+  window._kpLastSaved={num:entry.num,phone:c.phone||''};
   window._kpEditSourceId=null;window._kpEditBaseLog=null;
   updateHistoryBadge();hideUpdateKpBtn();toast('КП перезаписано ✓','success');
+}
+
+// номер КП, которое сейчас открыто в редакторе (для привязки монтажа к сделке)
+function kpCurrentQuoteNum(c){
+  if(window._kpEditSourceId){var h=(historyData||[]).find(function(x){return x.id===window._kpEditSourceId;});if(h&&h.num)return String(h.num);}
+  var l=window._kpLastSaved,d=function(p){return String(p||'').replace(/\D/g,'').slice(-10);};
+  if(l&&c&&d(l.phone)&&d(l.phone)===d(c.phone))return String(l.num);
+  return '';
 }
 
 function showUpdateKpBtn(){var b=document.getElementById('updateKpBtn');if(b)b.style.display='';}
@@ -1724,7 +1850,13 @@ function safeFileName(s){
     .replace(/^_+|_+$/g,'') || 'Клиент';
 }
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function generateQuoteNumber(){var d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes());}
+function generateQuoteNumber(){
+  var d=new Date(),base=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes()),num=base,i=2;
+  // номер — ключ финансов сделки, поэтому не допускаем повторов
+  var used={};(historyData||[]).forEach(function(h){if(h&&h.num)used[String(h.num)]=1;});
+  while(used[num]){num=base+'-'+i;i++;}
+  return num;
+}
 function pad(n){return String(n).padStart(2,'0');}
 var toastTimer;
 function toast(msg,type){var el=document.getElementById('toast');el.textContent=msg;el.className='show '+(type||'success');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('show');},3000);}
@@ -2373,13 +2505,13 @@ async function verifyEmployeeSession(empId,silent){
 // Ролевая навигация
 // ================================================================
 
-var KP_ALL_PAGES=['dashboard','new','deals','contacts','history','schedule','analytics','tasks','kanban','files','calls','master','accountant','warehouse','employees','settings','about'];
+var KP_ALL_PAGES=['dashboard','new','deals','contacts','history','schedule','analytics','tasks','kanban','files','calls','master','accountant','service','warehouse','catalog','employees','settings','about'];
 var _crmRoleMap={
   director:   KP_ALL_PAGES,
   admin:      KP_ALL_PAGES,
-  manager:    KP_ALL_PAGES.filter(function(p){return p!=='accountant';}),
-  accountant: ['dashboard','deals','history','kanban','analytics','warehouse','contacts','tasks','accountant','about'],
-  warehouse:  ['warehouse','deals','history','kanban','schedule','tasks','about'],
+  manager:    KP_ALL_PAGES,
+  accountant: ['dashboard','deals','history','kanban','analytics','warehouse','catalog','contacts','tasks','accountant','about'],
+  warehouse:  ['warehouse','schedule','tasks','about'],
   master:     ['schedule','tasks','about']
 };
 // superadmin и ключ компании — это владелец (директор)
@@ -2413,6 +2545,7 @@ function applyRoleNav(role){
     var page=item.getAttribute('data-page');
     item.style.display=(page==='admin'?isAdmin:kpPageAllowed(page,role))?'':'none';
   });
+  document.body.dataset.crmRole=role;
   document.body.classList.toggle('kp-ro-kp',!kpRoleCanEditKP(role));
   document.body.classList.toggle('kp-ro-wh',!kpRoleCanEditWarehouse(role));
   document.body.classList.toggle('kp-ro-emp',!kpRoleCanManageEmployees(role));

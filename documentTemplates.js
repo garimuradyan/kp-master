@@ -141,9 +141,17 @@
   }
 
   function signatureBlock(ctx){
-    return ctx.master.signatureImage
-      ? '<img class="doc-signature-img" src="'+ctx.master.signatureImage+'" alt="Подпись">'
+    var m = ctx.master;
+    var sig = m.signatureImage
+      ? '<img class="doc-signature-img" src="'+m.signatureImage+'" alt="Подпись">'
       : '<div class="doc-sign-placeholder">_______________________</div>';
+    var stamp = m.stampImage ? '<img class="doc-stamp-img" src="'+m.stampImage+'" alt="Печать">' : '';
+    return '<div class="doc-sign-wrap">'+sig+stamp+'</div>';
+  }
+
+  function companyLines(ctx){
+    var m = ctx.master;
+    return line('ИНН', ctx.esc(m.inn || ''))+line('КПП', ctx.esc(m.kpp || ''))+line(m.ogrnLabel || 'ОГРНИП', ctx.esc(m.ogrn || ''));
   }
 
 
@@ -175,7 +183,7 @@
         '<div class="doc-contract-body">'+ctx.esc(contractBody)+'</div>'+
         '<h2>6. Реквизиты и подписи сторон</h2>'+
         '<div class="doc-sign-grid compact">'+
-          '<div><b>ПОДРЯДЧИК:</b>'+line('ФИО / наименование',ctx.esc(m.company || ''))+line('ИНН',ctx.esc(m.inn || ''))+line('Адрес',ctx.esc(m.address || m.city || ''))+line('Банковские реквизиты',ctx.esc(m.requisites || ''))+line('Телефон',ctx.esc(m.phone || ''))+line('E-mail',ctx.esc(m.email || ''))+'<div class="doc-sign-title">Подпись Подрядчика:</div>'+signatureBlock(ctx)+'</div>'+
+          '<div><b>ПОДРЯДЧИК:</b>'+line('ФИО / наименование',ctx.esc(m.company || ''))+line('В лице',ctx.esc(m.signer || ''))+companyLines(ctx)+line('Адрес',ctx.esc(m.address || m.city || ''))+line('Банковские реквизиты',ctx.esc(m.requisites || ''))+line('Телефон',ctx.esc(m.phone || ''))+line('E-mail',ctx.esc(m.email || ''))+'<div class="doc-sign-title">Подпись Подрядчика:</div>'+signatureBlock(ctx)+'</div>'+
           '<div><b>ЗАКАЗЧИК:</b>'+line('ФИО / наименование',ctx.esc(c.name || ''))+line('Телефон',ctx.esc(c.phone || ''))+line('E-mail',ctx.esc(customerEmail))+line('Адрес объекта',ctx.esc(c.addr || ''))+'<div class="doc-sign-title">Подпись Заказчика:</div><div class="doc-sign-placeholder">_______________________</div></div>'+
         '</div>'+
         '</section>';
@@ -233,7 +241,7 @@
         '<div class="doc-contract-body">'+ctx.esc(supplyBody)+'</div>'+
         '<h2>Реквизиты и подписи сторон</h2>'+
         '<div class="doc-sign-grid compact">'+
-          '<div><b>ПОСТАВЩИК:</b>'+line('ФИО / наименование',ctx.esc(m.company || ''))+line('ИНН',ctx.esc(m.inn || ''))+line('Адрес',ctx.esc(m.address || m.city || ''))+line('Банковские реквизиты',ctx.esc(m.requisites || ''))+line('Телефон',ctx.esc(m.phone || ''))+line('E-mail',ctx.esc(m.email || ''))+'<div class="doc-sign-title">Подпись Поставщика:</div>'+signatureBlock(ctx)+'</div>'+
+          '<div><b>ПОСТАВЩИК:</b>'+line('ФИО / наименование',ctx.esc(m.company || ''))+line('В лице',ctx.esc(m.signer || ''))+companyLines(ctx)+line('Адрес',ctx.esc(m.address || m.city || ''))+line('Банковские реквизиты',ctx.esc(m.requisites || ''))+line('Телефон',ctx.esc(m.phone || ''))+line('E-mail',ctx.esc(m.email || ''))+'<div class="doc-sign-title">Подпись Поставщика:</div>'+signatureBlock(ctx)+'</div>'+
           '<div><b>ПОКУПАТЕЛЬ:</b>'+line('ФИО / наименование',ctx.esc(c.name || ''))+line('Телефон',ctx.esc(c.phone || ''))+line('E-mail',ctx.esc(customerEmail))+line('Адрес',ctx.esc(c.addr || ''))+'<div class="doc-sign-title">Подпись Покупателя:</div><div class="doc-sign-placeholder">_______________________</div></div>'+
         '</div>'+
         '</section>';

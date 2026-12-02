@@ -948,6 +948,11 @@
 <p class="settings-note">Фото с выездов, подписи клиентов и документы сохраняются на диск вашей компании, а не у нас. Подключается один раз — для всех сотрудников. Программа видит только свою папку «Приложения / КП Мастер».</p>
 <div id="diskCardBody"></div>
 </div>
+<div class="card" id="leadsCard" style="display:none">
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.8 1.9 2.7 4 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.5 5.3 8s.9 4.6 2.7 6.5"/></svg></span> Приём заявок с сайта</div>
+<p class="settings-note">Заказы и заявки с вашего сайта или интернет-магазина сразу становятся сделками в колонке «Новые». Работает с Tilda, WordPress / WooCommerce, Shop-Script, 1С-Битрикс, InSales и любым другим сайтом.</p>
+<div id="leadsCardBody"></div>
+</div>
 <div class="card" id="payMethodsCard">
 <div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3.5" width="14" height="9" rx="1.5"/><line x1="1" y1="6.5" x2="15" y2="6.5"/><line x1="4" y1="10" x2="7" y2="10"/></svg></span> Оплата и налог</div>
 <p class="settings-note">Способы оплаты, комиссия за каждый и облагается ли он налогом — например «Карта 2.5% · налог», «Счёт ООО 0% · налог», «Наличные 0% · без налога». Клиент может заплатить частями разными способами: комиссия и налог посчитаются по каждой части.</p>
@@ -2161,17 +2166,18 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
-<script defer="True" src="./app.js?v=78"></script>
-<script defer="True" src="./documentTemplates.js?v=78"></script>
-<script defer="True" src="./documents.js?v=78"></script>
-<script defer="True" src="./schedule.js?v=78"></script>
-<script defer="True" src="./catalog.js?v=78"></script>
-<script defer="True" src="./inventory.js?v=78"></script>
-<script defer="True" src="./finance.js?v=78"></script>
-<script defer="True" src="./results.js?v=78"></script>
-<script defer="True" src="./disk.js?v=78"></script>
-<script defer="True" src="./field.js?v=78"></script>
-<script defer="True" src="./service.js?v=78"></script>
+<script defer="True" src="./app.js?v=80"></script>
+<script defer="True" src="./documentTemplates.js?v=80"></script>
+<script defer="True" src="./documents.js?v=80"></script>
+<script defer="True" src="./schedule.js?v=80"></script>
+<script defer="True" src="./catalog.js?v=80"></script>
+<script defer="True" src="./inventory.js?v=80"></script>
+<script defer="True" src="./finance.js?v=80"></script>
+<script defer="True" src="./results.js?v=80"></script>
+<script defer="True" src="./disk.js?v=80"></script>
+<script defer="True" src="./field.js?v=80"></script>
+<script defer="True" src="./service.js?v=80"></script>
+<script defer="True" src="./leads.js?v=80"></script>
 <script>
 (function(){
   var CARD_W=340,GAP=14,STEP=CARD_W+GAP,STIFFNESS=330,DAMPING=30;

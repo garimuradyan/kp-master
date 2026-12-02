@@ -472,7 +472,7 @@ function showPage(name,el){
     renderHistory();
   }
   if(name==='schedule'&&typeof renderSchedule==='function')renderSchedule();
-  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();}
+  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();if(typeof kpLeadsRenderCard==='function')kpLeadsRenderCard();}
   if(name==='files'&&typeof renderFilesPage==='function')renderFilesPage();
   if(name==='service'&&typeof renderServicePage==='function')renderServicePage();
   if(name==='admin')loadAdminData();
@@ -2782,7 +2782,7 @@ function renderDealsPage(){
     var st=h.status||'new';
     var d=_quoteDate(h);
     var dateStr=isNaN(d)?'—':d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'});
-    return'<tr class="dt-row" onclick="openDealPanel(\''+esc(JSON.stringify(h)).replace(/'/g,'\\\'')+'\')">'+'<td>'+(h.num||('#'+i))+'</td><td>'+esc(h.clientName||'—')+'</td><td style="font-size:11px">'+esc((h.client&&h.client.addr)||h.clientAddress||'—')+'</td><td>'+_fmtShort(h.total||0)+'</td><td><span class="deal-st '+stMap[st]+'">'+stLbl[st]+'</span></td><td>'+dateStr+'</td></tr>';
+    return'<tr class="dt-row" onclick="openDealPanel(\''+esc(JSON.stringify(h)).replace(/'/g,'\\\'')+'\')">'+'<td>'+(h.num||('#'+i))+'</td><td>'+esc(h.clientName||'—')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+(h.source==='lead'&&!h.responsible_name?' <span class="kb-lead kb-lead-free">свободна</span>':'')+'</td><td style="font-size:11px">'+esc((h.client&&h.client.addr)||h.clientAddress||'—')+'</td><td>'+_fmtShort(h.total||0)+'</td><td><span class="deal-st '+stMap[st]+'">'+stLbl[st]+'</span></td><td>'+dateStr+'</td></tr>';
   }).join('');
 }
 
@@ -3552,7 +3552,7 @@ function renderKanbanPage(){
         +' data-id="'+h.id+'"'
         +' style="border-left-color:'+col.color+'"'
         +' onclick="kbOpenCard(\''+h.id+'\')">'
-        +'<div class="kanban-card-title">'+esc(h.clientName||'Клиент')+'</div>'
+        +'<div class="kanban-card-title">'+esc(h.clientName||'Клиент')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+'</div>'
         +(desc?'<div class="kanban-card-sub">'+esc(desc)+'</div>':'')
         +'<div class="kanban-card-footer">'
           +'<div style="display:flex;align-items:center;gap:5px">'+resp+'<span class="kb-date">'+dateStr+'</span></div>'

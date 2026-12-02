@@ -5203,3 +5203,9 @@ body.kp-ro-wh .wh-ops,
 body.kp-ro-emp #page-employees [onclick^="openEmployeeForm"],
 body.kp-ro-emp #page-employees [onclick^="resetEmpDevices"],
 body.kp-ro-emp #page-employees [onclick^="deleteEmployee"]{display:none!important}
+
+/* О сервисе: 4 тарифа */
+.about-v21-pricing-grid.about-v21-pricing-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1080px){.about-v21-pricing-grid.about-v21-pricing-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.about-v21-pricing-grid.about-v21-pricing-grid-4{grid-template-columns:1fr}}
+.about-v21-pricing-grid-4 .about-v21-price-card{min-height:0}

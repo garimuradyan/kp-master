@@ -16,7 +16,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23/build/js/intlTelInput.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23/build/css/intlTelInput.css"/>
-<link href="./styles.css?v=87" rel="stylesheet"/>
+<link href="./styles.css?v=88" rel="stylesheet"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"/></head>
 <body>
@@ -423,6 +423,10 @@
     <button class="sidebar-nav-item" data-page="calls" onclick="navTo('calls')">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.65 3.35 2 2 0 0 1 3.62 1h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
       Звонки
+    </button>
+    <button class="sidebar-nav-item" data-page="chats" onclick="navTo('chats')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Чаты
     </button>
     <button class="sidebar-nav-item" data-page="master" id="sidebar-bnav-master" onclick="navTo('master')" style="display:none">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
@@ -945,6 +949,11 @@
 <div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span> Телефония</div>
 <p class="settings-note">Подключите АТС — звонки сами попадут в раздел «Звонки», при входящем у сотрудника всплывёт карточка клиента с его сделками, а на компьютере можно звонить клиенту одной кнопкой. Манго Офис, Задарма, Новофон или любая другая АТС.</p>
 <div id="telCardBody"></div>
+</div>
+<div class="card" id="chatsCard" style="display:none">
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span> Чаты с клиентами</div>
+<p class="settings-note">Telegram, WhatsApp, Max, ВКонтакте, Авито и почта — все сообщения клиентов в разделе «Чаты». Пишете от аккаунтов компании, клиенты никаких ботов не видят.</p>
+<div id="chatsCardBody"></div>
 </div>
 <div class="card" id="payMethodsCard">
 <div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3.5" width="14" height="9" rx="1.5"/><line x1="1" y1="6.5" x2="15" y2="6.5"/><line x1="4" y1="10" x2="7" y2="10"/></svg></span> Оплата и налог</div>
@@ -1753,6 +1762,14 @@
   <div id="callsRoot"></div>
 </div>
 
+<div class="page" id="page-chats">
+  <div class="page-header ch-page-header">
+    <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Чаты</div>
+    <div class="page-header-sub">Мессенджеры, Авито и почта — в одном окне</div>
+  </div>
+  <div id="chatsRoot"></div>
+</div>
+
 <div class="ad-strip" id="adStrip" style="display:none"></div>
 </main>
 </div>
@@ -1979,6 +1996,7 @@ function navTo(page){
   if(page==='kanban'&&typeof renderKanbanPage==='function')renderKanbanPage();
   if(page==='files'&&typeof renderFilesPage==='function')renderFilesPage();
   if(page==='calls'&&typeof renderCallsPage==='function')renderCallsPage();
+  if(page==='chats'&&typeof renderChatsPage==='function')renderChatsPage();
 }
 function renderDashboard(){
   if(typeof historyData==='undefined')return;
@@ -2147,21 +2165,22 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
-<script defer="True" src="./app.js?v=87"></script>
-<script defer="True" src="./documentTemplates.js?v=87"></script>
-<script defer="True" src="./documents.js?v=87"></script>
-<script defer="True" src="./schedule.js?v=87"></script>
-<script defer="True" src="./catalog.js?v=87"></script>
-<script defer="True" src="./inventory.js?v=87"></script>
-<script defer="True" src="./finance.js?v=87"></script>
-<script defer="True" src="./results.js?v=87"></script>
-<script defer="True" src="./disk.js?v=87"></script>
-<script defer="True" src="./field.js?v=87"></script>
-<script defer="True" src="./service.js?v=87"></script>
-<script defer="True" src="./leads.js?v=87"></script>
-<script defer="True" src="./calls.js?v=87"></script>
-<script defer="True" src="./notify.js?v=87"></script>
-<script defer="True" src="./mobile.js?v=87"></script>
+<script defer="True" src="./app.js?v=88"></script>
+<script defer="True" src="./documentTemplates.js?v=88"></script>
+<script defer="True" src="./documents.js?v=88"></script>
+<script defer="True" src="./schedule.js?v=88"></script>
+<script defer="True" src="./catalog.js?v=88"></script>
+<script defer="True" src="./inventory.js?v=88"></script>
+<script defer="True" src="./finance.js?v=88"></script>
+<script defer="True" src="./results.js?v=88"></script>
+<script defer="True" src="./disk.js?v=88"></script>
+<script defer="True" src="./field.js?v=88"></script>
+<script defer="True" src="./service.js?v=88"></script>
+<script defer="True" src="./leads.js?v=88"></script>
+<script defer="True" src="./calls.js?v=88"></script>
+<script defer="True" src="./chats.js?v=88"></script>
+<script defer="True" src="./notify.js?v=88"></script>
+<script defer="True" src="./mobile.js?v=88"></script>
 <script>
 (function(){
   var CARD_W=340,GAP=14,STEP=CARD_W+GAP,STIFFNESS=330,DAMPING=30;

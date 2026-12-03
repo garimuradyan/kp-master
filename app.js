@@ -472,7 +472,7 @@ function showPage(name,el){
     renderHistory();
   }
   if(name==='schedule'&&typeof renderSchedule==='function')renderSchedule();
-  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();if(typeof kpLeadsRenderCard==='function')kpLeadsRenderCard();if(typeof kpTelRenderCard==='function')kpTelRenderCard();}
+  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();if(typeof kpLeadsRenderCard==='function')kpLeadsRenderCard();if(typeof kpTelRenderCard==='function')kpTelRenderCard();if(typeof kpChatsRenderCard==='function')kpChatsRenderCard();}
   if(name==='files'&&typeof renderFilesPage==='function')renderFilesPage();
   if(name==='service'&&typeof renderServicePage==='function')renderServicePage();
   if(name==='admin')loadAdminData();
@@ -2505,7 +2505,7 @@ async function verifyEmployeeSession(empId,silent){
 // Ролевая навигация
 // ================================================================
 
-var KP_ALL_PAGES=['dashboard','new','deals','contacts','history','schedule','analytics','tasks','kanban','files','calls','master','accountant','service','warehouse','catalog','employees','settings','about'];
+var KP_ALL_PAGES=['dashboard','new','deals','contacts','history','schedule','analytics','tasks','kanban','files','calls','chats','master','accountant','service','warehouse','catalog','employees','settings','about'];
 var _crmRoleMap={
   director:   KP_ALL_PAGES,
   admin:      KP_ALL_PAGES,

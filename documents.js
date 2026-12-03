@@ -26,6 +26,21 @@
     closeDocumentsModal();
   };
 
+  // реквизиты компании для документов (из Настроек) — одни и те же для КП и для акта с выезда
+  window.kpDocMaster = function(){
+    var st = window.settings || {};
+    var m = Object.assign({}, st);
+    m.address = st.legalAddress || st.address || st.city || '';
+    var bank = typeof kpCompanyBank === 'function' ? kpCompanyBank() : '';
+    m.requisites = [bank, st.requisites].filter(Boolean).join('; ');
+    var f = st.legalForm || 'ip';
+    m.kpp = f === 'ooo' ? (st.kpp || '') : '';
+    m.ogrn = f !== 'self' ? (st.ogrn || '') : '';
+    m.ogrnLabel = f === 'ooo' ? 'ОГРН' : 'ОГРНИП';
+    m.signer = f === 'ooo' && st.directorName ? ((st.directorPosition || 'Генеральный директор') + ' ' + st.directorName + (st.directorBasis ? ', действует на основании ' + st.directorBasis : '')) : '';
+    return m;
+  };
+
   window.buildDocumentContextFromCurrentQuote = function(){
     var c = typeof getClientData === 'function' ? getClientData() : {};
     var emailInput = document.getElementById('c-email');
@@ -33,19 +48,7 @@
     var t = typeof getTotals === 'function' ? getTotals() : {subtotal:0,discount:0,prepay:0,grand:0};
     return {
       client: c,
-      master: (function(){
-        var st = window.settings || {};
-        var m = Object.assign({}, st);
-        m.address = st.legalAddress || st.address || st.city || '';
-        var bank = typeof kpCompanyBank === 'function' ? kpCompanyBank() : '';
-        m.requisites = [bank, st.requisites].filter(Boolean).join('; ');
-        var f = st.legalForm || 'ip';
-        m.kpp = f === 'ooo' ? (st.kpp || '') : '';
-        m.ogrn = f !== 'self' ? (st.ogrn || '') : '';
-        m.ogrnLabel = f === 'ooo' ? 'ОГРН' : 'ОГРНИП';
-        m.signer = f === 'ooo' && st.directorName ? ((st.directorPosition || 'Генеральный директор') + ' ' + st.directorName + (st.directorBasis ? ', действует на основании ' + st.directorBasis : '')) : '';
-        return m;
-      })(),
+      master: kpDocMaster(),
       services: JSON.parse(JSON.stringify(window.services || [])),
       equipment: JSON.parse(JSON.stringify(window.equipment || [])),
       totals: Object.assign({}, t),
@@ -57,16 +60,24 @@
     };
   };
 
-  window.printDocumentsByTypes = function(ctx, types){
+  window.printDocumentsByTypes = function(ctx, types, win){
     var parts = [];
     if(types.contract && window.KP_DOCUMENT_TEMPLATES && KP_DOCUMENT_TEMPLATES.contract) parts.push(KP_DOCUMENT_TEMPLATES.contract(ctx));
     if(types.act && window.KP_DOCUMENT_TEMPLATES && KP_DOCUMENT_TEMPLATES.act) parts.push(KP_DOCUMENT_TEMPLATES.act(ctx));
     if(types.supplyContract && window.KP_DOCUMENT_TEMPLATES && KP_DOCUMENT_TEMPLATES.supplyContract) parts.push(KP_DOCUMENT_TEMPLATES.supplyContract(ctx));
     if(!parts.length){toast('Нет шаблонов документов','error');return;}
     var html = buildDocumentPrintHtml(ctx, parts.join(''));
-    var w = window.open('','_blank');
-    if(w){w.document.write(html);w.document.close();try{w.document.title='Документы_'+safeFileName(ctx.client&&ctx.client.name?ctx.client.name:'Клиент')+'_'+ctx.num;}catch(e){}}
+    var w = win || window.open('','_blank');
+    if(w){w.document.open();w.document.write(html);w.document.close();try{w.document.title='Документы_'+safeFileName(ctx.client&&ctx.client.name?ctx.client.name:'Клиент')+'_'+ctx.num;}catch(e){}}
     else toast('Разрешите всплывающие окна','error');
+  };
+
+  window.kpPrintDocuments = function(ctx, types, win){ return window.printDocumentsByTypes(ctx, types, win); };
+  // готовая страница документов (для сохранения в PDF)
+  window.kpDocHtml = function(ctx, types){
+    var T = window.KP_DOCUMENT_TEMPLATES || {}, parts = [];
+    ['contract','act','supplyContract'].forEach(function(k){ if(types[k] && T[k]) parts.push(T[k](ctx)); });
+    return parts.length ? buildDocumentPrintHtml(ctx, parts.join('')) : '';
   };
 
   function safeFileName(s){

@@ -6,12 +6,17 @@
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0" name="viewport"/>
 <title>КП Мастер</title>
 <meta content="#ffffff" name="theme-color"/>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="КП Мастер"/>
 <script>!function(){var t=localStorage.getItem('kpmaster-theme')||'light';document.documentElement.setAttribute('data-theme',t)}();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23/build/js/intlTelInput.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23/build/css/intlTelInput.css"/>
-<link href="./styles.css" rel="stylesheet"/>
+<link href="./styles.css?v=87" rel="stylesheet"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"/></head>
 <body>
@@ -496,24 +501,7 @@
     <span class="notif-dot" id="notifDot"></span>
   </button>
   <div class="notif-panel" id="notifPanel">
-    <div class="notif-panel-header">
-      Уведомления
-      <span onclick="clearNotifs()">Отметить все</span>
-    </div>
-    <div id="notifList">
-      <div class="notif-item">
-        <div class="notif-icon blue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-        <div><div class="notif-text">Новая заявка от Петрова А.В.</div><div class="notif-time">2 мин назад</div></div>
-      </div>
-      <div class="notif-item">
-        <div class="notif-icon green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
-        <div><div class="notif-text">Сделка #42 переведена в «Выполнено»</div><div class="notif-time">15 мин назад</div></div>
-      </div>
-      <div class="notif-item">
-        <div class="notif-icon orange"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
-        <div><div class="notif-text">Товар «Кондиционер Haier» заканчивается</div><div class="notif-time">1 час назад</div></div>
-      </div>
-    </div>
+    <div id="notifList"></div>
   </div>
 </div>
 <span class="days-counter-badge" id="daysCounter" style="display:none"></span>
@@ -952,6 +940,11 @@
 <div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.8 1.9 2.7 4 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.5 5.3 8s.9 4.6 2.7 6.5"/></svg></span> Приём заявок с сайта</div>
 <p class="settings-note">Заказы и заявки с вашего сайта или интернет-магазина сразу становятся сделками в колонке «Новые». Работает с Tilda, WordPress / WooCommerce, Shop-Script, 1С-Битрикс, InSales и любым другим сайтом.</p>
 <div id="leadsCardBody"></div>
+</div>
+<div class="card" id="telCard" style="display:none">
+<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span> Телефония</div>
+<p class="settings-note">Подключите АТС — звонки сами попадут в раздел «Звонки», при входящем у сотрудника всплывёт карточка клиента с его сделками, а на компьютере можно звонить клиенту одной кнопкой. Манго Офис, Задарма, Новофон или любая другая АТС.</p>
+<div id="telCardBody"></div>
 </div>
 <div class="card" id="payMethodsCard">
 <div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3.5" width="14" height="9" rx="1.5"/><line x1="1" y1="6.5" x2="15" y2="6.5"/><line x1="4" y1="10" x2="7" y2="10"/></svg></span> Оплата и налог</div>
@@ -1754,22 +1747,10 @@
 
 <div class="page" id="page-calls">
   <div class="page-header">
-    <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.5 19.79 19.79 0 0 1 1.61 4.9 2 2 0 0 1 3.59 2.72h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 10a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Звонки и SMS</div>
-    <div class="page-header-sub">Журнал коммуникаций с клиентами</div>
+    <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.5 19.79 19.79 0 0 1 1.61 4.9 2 2 0 0 1 3.59 2.72h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 10a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Звонки</div>
+    <div class="page-header-sub">Входящие, исходящие и пропущенные — через АТС компании</div>
   </div>
-  <div class="calls-wip-wrap">
-    <div class="calls-wip-icon">
-      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.5 19.79 19.79 0 0 1 1.61 4.9 2 2 0 0 1 3.59 2.72h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 10a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-    </div>
-    <div class="calls-wip-title">Раздел в разработке</div>
-    <div class="calls-wip-desc">Здесь появится журнал звонков с автоматической записью входящих и исходящих звонков через интеграцию с IP-телефонией.</div>
-    <div class="calls-wip-features">
-      <div class="calls-wip-feat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Автоматический журнал входящих и исходящих</div>
-      <div class="calls-wip-feat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Привязка звонка к контакту и сделке</div>
-      <div class="calls-wip-feat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Запись и прослушивание разговоров</div>
-      <div class="calls-wip-feat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Интеграция с Asterisk, Манго, Билайн Бизнес</div>
-    </div>
-  </div>
+  <div id="callsRoot"></div>
 </div>
 
 <div class="ad-strip" id="adStrip" style="display:none"></div>
@@ -2166,18 +2147,21 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
-<script defer="True" src="./app.js?v=80"></script>
-<script defer="True" src="./documentTemplates.js?v=80"></script>
-<script defer="True" src="./documents.js?v=80"></script>
-<script defer="True" src="./schedule.js?v=80"></script>
-<script defer="True" src="./catalog.js?v=80"></script>
-<script defer="True" src="./inventory.js?v=80"></script>
-<script defer="True" src="./finance.js?v=80"></script>
-<script defer="True" src="./results.js?v=80"></script>
-<script defer="True" src="./disk.js?v=80"></script>
-<script defer="True" src="./field.js?v=80"></script>
-<script defer="True" src="./service.js?v=80"></script>
-<script defer="True" src="./leads.js?v=80"></script>
+<script defer="True" src="./app.js?v=87"></script>
+<script defer="True" src="./documentTemplates.js?v=87"></script>
+<script defer="True" src="./documents.js?v=87"></script>
+<script defer="True" src="./schedule.js?v=87"></script>
+<script defer="True" src="./catalog.js?v=87"></script>
+<script defer="True" src="./inventory.js?v=87"></script>
+<script defer="True" src="./finance.js?v=87"></script>
+<script defer="True" src="./results.js?v=87"></script>
+<script defer="True" src="./disk.js?v=87"></script>
+<script defer="True" src="./field.js?v=87"></script>
+<script defer="True" src="./service.js?v=87"></script>
+<script defer="True" src="./leads.js?v=87"></script>
+<script defer="True" src="./calls.js?v=87"></script>
+<script defer="True" src="./notify.js?v=87"></script>
+<script defer="True" src="./mobile.js?v=87"></script>
 <script>
 (function(){
   var CARD_W=340,GAP=14,STEP=CARD_W+GAP,STIFFNESS=330,DAMPING=30;

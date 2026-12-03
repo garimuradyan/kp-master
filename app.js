@@ -472,7 +472,7 @@ function showPage(name,el){
     renderHistory();
   }
   if(name==='schedule'&&typeof renderSchedule==='function')renderSchedule();
-  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();if(typeof kpLeadsRenderCard==='function')kpLeadsRenderCard();}
+  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();if(typeof kpLeadsRenderCard==='function')kpLeadsRenderCard();if(typeof kpTelRenderCard==='function')kpTelRenderCard();}
   if(name==='files'&&typeof renderFilesPage==='function')renderFilesPage();
   if(name==='service'&&typeof renderServicePage==='function')renderServicePage();
   if(name==='admin')loadAdminData();

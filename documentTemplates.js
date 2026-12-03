@@ -149,6 +149,13 @@
     return '<div class="doc-sign-wrap">'+sig+stamp+'</div>';
   }
 
+  // подпись клиента, поставленная на телефоне мастера (акт с выезда)
+  function clientSign(ctx){
+    var cs = ctx.clientSign;
+    if(!cs || !cs.src) return '<div class="doc-sign-placeholder">_______________________</div>';
+    return '<div class="doc-sign-wrap" style="min-height:64px"><img class="doc-signature-img" src="'+ctx.esc(cs.src)+'" alt="Подпись заказчика"></div>'+(cs.signer ? '<div style="font-size:10px;color:#555">'+ctx.esc(cs.signer)+'</div>' : '');
+  }
+
   function companyLines(ctx){
     var m = ctx.master;
     return line('ИНН', ctx.esc(m.inn || ''))+line('КПП', ctx.esc(m.kpp || ''))+line(m.ogrnLabel || 'ОГРНИП', ctx.esc(m.ogrn || ''));
@@ -203,6 +210,7 @@
         '<section class="doc-page doc-act">'+
         '<div class="doc-title">Акт выполненных монтажных работ № '+ctx.num+'</div>'+
         '<div class="doc-meta">'+ctx.today+'</div>'+
+        (ctx.correctedNote ? '<p style="text-align:center;font-weight:700;color:#b45309;border:1px solid #f59e0b;border-radius:6px;padding:6px 8px">'+ctx.esc(ctx.correctedNote)+'</p>' : '')+
         '<p>'+ctx.esc(c.name || '____________________________')+', именуемый/ая в дальнейшем «Заказчик», с одной стороны, и '+ctx.esc(m.company || '____________________________')+', именуемый/ая в дальнейшем «Подрядчик», с другой стороны, составили настоящий акт о нижеследующем:</p>'+
         '<p>Подрядчик выполнил, а Заказчик принял работы на объекте по адресу: '+ctx.esc(c.addr || '____________________________')+'.</p>'+
         '<table><thead><tr><th>№</th><th>Наименование работ</th><th>Цена</th><th>Ед.</th><th>Кол.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
@@ -210,7 +218,7 @@
         '<p>Работы выполнены в полном объёме. Заказчик результат работ принял. Претензий по объёму и качеству выполненных работ на момент подписания акта стороны не имеют.</p>'+
         '<div class="doc-sign-grid compact">'+
           '<div><b>ПОДРЯДЧИК:</b><br>'+ctx.esc(m.company || '')+'<div class="doc-sign-title">Подпись Подрядчика:</div>'+signatureBlock(ctx)+'</div>'+
-          '<div><b>ЗАКАЗЧИК:</b><br>'+ctx.esc(c.name || '')+'<div class="doc-sign-title">Подпись Заказчика:</div><div class="doc-sign-placeholder">_______________________</div></div>'+
+          '<div><b>ЗАКАЗЧИК:</b><br>'+ctx.esc(c.name || '')+'<div class="doc-sign-title">Подпись Заказчика:</div>'+clientSign(ctx)+'</div>'+
         '</div>'+
         '</section>';
     },

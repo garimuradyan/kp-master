@@ -67,8 +67,10 @@
       var m=String(j.assigned_master||'').trim();if(!m)return;
       if(st().masterPayOnDone&&!(j.field&&j.field.status==='done'))return;
       if(!by[m]){by[m]={name:m,auto:0,lines:[]};order.push(m);}
-      (j.items||[]).forEach(function(it){
-        var r=rateOf(it.name),q=N(it.qty)||1;
+      // работы по факту (если мастер менял на выезде), иначе — по КП
+      var its=(typeof window.kpFieldFact==='function'?window.kpFieldFact(j).items:j.items)||[];
+      its.forEach(function(it){
+        var r=rateOf(it.name),q=String(it.qty)==='0'?0:(N(it.qty)||1);if(!q)return;
         if(r){by[m].auto+=r*q;by[m].lines.push(it.name+(q!==1?' ×'+q:'')+' — '+Math.round(r*q).toLocaleString('ru-RU'));}
       });
     });

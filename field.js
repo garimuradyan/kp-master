@@ -44,11 +44,16 @@
     if(can){
       tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldPhoto(\''+id+'\',\'before\')">📷 Фото до'+(nb?' · '+nb:'')+'</button>');
       tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldPhoto(\''+id+'\',\'after\')">📷 Фото после'+(na?' · '+na:'')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFactOpen(\''+id+'\')">🧾 '+(factChanged(j)?'Работы по факту ✓':'Работы на объекте')+'</button>');
       tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldSign(\''+id+'\')">✍ '+(f.signature?'Подпись ✓':'Подпись клиента')+'</button>');
     }
     if(photos.length)tools.push('<button class="fin-link" onclick="kpFieldGallery(\''+id+'\')">'+(open[j.id]?'Скрыть фото':'Показать фото ('+photos.length+')')+'</button>');
-    tools.push('<button class="fin-link" onclick="kpFieldAct(\''+id+'\')">Акт</button>');
+    var acts=actsOf(j),last=acts[0];
+    if(last)tools.push('<button class="fin-link" onclick="kpActOpen(\''+id+'\')">📄 '+(last.kind==='corrected'?'Исправленный акт':'Подписанный акт')+' (PDF)</button>');
+    else if(f.signature&&can)tools.push('<button class="fin-link" onclick="kpActSave(\''+id+'\',\'signed\')">📄 Сохранить подписанный акт</button>');
+    tools.push('<button class="fin-link" onclick="kpFieldAct(\''+id+'\')">'+(last?'Акт сейчас':'Акт')+'</button>');
     html+='<div class="fld-tools">'+tools.join('')+'</div>';
+    html+=factSummary(j);
     if(f.signature)html+='<div class="fin-muted fin-small">Подписал '+E(f.signature.signer||'клиент')+' · '+dt(f.signature.at)+'</div>';
     if(open[j.id]&&photos.length)setTimeout(function(){fillGallery(j.id);},0);
     if(open[j.id]&&photos.length)html+='<div class="fld-gallery" id="fldGal-'+E(j.id)+'">'+['before','after'].map(function(k){
@@ -116,6 +121,125 @@
   }
   function gallery(id){open[id]=!open[id];if(window.kpScheduleRerender)kpScheduleRerender();if(open[id])fillGallery(id);}
 
+  /* ── работы по факту: мастер меняет на объекте (до подписи клиента) ── */
+  function N(v){var n=parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0;}
+  function qn(v){return v===''||v==null?1:N(v);}
+  function key(x){return String(x.name||'').trim().toLowerCase()+'|'+N(x.price);}
+  function fmtR(n){return Math.round(n).toLocaleString('ru-RU')+' ₽';}
+  function planOf(j){return {items:j.items||[],equipment:j.equipment||[]};}
+  function factOf(j){var f=j.field&&j.field.fact;return f?{items:f.items||[],equipment:f.equipment||[]}:planOf(j);}
+  function sumOf(o){return [].concat(o.items||[],o.equipment||[]).reduce(function(s,x){return s+N(x.price)*qn(x.qty);},0);}
+  function factChanged(j){
+    if(!(j.field&&j.field.fact))return false;
+    var a={},b={};
+    [].concat(planOf(j).items,planOf(j).equipment).forEach(function(x){if(x&&x.name)a[key(x)]=(a[key(x)]||0)+qn(x.qty);});
+    [].concat(factOf(j).items,factOf(j).equipment).forEach(function(x){if(x&&x.name)b[key(x)]=(b[key(x)]||0)+qn(x.qty);});
+    return Object.keys(Object.assign({},a,b)).some(function(k){return (a[k]||0)!==(b[k]||0);});
+  }
+  function diffLines(j){
+    var res=[];
+    ['items','equipment'].forEach(function(kind){
+      var a={},b={},meta={};
+      planOf(j)[kind].forEach(function(x){if(!x||!x.name)return;a[key(x)]=(a[key(x)]||0)+qn(x.qty);meta[key(x)]=x;});
+      factOf(j)[kind].forEach(function(x){if(!x||!x.name)return;b[key(x)]=(b[key(x)]||0)+qn(x.qty);meta[key(x)]=x;});
+      Object.keys(meta).forEach(function(k){var d=(b[k]||0)-(a[k]||0);if(d)res.push({x:meta[k],d:d});});
+    });
+    return res;
+  }
+  function factSig(j){var m={};[].concat(factOf(j).items,factOf(j).equipment).forEach(function(x){if(x&&x.name)m[key(x)]=(m[key(x)]||0)+qn(x.qty);});return Object.keys(m).sort().map(function(k){return k+'='+m[k];}).join(';');}
+  function canFact(j){var f=j.field||{},r=role();return canAct(j)&&(!f.signature||r==='director'||r==='admin');}
+
+  var ed=null;   // открытый редактор
+  function factOpen(id){
+    var j=job(id);if(!j)return;
+    var plan=planOf(j),src=factOf(j),pq={};
+    ['items','equipment'].forEach(function(kind){plan[kind].forEach(function(x){if(x&&x.name)pq[kind+'|'+key(x)]=(pq[kind+'|'+key(x)]||0)+qn(x.qty);});});
+    function rows(kind){
+      var list=JSON.parse(JSON.stringify(src[kind]||[])).filter(function(x){return x&&x.name;});
+      // позиции КП, которых нет в факте (старый факт) — показываем с нулём
+      plan[kind].forEach(function(x){if(x&&x.name&&!list.some(function(y){return key(y)===key(x);}))list.push(Object.assign({},x,{qty:0}));});
+      return list.map(function(x){return {name:x.name,price:N(x.price),unit:x.unit||'шт.',qty:qn(x.qty),custom:!!x.custom,was:pq[kind+'|'+key(x)]||0};});
+    }
+    ed={id:id,items:rows('items'),equipment:rows('equipment'),plan0:sumOf(plan),ro:!canFact(j)};
+    var ov=document.createElement('div');ov.className='fld-sign-ov';ov.id='fldFactOv';
+    ov.innerHTML='<div class="fld-sign fld-fact" role="dialog" aria-modal="true" aria-label="Работы на объекте">'+
+      '<div class="fld-sign-h"><b>Работы на объекте</b><button class="fin-x" onclick="kpFactClose()" aria-label="Закрыть">×</button></div>'+
+      '<div class="fin-muted fin-small">'+E(j.clientName||'')+(j.address?' · '+E(j.address):'')+'. '+(ed.ro?'Клиент уже подписал — изменить может директор или администратор.':'Отметьте, что сделано на самом деле. Клиент увидит новую сумму при подписи.')+'</div>'+
+      '<div id="fldFactBody"></div></div>';
+    document.body.appendChild(ov);
+    factDraw();
+  }
+  function factRow(kind,x,i){
+    var badge=x.was===0?' <span class="fld-badge new">новое</span>':x.qty===0?' <span class="fld-badge off">не делали</span>':x.qty!==x.was?' <span class="fld-badge chg">изменено</span>':'';
+    var ctl=ed.ro?'<b class="fld-q">'+x.qty+'</b>':'<button class="fld-qb" onclick="kpFactQty(\''+kind+'\','+i+',-1)" aria-label="Меньше">−</button><b class="fld-q">'+x.qty+'</b><button class="fld-qb" onclick="kpFactQty(\''+kind+'\','+i+',1)" aria-label="Больше">+</button>';
+    return '<div class="fld-frow'+(x.qty===0?' off':'')+'"><div class="fld-fname">'+E(x.name)+badge+
+      '<div class="fin-muted fin-small">'+fmtR(x.price)+' / '+E(x.unit)+(x.was?' · по КП '+x.was:'')+'</div></div><div class="fld-fq">'+ctl+'</div></div>';
+  }
+  function factDraw(){
+    var b=document.getElementById('fldFactBody');if(!b||!ed)return;
+    var now=sumOf({items:ed.items,equipment:ed.equipment});
+    var opt=function(list){return (list||[]).map(function(p,i){return '<option value="'+i+'">'+E(p.name)+' — '+fmtR(N(p.price))+'</option>';}).join('');};
+    var html='<div class="fld-fh">Работы</div>'+(ed.items.length?ed.items.map(function(x,i){return factRow('items',x,i);}).join(''):'<div class="fin-muted fin-small">Нет работ</div>')+
+      '<div class="fld-fh">Оборудование</div>'+(ed.equipment.length?ed.equipment.map(function(x,i){return factRow('equipment',x,i);}).join(''):'<div class="fin-muted fin-small">Нет оборудования</div>');
+    if(!ed.ro){
+      html+='<div class="fld-fadd">'+
+        '<select class="fin-in" id="fldAddPrice" aria-label="Работа из прайса"><option value="">+ Работа из прайса…</option>'+opt(window.priceItems)+'</select>'+
+        '<select class="fin-in" id="fldAddEq" aria-label="Оборудование из списка"><option value="">+ Оборудование из списка…</option>'+opt(window.equipmentItems)+'</select>'+
+        '<button class="btn btn-ghost btn-sm" onclick="kpFactOwn()">+ Своя позиция</button></div>'+
+        '<div class="fld-fown" id="fldOwn" hidden>'+
+          '<input class="fin-in" id="fldOwnName" maxlength="200" placeholder="Что сделали (например, замена дренажной помпы)">'+
+          '<div class="fld-fown-r"><input class="fin-in" id="fldOwnPrice" type="number" min="0" inputmode="decimal" placeholder="Цена, ₽">'+
+          '<input class="fin-in" id="fldOwnUnit" maxlength="20" placeholder="шт." value="шт.">'+
+          '<select class="fin-in" id="fldOwnKind"><option value="items">Работа</option><option value="equipment">Оборудование</option></select>'+
+          '<button class="btn btn-primary btn-sm" onclick="kpFactOwnAdd()">Добавить</button></div>'+
+          '<div class="fld-err" id="fldOwnErr"></div></div>';
+    }
+    html+='<div class="fld-ftot"><span>Итого</span><span>'+(Math.round(now)!==Math.round(ed.plan0)?'<s class="fin-muted">'+fmtR(ed.plan0)+'</s> → ':'')+'<b>'+fmtR(now)+'</b></span></div>';
+    html+='<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="kpFactClose()">'+(ed.ro?'Закрыть':'Отмена')+'</button>'+
+      (ed.ro?'':'<button class="btn btn-primary btn-sm" id="fldFactSave" onclick="kpFactSave()">Сохранить</button>')+'</div>';
+    b.innerHTML=html;
+    var sp=document.getElementById('fldAddPrice'),se=document.getElementById('fldAddEq');
+    if(sp)sp.onchange=function(){var p=(window.priceItems||[])[+sp.value];if(p)factAdd('items',p);};
+    if(se)se.onchange=function(){var p=(window.equipmentItems||[])[+se.value];if(p)factAdd('equipment',p);};
+  }
+  function factAdd(kind,p,custom){
+    var x={name:String(p.name||'').trim(),price:N(p.price),unit:p.unit||'шт.',qty:1,custom:!!custom,was:0};
+    var ex=ed[kind].filter(function(y){return key(y)===key(x);})[0];
+    if(ex)ex.qty+=1;else ed[kind].push(x);
+    factDraw();
+  }
+  function factQty(kind,i,d){
+    var x=ed&&ed[kind][i];if(!x)return;
+    x.qty=Math.max(0,Math.min(9999,x.qty+d));
+    if(x.qty===0&&x.was===0)ed[kind].splice(i,1);
+    factDraw();
+  }
+  function factOwn(){var o=document.getElementById('fldOwn');if(o){o.hidden=!o.hidden;var n=document.getElementById('fldOwnName');if(n&&!o.hidden)n.focus();}}
+  function factOwnAdd(){
+    var n=(document.getElementById('fldOwnName')||{}).value||'',pr=(document.getElementById('fldOwnPrice')||{}).value,
+        u=(document.getElementById('fldOwnUnit')||{}).value||'шт.',k=(document.getElementById('fldOwnKind')||{}).value||'items',err=document.getElementById('fldOwnErr');
+    if(!n.trim()){err.textContent='Впишите, что сделали';return;}
+    if(pr===''||!(N(pr)>=0)){err.textContent='Укажите цену';return;}
+    factAdd(k,{name:n,price:pr,unit:u},true);
+  }
+  function factClose(){var o=document.getElementById('fldFactOv');if(o)o.remove();ed=null;}
+  async function factSave(){
+    if(!ed)return;var btn=document.getElementById('fldFactSave');if(btn)btn.disabled=true;
+    var strip=function(list){return list.filter(function(x){return x.qty>0||x.was>0;}).map(function(x){return {name:x.name,price:x.price,qty:x.qty,unit:x.unit,custom:x.custom};});};
+    var id=ed.id,j0=job(id),wasSigned=!!(j0&&j0.field&&j0.field.signature),before=j0?factSig(j0):'';
+    try{
+      await act(id,'fact',{items:strip(ed.items),equipment:strip(ed.equipment)});factClose();toast('Работы по факту сохранены','success');
+      var j1=job(id);
+      if(wasSigned&&j1&&factSig(j1)!==before)actSave(id,'corrected');
+    }
+    catch(e){toast(e.message,'error');if(btn)btn.disabled=false;}
+  }
+  function factSummary(j){
+    if(!factChanged(j))return '';
+    return '<div class="fld-fsum"><b>По факту:</b> '+diffLines(j).map(function(r){return (r.d>0?'+':'−')+Math.abs(r.d)+' '+E(r.x.unit||'шт.')+' '+E(r.x.name);}).join(', ')+
+      ' · <s class="fin-muted">'+fmtR(sumOf(planOf(j)))+'</s> → <b>'+fmtR(sumOf(factOf(j)))+'</b></div>';
+  }
+
   /* ── подпись клиента ── */
   var pad=null;
   function sign(id){
@@ -124,7 +248,7 @@
     var ov=document.createElement('div');ov.className='fld-sign-ov';ov.id='fldSignOv';
     ov.innerHTML='<div class="fld-sign" role="dialog" aria-modal="true" aria-label="Подпись клиента">'+
       '<div class="fld-sign-h"><b>Подпись клиента</b><button class="fin-x" onclick="kpFieldSignClose()" aria-label="Закрыть">×</button></div>'+
-      '<div class="fin-muted fin-small">Выезд: '+E(j.clientName||'')+', '+E((j.date||'').split('-').reverse().join('.'))+'. Клиент расписывается пальцем. Если подписывает на бумаге — можно пропустить.</div>'+
+      '<div class="fin-muted fin-small">Выезд: '+E(j.clientName||'')+', '+E((j.date||'').split('-').reverse().join('.'))+'. Клиент расписывается пальцем. Если подписывает на бумаге — можно пропустить.</div>'+signFact(j)+
       '<canvas id="fldSignCv" class="fld-sign-cv" width="600" height="260"></canvas>'+
       '<label class="fld-sign-name"><span>Фамилия клиента</span><input class="fin-in" id="fldSignName" maxlength="80" value="'+E((f.signature&&f.signature.signer)||j.clientName||'')+'"/></label>'+
       '<div class="fin-actions">'+(f.signature?'<button class="btn btn-ghost btn-sm" onclick="kpFieldSignDel(\''+q(id)+'\')">Удалить подпись</button>':'')+
@@ -138,6 +262,14 @@
     cv.addEventListener('pointermove',function(e){if(!drawing)return;var p=pt(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;pad.dirty=true;e.preventDefault();});
     ['pointerup','pointercancel','pointerleave'].forEach(function(t){cv.addEventListener(t,function(){drawing=false;});});
   }
+  // что подписывает клиент: изменения на выезде и итог по факту
+  function signFact(j){
+    var lines=diffLines(j);
+    return '<div class="fld-signfact">'+(lines.length?'<div class="fin-muted fin-small">Изменения на выезде</div>'+lines.map(function(r){
+        return '<div>'+(r.d>0?'+':'−')+Math.abs(r.d)+' '+E(r.x.unit||'шт.')+' '+E(r.x.name)+' <span class="fin-muted">('+(r.d>0?'+':'−')+fmtR(Math.abs(r.d*N(r.x.price)))+')</span></div>';}).join(''):'')+
+      '<div class="fld-ftot"><span>Итого по факту</span><span>'+(lines.length?'<s class="fin-muted">'+fmtR(sumOf(planOf(j)))+'</s> → ':'')+'<b>'+fmtR(sumOf(factOf(j)))+'</b></span></div>'+
+      '<div class="fin-muted fin-small">Подписывая, клиент соглашается с работами и суммой по факту.</div></div>';
+  }
   function signClose(){var o=document.getElementById('fldSignOv');if(o)o.remove();pad=null;}
   function signClear(){if(!pad)return;pad.cv.getContext('2d').clearRect(0,0,pad.cv.width,pad.cv.height);pad.dirty=false;}
   async function signSave(id){
@@ -147,9 +279,11 @@
     var btn=document.getElementById('fldSignSave');if(btn)btn.disabled=true;
     try{
       var blob=await new Promise(function(r){pad.cv.toBlob(r,'image/png');});
+      var dataUrl=pad.cv.toDataURL('image/png');
       var path=await kpDisk.upload(jobDir(j),'подпись_клиента_'+Date.now()+'.png',blob);
       await act(id,'signature',{path:path,signer:(document.getElementById('fldSignName')||{}).value||''});
       signClose();toast('Подпись сохранена','success');
+      actSave(id,'signed',dataUrl);
     }catch(e){toast(e.message||'Не удалось сохранить подпись','error');if(btn)btn.disabled=false;}
   }
   async function signDel(id){
@@ -157,32 +291,97 @@
     try{await act(id,'signature_del',{});signClose();}catch(e){toast(e.message,'error');}
   }
 
-  /* ── акт выполненных работ (печать) ── */
+  /* ── акт выполненных работ: тот же шаблон, что при создании КП (реквизиты, подпись директора, печать) + подпись клиента ── */
+  // данные для общего шаблона акта; o.signSrc — подпись клиента (картинка), o.corrected — исправлено после подписи
+  function actCtx(j,o){
+    o=o||{};
+    var f=j.field||{};
+    var fa=factOf(j),live=function(l){return (l||[]).filter(function(x){return x&&x.name&&qn(x.qty)>0;}).map(function(x){return {name:x.name,price:N(x.price),qty:qn(x.qty),unit:x.unit||'шт.'};});};
+    var items=live(fa.items),eq=live(fa.equipment);
+    var day=o.corrected?new Date():(f.signature&&f.signature.at?new Date(f.signature.at):(j.date?new Date(j.date+'T12:00:00'):new Date()));
+    var qs=j.quoteSnapshot||{};
+    return {
+      client:{name:j.clientName||'',phone:j.phone||'',addr:j.address||'',email:(qs.client&&qs.client.email)||'',city:(qs.client&&qs.client.city)||''},
+      master:kpDocMaster(),services:items,equipment:eq,
+      totals:{worksSubtotal:sumOf({items:items}),equipmentSubtotal:sumOf({equipment:eq})},
+      today:day.toLocaleDateString('ru-RU'),
+      num:qs.quoteNum||f.dealNum||((window.historyData||[]).filter(function(h){return f.dealId&&String(h.id)===String(f.dealId);})[0]||{}).num||String(j.id),
+      color:(window.settings&&settings.color)||'#0066ff',
+      esc:E,fmt:typeof fmt==='function'?fmt:fmtR,
+      clientSign:!o.corrected&&o.signSrc?{src:o.signSrc,signer:(f.signature&&f.signature.signer)||j.clientName||''}:null,
+      correctedNote:o.corrected?'Исправлено после подписи клиента ('+new Date().toLocaleDateString('ru-RU')+'). Нужна повторная подпись заказчика.':'',
+      onlyEq:!items.length&&eq.length
+    };
+  }
+  function docReady(){return window.KP_DOCUMENT_TEMPLATES&&typeof window.kpPrintDocuments==='function'&&typeof window.kpDocMaster==='function';}
+  // подпись клиента с диска → картинка внутри документа (чтобы она попала в PDF)
+  async function signData(j){
+    var f=j.field||{};if(!f.signature||!window.kpDisk)return '';
+    try{var h=await kpDisk.href(f.signature.path);
+      try{var b=await (await fetch(h)).blob();return await new Promise(function(r){var fr=new FileReader();fr.onload=function(){r(fr.result);};fr.onerror=function(){r(h);};fr.readAsDataURL(b);});}
+      catch(e){return h;}
+    }catch(e){return '';}
+  }
+  // «Акт сейчас»: собрать по текущим данным и открыть для печати
   async function actDoc(id){
     var j=job(id);if(!j)return;
+    if(!docReady()){toast('Шаблон акта не загрузился — обновите страницу','error');return;}
     var w=window.open('','_blank');if(!w){toast('Разрешите всплывающие окна для печати акта','error');return;}
     w.document.write('<p style="font-family:sans-serif">Готовлю акт…</p>');
-    var s=window.settings||{},f=j.field||{},signSrc='';
-    if(f.signature&&window.kpDisk){try{signSrc=await kpDisk.href(f.signature.path);}catch(e){}}
-    var items=(j.items||[]).filter(function(x){return x&&x.name;}),eq=(j.equipment||[]).filter(function(x){return x&&x.name;});
-    function rows(list){return list.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+E(x.name)+'</td><td style="text-align:right">'+E(x.qty||1)+' '+E(x.unit||'шт.')+'</td></tr>';}).join('');}
-    var d=j.date?j.date.split('-').reverse().join('.'):new Date().toLocaleDateString('ru-RU');
-    var html='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Акт — '+E(j.clientName||'')+'</title><style>'+
-      'body{font:14px/1.45 Arial,sans-serif;color:#111;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:20px;margin:18px 0 6px}'+
-      'table{width:100%;border-collapse:collapse;margin:8px 0 14px}td,th{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f2f2f2}'+
-      '.muted{color:#555}.sig{display:flex;gap:40px;margin-top:28px}.sig>div{flex:1}.line{border-bottom:1px solid #111;height:60px;display:flex;align-items:flex-end}'+
-      '.line img{max-height:70px;max-width:100%}@media print{button{display:none}}</style></head><body>'+
-      '<div><b>'+E(s.company||'')+'</b>'+(s.phone?' · '+E(s.phone):'')+'</div>'+
-      '<h1>Акт выполненных работ</h1><div class="muted">от '+d+'</div>'+
-      '<p><b>Заказчик:</b> '+E(j.clientName||'')+(j.phone?', '+E(j.phone):'')+'<br><b>Адрес:</b> '+E(j.address||'—')+'<br><b>Мастер:</b> '+E(j.assigned_master||'—')+'</p>'+
-      (items.length?'<b>Выполненные работы</b><table><tr><th>№</th><th>Наименование</th><th>Кол-во</th></tr>'+rows(items)+'</table>':'')+
-      (eq.length?'<b>Установленное оборудование</b><table><tr><th>№</th><th>Наименование</th><th>Кол-во</th></tr>'+rows(eq)+'</table>':'')+
-      '<p>Работы выполнены в полном объёме и в срок. Заказчик претензий по объёму, качеству и срокам не имеет.</p>'+
-      '<div class="sig"><div>Исполнитель<div class="line"></div><div class="muted">'+E(j.assigned_master||'')+'</div></div>'+
-      '<div>Заказчик<div class="line">'+(signSrc?'<img src="'+E(signSrc)+'" alt="Подпись заказчика">':'')+'</div><div class="muted">'+E((f.signature&&f.signature.signer)||j.clientName||'')+(f.signature?' · подписано '+dt(f.signature.at):'')+'</div></div></div>'+
-      '<p style="margin-top:28px"><button onclick="print()">Печать</button></p></body></html>';
-    w.document.open();w.document.write(html);w.document.close();
+    var f=j.field||{},corrected=!!(f.signature&&actsOf(j)[0]&&actsOf(j)[0].kind==='corrected');
+    var ctx=actCtx(j,{signSrc:corrected?'':await signData(j),corrected:corrected});
+    kpPrintDocuments(ctx,ctx.onlyEq?{supplyContract:true}:{act:true},w);
   }
+
+  /* ── готовый акт PDF на диске компании (подписанный и исправленные) ── */
+  function actsOf(j){return ((j.field&&j.field.acts)||[]).slice().sort(function(a,b){return String(b.at).localeCompare(String(a.at));});}
+  var libs=null;
+  function loadLibs(){
+    if(window.jspdf&&window.html2canvas)return Promise.resolve();
+    if(libs)return libs;
+    function add(src){return new Promise(function(res,rej){var sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=function(){rej(new Error('Не загрузилась библиотека PDF — проверьте интернет'));};document.head.appendChild(sc);});}
+    libs=Promise.all([add('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'),add('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js')]).catch(function(e){libs=null;throw e;});
+    return libs;
+  }
+  // страница документа → PDF A4 (каждый лист документа — отдельные страницы)
+  async function htmlToPdf(html){
+    await loadLibs();
+    var fr=document.createElement('iframe');
+    fr.setAttribute('aria-hidden','true');
+    fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;visibility:hidden';
+    document.body.appendChild(fr);
+    try{
+      await new Promise(function(res){fr.onload=res;fr.srcdoc=html.replace('</head>','<style>.pbtn{display:none!important}html,body{background:#fff!important;padding:0!important;margin:0!important}.doc-page{box-shadow:none!important;border-radius:0!important;max-width:none!important;margin:0!important;padding:40px 44px!important}</style></head>');});
+      var doc=fr.contentDocument;
+      await Promise.all([].map.call(doc.images,function(im){return im.complete?0:new Promise(function(r){im.onload=im.onerror=r;});}));
+      var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'}),first=true;
+      var pages=doc.querySelectorAll('.doc-page');
+      for(var i=0;i<pages.length;i++){
+        var cv=await window.html2canvas(pages[i],{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:794});
+        var pw=210,ph=297,ih=cv.height*pw/cv.width,img=cv.toDataURL('image/jpeg',0.92);
+        for(var y=0;y<ih-0.5;y+=ph){if(!first)pdf.addPage();first=false;pdf.addImage(img,'JPEG',0,-y,pw,ih);}
+      }
+      return pdf.output('blob');
+    }finally{fr.remove();}
+  }
+  // kind: signed — с подписью клиента; corrected — исправлен после подписи, подписи клиента нет
+  async function actSave(id,kind,signSrc){
+    var j=job(id);if(!j)return;
+    if(!docReady()){toast('Шаблон акта не загрузился — обновите страницу','error');return;}
+    if(!(await ensureDisk()))return;
+    toast(kind==='corrected'?'Сохраняю исправленный акт на диск…':'Сохраняю подписанный акт на диск…','success');
+    try{
+      var ctx=actCtx(j,{signSrc:kind==='signed'?(signSrc||await signData(j)):'',corrected:kind==='corrected'});
+      var html=kpDocHtml(ctx,ctx.onlyEq?{supplyContract:true}:{act:true});
+      var blob=await htmlToPdf(html);
+      var t=new Date(),hm=String(t.getHours()).padStart(2,'0')+'-'+String(t.getMinutes()).padStart(2,'0');
+      var name='Акт_'+kpDisk.clean(String(ctx.num))+(kind==='corrected'?'_исправленный_'+t.toISOString().slice(0,10)+'_'+hm:'')+'.pdf';
+      var path=await kpDisk.upload(jobDir(j),name,blob);
+      await act(id,'act_pdf',{path:path,kind:kind});
+      toast(kind==='corrected'?'Исправленный акт сохранён на диске компании (без подписи клиента)':'Подписанный акт сохранён на диске компании','success');
+    }catch(e){toast((e&&e.message)||'Не удалось сохранить акт PDF','error');}
+  }
+  function actOpen(id){var j=job(id),a=j&&actsOf(j)[0];if(a)kpDisk.open(a.path);}
 
   /* ── Telegram для мастера: уведомления о выездах ── */
   var BOT='KPpayment_bot',tgState=null;
@@ -209,6 +408,37 @@
     if(ok(res)){tgState=null;tgBanner();toast('Уведомления в Telegram отключены','success');}
   }
 
+  /* ── в карточке сделки: что поменялось на выездах (было по КП → стало по факту) ── */
+  setTimeout(function hookDeal(){
+    if(typeof window.openDealPanel!=='function'){setTimeout(hookDeal,500);return;}
+    if(window.openDealPanel.__kpFact)return;
+    var orig=window.openDealPanel;
+    window.openDealPanel=function(hJson){
+      var r=orig.apply(this,arguments);
+      try{
+        var h=typeof hJson==='string'?JSON.parse(hJson):hJson;
+        if(h&&h.id){var full=(window.historyData||[]).find(function(x){return String(x.id)===String(h.id);});if(full)h=full;}
+        var ch=(h&&h.fieldChanges)||[],body=document.getElementById('dpBody');
+        var acts=[];(window.getScheduleJobs?getScheduleJobs():[]).forEach(function(j){
+          var f=j.field||{};if(!(f.acts&&f.acts.length))return;
+          if(String(f.dealId||'')===String(h.id)||(j.quoteSnapshot&&String(j.quoteSnapshot.quoteNum||'')===String(h.num||'')&&h.num))
+            actsOf(j).forEach(function(a){acts.push(a);});
+        });
+        if(body&&acts.length)body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Акты на диске компании</div>'+acts.map(function(a){
+          return '<button class="fin-link" style="text-align:left" onclick="kpDisk.open(\''+q(a.path)+'\')">📄 '+(a.kind==='corrected'?'Исправленный (без подписи клиента)':'Подписанный клиентом')+' · '+dt(a.at)+'</button>';}).join('')+'</div>');
+        if(body&&ch.length){
+          var orig0=h.kpOriginal&&h.kpOriginal.total!=null?Number(h.kpOriginal.total):null;
+          body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Изменения на выезде</div>'+ch.map(function(c){
+            return '<div class="dp-fact-row"><div>'+E(c.lines||'')+'</div><div class="fin-muted fin-small">'+E(c.by||c.master||'')+' · '+dt(c.at)+' · '+
+              (Number(c.diff)>=0?'+':'−')+fmtR(Math.abs(Number(c.diff)||0))+'</div></div>';
+          }).join('')+(orig0!=null?'<div class="fin-muted fin-small">По КП было: '+fmtR(orig0)+' · сейчас: '+fmtR(Number(h.total)||0)+'</div>':'')+'</div>');
+        }
+      }catch(e){}
+      return r;
+    };
+    window.openDealPanel.__kpFact=true;
+  },400);
+
   /* ── ссылка из Telegram: …/#job-123 открывает выезд ── */
   var pendingJob=(location.hash.match(/^#job-(\d+)$/)||[])[1]||null;
   if(pendingJob){
@@ -226,6 +456,7 @@
   setTimeout(function wait(){if(window.currentKeyId&&document.body.dataset.crmRole){tgBanner();}else setTimeout(wait,1000);},1500);
 
   Object.assign(window,{kpFieldBlock:block,kpFieldStatus:setStatus,kpFieldPhoto:photo,kpFieldPhotoDel:photoDel,kpFieldGallery:gallery,
-    kpFieldSign:sign,kpFieldSignClose:signClose,kpFieldSignClear:signClear,kpFieldSignSave:signSave,kpFieldSignDel:signDel,kpFieldAct:actDoc,
+    kpFieldSign:sign,kpFieldSignClose:signClose,kpFieldSignClear:signClear,kpFieldSignSave:signSave,kpFieldSignDel:signDel,kpFieldAct:actDoc,kpActSave:actSave,kpActOpen:actOpen,kpActsOf:actsOf,
+    kpFactOpen:factOpen,kpFactClose:factClose,kpFactQty:factQty,kpFactOwn:factOwn,kpFactOwnAdd:factOwnAdd,kpFactSave:factSave,kpFieldFact:factOf,
     kpTgLink:tgLink,kpTgUnlink:tgUnlink,kpTgBanner:tgBanner});
 })();

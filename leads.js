@@ -2,7 +2,7 @@
    • Настройки → «Приём заявок с сайта»: секретная ссылка, код для сайта, кому отдавать заявки, инструкции, журнал.
    • Раз в минуту программа спрашивает новые заявки → всплывает уведомление, заявка появляется в «Сделках» и «Канбане».
    • Карточка сделки: что пришло с сайта (состав, комментарий, страница, метки) и кнопка «Взять себе».
-   • Ссылка из Telegram …/#lead-123 открывает сделку. */
+   • Ссылка …/#lead-123 открывает сделку. */
 (function(){
   var API=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':'https://api.kpmaster.online';
   var st=null,busy=false,openGuide='';
@@ -60,8 +60,7 @@
   }
 
   /* ── Карточка в настройках ── */
-  var tg=null,tgWait=false;
-  async function renderCard(){
+    async function renderCard(){
     var card=document.getElementById('leadsCard'),box=document.getElementById('leadsCardBody');
     if(!card||!box)return;
     if(!window.currentKeyId||!document.body.dataset.crmRole){setTimeout(renderCard,1000);return;}  // вход ещё не завершён
@@ -69,7 +68,6 @@
     card.style.display='';
     if(!st)box.innerHTML='<div class="wh-empty">Загрузка…</div>';
     var res=await sb.rpc('kp_lead_inbox_get',rpcAuthParams());
-    var ts=await sb.rpc('kp_tg_status',rpcAuthParams());tg=ok(ts)?ts.data:null;
     if(!ok(res)){box.innerHTML='<div class="wh-empty">'+esc((res&&res.data&&res.data.message)||'Не удалось загрузить настройки заявок')+'</div>';return;}
     st=res.data;draw();
   }
@@ -89,13 +87,7 @@
     var g=guides().map(function(x){
       return '<details class="lead-guide"'+(openGuide===x[0]?' open':'')+' ontoggle="kpLeadGuide(\''+x[0]+'\',this.open)"><summary>'+esc(x[1])+'</summary><div class="lead-guide-body">'+x[2]+'</div></details>';
     }).join('');
-    var owner=!!(tg&&tg.owner),linked=owner?tg.linked:!!st.ownerTelegram;
-    var tgBox=linked
-      ?'<div class="lead-tg lead-tg-on"><span>🔔 Новые заявки приходят директору в Telegram</span>'+(owner?'<button class="fin-link" onclick="kpLeadTgUnlink()">Отключить</button>':'')+'</div>'
-      :'<div class="lead-tg"><span><b>Подключите Telegram, чтобы не пропускать заявки.</b><br>Каждая новая заявка будет сразу приходить вам в Telegram — даже если программа закрыта.</span>'
-        +(owner?'<button class="btn btn-primary btn-sm" onclick="kpLeadTgLink()">Подключить Telegram</button>'
-          :'<span class="settings-note">Подключает директор: войти под ключом компании → Настройки → эта карточка.</span>')+'</div>';
-    box.innerHTML=tgBox+
+    box.innerHTML=
       '<div class="lead-label">Ваша ссылка для заявок</div>'
       +'<div class="lead-code" id="leadLink">'+esc(link())+'</div>'
       +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" onclick="kpLeadCopy(\'link\')">Копировать ссылку</button>'
@@ -109,9 +101,7 @@
       +'<label><input type="radio" name="leadAssign" value="round"'+(assign==='round'?' checked':'')+' onchange="kpLeadSave()"> По очереди между менеджерами</label>'
       +'</div>'
       +'<p class="settings-note" style="margin:6px 0 0">Если клиент уже обращался — заявка уйдёт менеджеру, который вёл его раньше.</p>'
-      +'<label class="lead-check"><input type="checkbox" id="leadNotifyOwner"'+(s.notifyOwner!==false?' checked':'')+' onchange="kpLeadSave()"> Присылать каждую заявку директору в Telegram'
-      +(linked?'':' <span class="lead-warn">— Telegram директора не подключён (кнопка выше)</span>')+'</label>'
-      +'<p class="settings-note" style="margin:4px 0 0">Ответственному менеджеру уведомление приходит, если он подключил Telegram в разделе «График».</p>'
+      +'<p class="settings-note" style="margin:4px 0 0">Новая заявка сразу появляется в «Сделках» и «Канбане» и всплывает уведомлением у всех, у кого открыта программа.</p>'
       +'<div class="lead-label" style="margin-top:14px">Как подключить</div>'+g
       +'<div class="lead-label" style="margin-top:14px">Последние заявки</div><div class="lead-log">'+log+'</div>'
       +'<div class="lead-label" style="margin-top:14px">Чёрный список</div>'
@@ -122,27 +112,10 @@
         :'<div class="lead-empty" style="padding:0">Пусто. Сюда попадают телефоны и почты, когда сотрудник отмечает заявку «Спам» с галочкой «больше не принимать».</div>')
       +'<div class="lead-rotate"><button class="fin-link" onclick="kpLeadRotate(false)">Сменить ссылку</button> <span class="settings-note">— если ссылку узнали посторонние и шлют спам.</span><span id="leadRotateConfirm"></span></div>';
   }
-  async function tgLink(){
-    var w=window.open('','_blank');
-    var res=await sb.rpc('kp_tg_link_start',rpcAuthParams());
-    if(!ok(res)){if(w)w.close();toast((res&&res.data&&res.data.message)||'Ошибка','error');return;}
-    var url='https://t.me/KPpayment_bot?start=emp_'+res.data.code;
-    if(w)w.location=url;else location.href=url;
-    toast('Нажмите «Старт» в Telegram, затем вернитесь сюда','success');
-    tgWait=true;
-  }
-  async function tgUnlink(){
-    var res=await sb.rpc('kp_tg_unlink',rpcAuthParams());
-    if(ok(res)){toast('Заявки в Telegram больше не приходят','success');renderCard();}
-    else toast('Не удалось отключить','error');
-  }
-  // вернулся из Telegram — обновить статус
-  document.addEventListener('visibilitychange',function(){if(tgWait&&!document.hidden){tgWait=false;setTimeout(renderCard,800);}});
   async function save(){
     var a=(document.querySelector('input[name="leadAssign"]:checked')||{}).value||'';
     var person=(document.getElementById('leadPerson')||{}).value||'';
-    var notify=!!(document.getElementById('leadNotifyOwner')||{}).checked;
-    var res=await sb.rpc('kp_lead_inbox_save',Object.assign(rpcAuthParams(),{p_settings:{assign:a,person:person,notifyOwner:notify}}));
+    var res=await sb.rpc('kp_lead_inbox_save',Object.assign(rpcAuthParams(),{p_settings:{assign:a,person:person,notifyOwner:false}}));
     if(ok(res)){st.settings=res.data.settings;toast('Сохранено','success');}
     else{toast((res&&res.data&&res.data.message)||'Не удалось сохранить','error');draw();}
   }
@@ -209,7 +182,7 @@
     window.kpLiveChannel=live;
   }
 
-  /* ── Открыть сделку (из журнала и по ссылке из Telegram) ── */
+  /* ── Открыть сделку (из журнала и по ссылке #lead-…) ── */
   function openLead(id){
     var h=(window.historyData||[]).find(function(x){return String(x.id)===String(id);});
     if(!h){toast('Сделка не найдена — возможно, удалена','error');return false;}
@@ -323,7 +296,7 @@
     if(ok(res)){toast('Разблокировано','success');renderCard();}else toast('Не удалось','error');
   }
 
-  Object.assign(window,{kpLeadTgLink:tgLink,kpLeadTgUnlink:tgUnlink,kpLeadSpamAsk:spamAsk,kpLeadSpam:spam,kpLeadUnblock:unblock,kpLeadsRenderCard:renderCard,kpLeadSave:save,kpLeadRotate:rotate,kpLeadTest:sendTest,kpLeadOpen:openLead,kpLeadTake:take,
+  Object.assign(window,{kpLeadSpamAsk:spamAsk,kpLeadSpam:spam,kpLeadUnblock:unblock,kpLeadsRenderCard:renderCard,kpLeadSave:save,kpLeadRotate:rotate,kpLeadTest:sendTest,kpLeadOpen:openLead,kpLeadTake:take,
     kpLeadPoll:poll,kpLeadGuide:function(id,open){if(open)openGuide=id;else if(openGuide===id)openGuide='';},
     kpLeadCopy:function(w){copy(w==='code'?snippet():link(),w==='code'?'Код скопирован — вставьте его на сайт':'Ссылка скопирована');}});
 })();

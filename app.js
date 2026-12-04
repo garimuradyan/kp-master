@@ -202,6 +202,7 @@ function doLogout(){
   localStorage.removeItem('kp_access_key');localStorage.removeItem('kp_key_id');
   localStorage.removeItem('kp_employee_id');localStorage.removeItem('kp_crm_role');
   currentKeyId=null;currentKeyData=null;currentEmployeeData=null;
+  _kpQuotesRun++;window.kpQuotesLoading=false;
   services=[];equipment=[];priceItems=[];equipmentItems=[];settings={};historyData=[];contactsData=[];teamData=[];logoDataURL=null;quotePhotos=[];
   showPublicLanding();
   document.getElementById('keyInput').value='';
@@ -307,7 +308,7 @@ async function loadUserData(){
   if(!isLoggedIn()){showPublicLanding();toast('Введите ключ доступа','error');return;}
   if(!currentKeyId)return;
 
-  var res=await sb.rpc('kp_get_user_data',rpcAuthParams());
+  var res=await sb.rpc('kp_get_user_data',Object.assign(rpcAuthParams(),{p_quotes_limit:KP_QUOTES_FIRST}));
   if(res.error||rpcFailed(res)){
     // Пробуем офлайн-кэш
     var cache=_loadOfflineCache();
@@ -323,9 +324,56 @@ async function loadUserData(){
     return;
   }
   _showOfflineBanner(false);
-  _saveOfflineCache(res.data);
+  var prev=(historyData||[]).slice();
   _applyUserData(res.data);
   loadTasksFromServer();loadWarehouseFromServer();
+  var total=+res.data.quotes_total||0;
+  if(total>historyData.length){
+    // повторная загрузка: пока свежие догружаются, остаются видны прежние сделки (потом заменяются свежими)
+    var seen={},old=new Set();historyData.forEach(function(h){seen[h.id]=1;});
+    prev.forEach(function(h){if(!seen[h.id]){historyData.push(h);old.add(h);}});
+    if(old.size)kpRefreshAfterQuotes();
+    kpLoadRestQuotes(res.data,total,old);
+  }else{_kpQuotesRun++;window.kpQuotesLoading=false;_saveOfflineCache(res.data);}
+}
+
+// Большая база: при входе база отдаёт последние KP_QUOTES_FIRST сделок — программа сразу готова к работе,
+// остальные догружаются в фоне порциями по KP_QUOTES_PAGE и добавляются в historyData; потом открытый раздел пересчитывается.
+var KP_QUOTES_FIRST=300,KP_QUOTES_PAGE=1000,_kpQuotesRun=0;
+window.kpQuotesLoading=false;
+async function kpLoadRestQuotes(data,total,old){
+  var run=++_kpQuotesRun,offset=(data.quotes||[]).length,tries=0,fresh={};
+  (data.quotes||[]).forEach(function(h){fresh[h.id]=1;});
+  window.kpQuotesLoading=true;
+  while(offset<total&&run===_kpQuotesRun){
+    var r=await sb.rpc('kp_get_quotes_page',Object.assign(rpcAuthParams(),{p_offset:offset,p_limit:KP_QUOTES_PAGE}));
+    if(run!==_kpQuotesRun)return;
+    if(r.error||rpcFailed(r)){if(++tries>3)break;await new Promise(function(ok){setTimeout(ok,2000*tries);});continue;}
+    var page=(r.data&&r.data.quotes)||[];
+    if(!page.length)break;
+    var at={};historyData.forEach(function(h,i){at[h.id]=i;});
+    page.forEach(function(h){
+      if(fresh[h.id])return;fresh[h.id]=1;
+      var i=at[h.id];
+      if(i==null){at[h.id]=historyData.length;historyData.push(h);}
+      else if(old.has(historyData[i]))historyData[i]=h;   // прежняя копия → свежая из базы
+    });
+    offset+=page.length;
+  }
+  if(run!==_kpQuotesRun)return;
+  window.kpQuotesLoading=false;
+  // прежние сделки, которых в базе уже нет (удалены с другого устройства), убираем — если всё догрузилось
+  if(offset>=total&&old.size)historyData=historyData.filter(function(h){return fresh[h.id]||!old.has(h);});
+  if(offset<total)toast('Не все старые сделки загрузились — обновите страницу','error');
+  data.quotes=historyData.slice();_saveOfflineCache(data);
+  kpRefreshAfterQuotes();
+}
+function kpRefreshAfterQuotes(){
+  updateHistoryBadge();
+  try{renderContacts();}catch(e){}
+  var a=document.querySelector('.page.active'),id=a?a.id.replace('page-',''):'';
+  var fn={history:'renderHistory',deals:'renderDealsPage',kanban:'renderKanbanPage',service:'renderServicePage',accountant:'renderResultsPage'}[id];
+  if(fn&&typeof window[fn]==='function'){try{window[fn]();}catch(e){}}
 }
 
 function applySettings(){
@@ -2802,22 +2850,22 @@ function renderDealsPage(){
     var d=_quoteDate(h);
     var dateStr=isNaN(d)?'—':d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'});
     return'<tr class="dt-row" onclick="kpOpenDealById('+(+h.id||0)+')">'+'<td>'+(h.num||('#'+i))+'</td><td>'+esc(h.clientName||'—')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+(h.source==='lead'&&!h.responsible_name?' <span class="kb-lead kb-lead-free">свободна</span>':'')+'</td><td style="font-size:11px">'+esc((h.client&&h.client.addr)||h.clientAddress||'—')+'</td><td>'+_fmtShort(h.total||0)+'</td><td><span class="deal-st '+stMap[st]+'">'+stLbl[st]+'</span></td><td>'+dateStr+'</td></tr>';
-  }).join('')+(_more>0?'<tr><td colspan="6" class="deals-empty"><button class="btn btn-ghost btn-sm" onclick="kpDealsMore()">Показать ещё '+Math.min(300,_more)+' из '+_more+'</button></td></tr>':'');
+  }).join('')+(_more>0?'<tr><td colspan="6" class="deals-empty"><button class="btn btn-ghost btn-sm" onclick="kpDealsMore()">Показать ещё '+Math.min(100,_more)+' из '+_more+'</button></td></tr>':'')+(window.kpQuotesLoading?'<tr><td colspan="6" class="deals-empty">Загружаются более старые сделки…</td></tr>':'');
 }
 
-// большая база: сделки показываем порциями по 300, карточка открывается по id (не копией всей сделки в разметке)
-var _dealsShown=300;
-function kpDealsMore(){_dealsShown+=300;renderDealsPage();}
+// большая база: сделки показываем порциями по 100, карточка открывается по id (не копией всей сделки в разметке)
+var _dealsShown=100;
+function kpDealsMore(){_dealsShown+=100;renderDealsPage();}
 function kpOpenDealById(id){var h=(historyData||[]).find(function(x){return String(x.id)===String(id);});if(h)openDealPanel(h);}
 function filterDeals(type,btn){
-  _dealsShown=300;
+  _dealsShown=100;
   _dealsFilter=type;
   document.querySelectorAll('.deals-ftab').forEach(function(b){b.classList.remove('on');});
   if(btn)btn.classList.add('on');
   renderDealsPage();
 }
 
-function filterDealsSearch(val){_dealsSearch=val;_dealsShown=300;renderDealsPage();}
+function filterDealsSearch(val){_dealsSearch=val;_dealsShown=100;renderDealsPage();}
 
 function openDealPanel(hJson){
   var h;

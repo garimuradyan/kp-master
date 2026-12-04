@@ -5431,6 +5431,9 @@ span.fld-step{cursor:default}
 .srv-edit .srv-note{grid-column:1/-1}
 .srv-edit .res-check,.srv-edit .fin-muted,.srv-edit .fin-actions{grid-column:1/-1}
 .srv-edit .res-check{flex-direction:row;align-items:center}
+/* галочки в Настройках не растягивать на всю ширину */
+.res-check{display:flex;flex-direction:row;align-items:flex-start;gap:8px;text-transform:none;letter-spacing:0;font-weight:400;font-size:14px;color:var(--text);line-height:1.4}
+.res-check input[type=checkbox],.res-check input[type=radio]{width:auto!important;min-width:0;height:auto;flex:0 0 auto;margin-top:3px}
 .res-top .res-exp{margin-left:auto}
 @media (max-width:640px){
   .srv-set{grid-template-columns:1fr 1fr}
@@ -5764,7 +5767,7 @@ span.fld-step{cursor:default}
 .ch-tpl-body{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit;font-size:14px;background:var(--card-bg);color:var(--text);resize:vertical}
 .ch-tag{font-size:11px;background:rgba(37,99,235,.12);color:var(--accent);padding:1px 6px;border-radius:999px;align-self:flex-start}
 .ch-check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0;cursor:pointer;line-height:1.4;text-transform:none;letter-spacing:0;font-weight:400;color:var(--text)}
-.ch-check input{margin-top:3px;flex:0 0 auto}
+.ch-check input{margin-top:3px;flex:0 0 auto;width:auto!important;min-width:0;height:auto}
 .ch-danger{color:var(--danger)!important}
 .ch-nav-badge{margin-left:auto;background:var(--danger);color:#fff;border-radius:999px;font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center}
 .ch-conns{display:flex;flex-direction:column;gap:10px}

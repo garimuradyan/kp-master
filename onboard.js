@@ -31,6 +31,7 @@
   function active(){
     var s=S();
     if(!isBoss()||!window.currentKeyId||(s.onboard&&s.onboard.done))return false;
+    if(window.currentKeyData&&currentKeyData.is_admin)return false;   // кабинет владельца сервиса — не компания
     if(s.onboard&&s.onboard.started)return true;
     return !String(s.company||'').trim()&&!((window.historyData||[]).length);
   }

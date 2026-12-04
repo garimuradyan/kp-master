@@ -8,7 +8,7 @@
   function ok(res){return res&&!res.error&&res.data&&res.data.ok!==false;}
   var st={items:[],unread:0,prefs:{},role:'',vapid:''},view='feed',loaded=false,busy=false,remind=false;
   var KINDS=[['call','Пропущенные звонки'],['lead','Новые заявки с сайта'],['chat','Сообщения в чатах'],['assigned','Мне назначили задачу или сделку'],['field','Мастер изменил работы на выезде'],['service','Пора ТО у клиента'],['access','Закончился доступ к программе']];
-  var ICON={call:['ti-phone-x','#dc2626'],lead:['ti-world','#16a34a'],chat:['ti-message','#0891b2'],assigned:['ti-checklist','#2563eb'],field:['ti-tool','#7c3aed'],service:['ti-tool','#d97706'],access:['ti-lock','#dc2626']};
+  var ICON={call:['ti-phone-x','#dc2626'],lead:['ti-world','#16a34a'],chat:['ti-message','#0891b2'],assigned:['ti-checklist','#2563eb'],field:['ti-tool','#7c3aed'],service:['ti-tool','#d97706'],access:['ti-lock','#dc2626'],news:['ti-speakerphone','#2563eb'],security:['ti-shield','#dc2626']};
   var SVG={
     call:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/><line x1="23" y1="1" x2="17" y2="7"/><line x1="17" y1="1" x2="23" y2="7"/>',
     lead:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
@@ -16,7 +16,9 @@
     assigned:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
     service:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
     field:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
-    access:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
+    access:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    news:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    security:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
   };
   function icon(kind){var c=(ICON[kind]||ICON.assigned)[1];return '<div class="notif-icon" style="background:'+c+'1f"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(SVG[kind]||SVG.assigned)+'</svg></div>';}
   function ago(iso){
@@ -68,6 +70,7 @@
 
   /* ── Открыть событие ── */
   function openHash(h){
+    if(h==='#news'&&typeof kpNewsOpen==='function'){kpNewsOpen();return;}
     var m=String(h||'').match(/^#(lead|call|task|chat)-(\d+)$/);if(!m)return;
     var id=Number(m[2]);
     if(m[1]==='lead'){

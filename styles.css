@@ -5924,3 +5924,92 @@ td>.c1-tag{position:absolute;right:12px;top:50%;transform:translateY(-50%);margi
 .help-card b{font-size:14px}
 .help-card p{margin:3px 0 0;font-size:13px;color:var(--text2);line-height:1.45}
 .help-n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+/* ── Новости владельца сервиса и «только чтение» (news.js) ── */
+.ro-banner{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+.news-banner{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
+.news-banner.news-terms{background:#fffbeb;border-color:#fcd34d;color:#78350f}
+.news-banner a{color:inherit;text-decoration:underline}
+[data-theme="dark"] .ro-banner{background:#3b1515;border-color:#7f1d1d;color:#fecaca}
+[data-theme="dark"] .news-banner{background:#172554;border-color:#1e40af;color:#dbeafe}
+[data-theme="dark"] .news-banner.news-terms{background:#3a2a06;border-color:#92400e;color:#fde68a}
+.news-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.news-item{border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px;background:var(--surface);min-width:0}
+.news-item p{margin:0;color:var(--text2);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.news-item .btn{align-self:flex-start}
+.news-unread{border-color:#93c5fd}
+.news-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3);flex-wrap:wrap}
+.news-meta .fin-x{margin-left:auto}
+.news-kind{padding:2px 8px;border-radius:6px;background:#eff6ff;color:#1d4ed8;font-weight:600}
+.news-k-terms{background:#fffbeb;color:#92400e}
+.news-k-maintenance{background:#f1f5f9;color:#334155}
+.news-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.news-form .span2{grid-column:1/-1}
+.news-form textarea,.news-form input[type=text],.news-form input:not([type]),.news-form select{width:100%}
+.news-comp{display:flex;gap:16px;font-size:13px}
+.news-comp-list{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:6px;max-height:180px;overflow:auto}
+.news-ack-chk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.news-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:6px}
+.news-form input[type=checkbox],.news-form input[type=radio]{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--accent,#2563eb)}
+.news-form .news-comp label,.news-form .news-comp-list label,.news-form .news-ack-chk{text-transform:none;letter-spacing:normal;font-weight:400;color:var(--text);display:flex;gap:6px;align-items:center;margin:0}
+.news-ack{font-size:13px}
+@media (max-width:600px){.news-form{grid-template-columns:1fr}}
+/* ── Оплаты (кабинет владельца сервиса) ── */
+.bill-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.bill-tile{border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0}
+.bill-tl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em}
+.bill-tv{font-size:20px;font-weight:800;margin:2px 0;font-variant-numeric:tabular-nums}
+.bill-ts{font-size:12px;color:var(--text3)}
+.bill-warn{color:#b45309}
+.bill-chart{display:flex;align-items:flex-end;gap:6px;height:150px;padding:6px 0 0;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.bill-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bill-bar{width:70%;max-width:34px;background:var(--accent,#2563eb);border-radius:4px 4px 0 0}
+.bill-cv{font-size:10px;color:var(--text3);margin-bottom:2px;font-variant-numeric:tabular-nums}
+.bill-cm{font-size:10px;color:var(--text3);margin-top:4px}
+.bill-chart-empty{padding:10px 0 14px;font-size:13px}
+.bill-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:16px}
+.bill-form .span2{grid-column:1/-1}
+.bill-form input,.bill-form select{width:100%}
+.bill-form input[type=checkbox]{width:16px;height:16px;flex:none}
+.bill-prev{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--bg2,rgba(0,0,0,.04))}
+.bill-form-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bill-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.bill-tbl-wrap{overflow-x:auto}
+.bill-num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bill-st{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.bill-st-pay{background:#dcfce7;color:#166534}.bill-st-end{background:#fef3c7;color:#92400e}
+.bill-st-demo{background:#e0e7ff;color:#3730a3}.bill-st-off{background:#f1f5f9;color:#64748b}.bill-st-back{background:#ede9fe;color:#6d28d9}
+.bill-hist{display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.bill-pay{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px}
+.bill-pay-act{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+.bill-canceled{opacity:.55;text-decoration:line-through}
+.bill-refund{border:1px dashed var(--border);border-radius:8px;padding:10px}
+.bill-calc{font-size:13px;line-height:1.7;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.bill-refund .bill-form{grid-template-columns:1fr 1fr;margin-bottom:0}
+[data-theme="dark"] .bill-st-pay{background:#14532d;color:#bbf7d0}[data-theme="dark"] .bill-st-end{background:#78350f;color:#fde68a}
+[data-theme="dark"] .bill-st-demo{background:#312e81;color:#c7d2fe}[data-theme="dark"] .bill-st-off{background:#334155;color:#cbd5e1}
+[data-theme="dark"] .bill-st-back{background:#4c1d95;color:#ddd6fe}[data-theme="dark"] .bill-warn{color:#fbbf24}
+@media (max-width:700px){.bill-stats{grid-template-columns:1fr 1fr}.bill-form{grid-template-columns:1fr 1fr}.bill-chart{gap:3px}.bill-cv{display:none}}
+#adminBillCard .bill-form .span2{grid-column:1/-1!important}
+@media (max-width:480px){#adminBillCard .bill-form{grid-template-columns:1fr}}
+/* ── Вход и регистрация (auth.js) ── */
+.kp-auth-form{display:flex;flex-direction:column;gap:10px}
+.kp-auth-in{width:100%;border:1px solid #000;border-radius:6px;padding:9px 12px;outline:none;font-family:inherit;font-size:14px!important;background:#fff;color:#171717;text-transform:none;letter-spacing:0}
+select.kp-auth-in{appearance:auto}
+.kp-pass-wrap{position:relative}
+.kp-pass-wrap .kp-auth-in{padding-right:42px}
+.kp-pass-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:16px;padding:6px 8px;opacity:.55}
+.kp-auth-note{font-size:13px;line-height:1.5;color:#525252;margin:0}
+.kp-auth-first{margin-top:4px;text-align:center;font-size:13px;color:#525252}
+.kp-auth-first .auth-toggle-link{display:inline;margin:0}
+#kpAuthBox .auth-toggle-link{margin-top:2px}
+/* ── Настройки: данные компании, вход и безопасность ── */
+.kp-sec-hint{font-size:12px;color:var(--text3);line-height:1.5}
+.kp-sec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin-top:8px}
+.kp-sec-grid .kp-sec-row,.kp-sec-grid>p{grid-column:1/-1}
+.kp-sec-grid input,.kp-sec-grid select{width:100%}
+.kp-sec-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.kp-sec-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kp-sec-kv span{color:var(--text3)}
+.kp-sec-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.kp-sec-sess{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px}
+@media (max-width:700px){.kp-sec-grid{grid-template-columns:1fr}}

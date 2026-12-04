@@ -112,6 +112,7 @@
   }
 
   /* ── сервер ── */
+  var moneyAll=true;
   async function loadFinances(force){
     if(!window.sb||!window.currentKeyId)return false;
     if(finLoaded&&!force)return true;
@@ -122,7 +123,7 @@
       if(res.error||(typeof rpcFailed==='function'&&rpcFailed(res)))return false;
       var d=res.data||{},list=d.deals;if(typeof list==='string'){try{list=JSON.parse(list);}catch(e){list=[];}}
       fins={};(list||[]).forEach(function(x){fins[String(x.num)]=x;});
-      canReopen=!!d.can_reopen;finLoaded=true;
+      canReopen=!!d.can_reopen;moneyAll=d.money_all!==false;finLoaded=true;
       return true;
     })();
     return finLoading;
@@ -166,6 +167,9 @@
     if(typeof loadCatalogFromServer==='function')loadCatalogFromServer();
     var ok=await loadFinances(true);
     if(!ok){document.getElementById('finInner').innerHTML='<div class="wh-empty">Не удалось загрузить финансы. Проверьте интернет.</div>';return;}
+    if(!moneyAll&&String(q.responsible_name||'').trim()!==String((window.currentEmployeeData&&currentEmployeeData.name)||'').trim()){
+      document.getElementById('finInner').innerHTML='<div class="wh-empty">Финансы чужой сделки вам закрыты: директор открыл вам деньги только по вашим сделкам.</div><div class="lead-btns" style="justify-content:center"><button class="btn btn-ghost btn-sm" onclick="closeDealFinance()">Закрыть</button></div>';return;
+    }
     var f=fins[String(q.num)]||{data:{},closed:false};
     f.data=f.data||{};
     if(!f.data.purchaseInit){ // закуп из оборудования КП по ценам каталога
@@ -385,7 +389,7 @@
     if(typeof window.kpResultsRefresh==='function')window.kpResultsRefresh();
   }
 
-  window.kpFin={load:loadFinances,compute:compute,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,canReopen:function(){return canReopen;}};
+  window.kpFin={load:loadFinances,compute:compute,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
   Object.assign(window,{openDealFinance:openDealFinance,closeDealFinance:closeDealFinance,finSet:finSet,finMaster:finMaster,finAdd:finAdd,finDel:finDel,
     finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finUnlink:finUnlink,finClose:finClose});
 })();

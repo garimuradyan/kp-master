@@ -114,7 +114,9 @@
 
   function cellHtml(col,item,i,ro){
     var v=item[col.k];
-    var dis=ro?' disabled':'';
+    // связано с 1С: название и единица меняются в 1С
+    var c1=(col.k==='name'||col.k==='unit'||col.k==='brand')&&typeof window.kpC1Locked==='function'&&window.kpC1Locked(item.id);
+    var dis=ro||c1?' disabled'+(c1?' title="Связано с 1С — меняется в 1С"':''):'';
     var on=' data-i="'+i+'" data-k="'+col.k+'" oninput="catCellInput(this)"';
     if(col.type==='unit'){
       var u=normUnit(v);
@@ -124,7 +126,7 @@
       return '<input class="num" inputmode="decimal" maxlength="12" value="'+(v?escH(v):'')+'" placeholder="0"'+dis+on+' aria-label="'+col.label+'">';
     }
     var extra=col.type==='group'?' list="catGroupList"':'';
-    return '<input type="text" maxlength="160" value="'+escH(v)+'"'+extra+dis+on+' aria-label="'+col.label+'"'+(col.req?' placeholder="Обязательно"':'')+'>';
+    return '<input type="text" maxlength="160" value="'+escH(v)+'"'+extra+dis+on+' aria-label="'+col.label+'"'+(col.req?' placeholder="Обязательно"':'')+'>'+(c1&&col.k==='name'?'<span class="c1-tag" title="Связано с 1С">1С</span>':'');
   }
 
   function renderCatalog(){
@@ -408,6 +410,16 @@
     catImportClick:catImportClick,catImportFile:catImportFile,
     whDownloadTemplate:whDownloadTemplate,whExport:whExport,whImportClick:whImportClick,whImportFile:whImportFile,
     kpXlsx:{writeXlsx:writeXlsx,readSheet:readSheet,mapHeader:mapHeader,parseNum:parseNum},
-    kpCatalogEquipmentTitle:eqTitle,kpCatalogData:function(){return cat;}
+    kpCatalogEquipmentTitle:eqTitle,kpCatalogData:function(){return cat;},
+    // правка каталога из других разделов (связь с 1С): fn(cat) меняет данные, потом сохраняем
+    kpCatalogEdit:async function(fn){
+      catLoaded=false;await loadCatalogFromServer(true);
+      if(!catLoaded)return false;
+      fn(cat);
+      ['works','equipment','materials'].forEach(function(t){cat[t]=cat[t].map(function(it){return normItem(t,it);});});
+      if(isCatalogOpen())renderCatalog();
+      await saveCatalog();
+      return true;
+    }
   });
 })();

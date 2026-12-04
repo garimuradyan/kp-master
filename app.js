@@ -472,7 +472,7 @@ function showPage(name,el){
     renderHistory();
   }
   if(name==='schedule'&&typeof renderSchedule==='function')renderSchedule();
-  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();if(typeof kpLeadsRenderCard==='function')kpLeadsRenderCard();if(typeof kpTelRenderCard==='function')kpTelRenderCard();if(typeof kpChatsRenderCard==='function')kpChatsRenderCard();}
+  if(name==='settings'){renderPriceList();renderEquipmentList();setTimeout(resizeSignatureCanvas,50);if(typeof kpDiskRenderCard==='function')kpDiskRenderCard();if(typeof kpLeadsRenderCard==='function')kpLeadsRenderCard();if(typeof kpTelRenderCard==='function')kpTelRenderCard();if(typeof kpChatsRenderCard==='function')kpChatsRenderCard();if(typeof kpC1RenderCard==='function')kpC1RenderCard();if(typeof kpAuditRenderCard==='function')kpAuditRenderCard();}
   if(name==='files'&&typeof renderFilesPage==='function')renderFilesPage();
   if(name==='service'&&typeof renderServicePage==='function')renderServicePage();
   if(name==='admin')loadAdminData();
@@ -791,7 +791,8 @@ async function saveSettings(showMsg){
     paymentMethods:_kpPayMethods.filter(function(m){return m.name.trim();}).map(function(m){return{name:m.name.trim(),pct:Math.max(0,Math.min(100,parseFloat(m.pct)||0)),taxed:m.taxed!==false};}),
     taxPercent:Math.max(0,Math.min(100,parseFloat((document.getElementById('s-tax')||{}).value)||0)),
     masterPayOnDone:!!(document.getElementById('s-master-done')||{}).checked,
-    warrantyExtend:!!(document.getElementById('s-warranty-extend')||{}).checked
+    warrantyExtend:!!(document.getElementById('s-warranty-extend')||{}).checked,
+    onboard:(settings&&settings.onboard)||null
   };
   [['s-to-interval','toIntervalMonths',120],['s-warranty-months','warrantyMonths',240],['s-to-remind','toRemindDays',120],['s-warranty-max','warrantyMaxMonths',240],['s-to-grace','toGraceDays',120]].forEach(function(x){var el=document.getElementById(x[0]);var v=el?String(el.value).trim():'';settings[x[1]]=v===''?'':String(Math.max(0,Math.min(x[2],Math.round(parseFloat(v)||0))));});
   KP_COMPANY_FIELDS.forEach(function(f){var el=document.getElementById(f[0]);settings[f[1]]=el?String(el.value||'').trim():'';});
@@ -1201,11 +1202,9 @@ async function updateToHistory(){
     edit_log:editLog
   });
   var oldId=window._kpEditSourceId;
-  var delArgs=Object.assign(rpcAuthParams(),{p_quote_id:oldId});
-  var delRes=await sb.rpc('kp_delete_quote',delArgs);
-  if(delRes.error||rpcFailed(delRes)){toast(rpcMsg(delRes,'Ошибка обновления'),'error');return;}
-  var saveArgs=Object.assign(rpcAuthParams(),{p_client_name:c.name,p_client_phone:c.phone,p_total:t.grand,p_data:entry});
-  var saveRes=await sb.rpc('kp_save_quote',saveArgs);
+  // правим ту же сделку (номер, связи с чатами, выездами и 1С остаются)
+  var saveArgs=Object.assign(rpcAuthParams(),{p_quote_id:oldId,p_client_name:c.name,p_client_phone:c.phone,p_total:t.grand,p_data:entry});
+  var saveRes=await sb.rpc('kp_replace_quote',saveArgs);
   if(saveRes.error||rpcFailed(saveRes)){toast(rpcMsg(saveRes,'Ошибка сохранения'),'error');return;}
   entry.id=saveRes.data.id;if(saveRes.data.num)entry.num=saveRes.data.num;
   historyData.splice(existingIdx,1,entry);
@@ -1406,7 +1405,7 @@ function selectAllHistory(){
 async function deleteSelectedHistory(){
   var ids=Array.from(_historySelectedIds);
   if(!ids.length)return;
-  if(!confirm('Удалить '+ids.length+' КП? Это действие нельзя отменить.'))return;
+  if(!confirm('Удалить '+ids.length+' КП? Директор сможет восстановить их из журнала в течение месяца.'))return;
   var failed=0;
   for(var i=0;i<ids.length;i++){
     var id=ids[i];
@@ -1600,7 +1599,7 @@ function copyFromHistory(id){
 }
 
 async function deleteFromHistory(id){
-  appConfirm('Удалить КП?',async function(){
+  appConfirm('Удалить КП? Директор сможет восстановить его из журнала в течение месяца.',async function(){
     var args=Object.assign(rpcAuthParams(),{p_quote_id:id});
     var res=await sb.rpc('kp_delete_quote',args);
     if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка удаления'),'error');return;}
@@ -1954,9 +1953,16 @@ function renderContacts(query){
   }
   if(emptyRow)emptyRow.style.display='none';
 
-  var kpCountMap={};
+  // сколько КП у клиента: справочник по имени и телефону (раньше — каждый клиент × каждая сделка, на большой базе секунды)
+  var kpCountMap={},_byN={},_byP={};
+  historyData.forEach(function(h,i){
+    var hn=(h.clientName||h.client&&h.client.name||'').toLowerCase().trim(),hp=(h.clientPhone||h.client&&h.client.phone||'').replace(/\D/g,'');
+    if(hn)(_byN[hn]=_byN[hn]||[]).push(i);if(hp)(_byP[hp]=_byP[hp]||[]).push(i);
+  });
   contactsData.forEach(function(c){
-    kpCountMap[c.id]=historyData.filter(function(h){return linkedToContact(h,c);}).length;
+    var cn=(c.name||'').toLowerCase().trim(),cp=(c.phone||'').replace(/\D/g,''),seen={},cnt=0;
+    ((cn&&_byN[cn])||[]).concat((cp&&_byP[cp])||[]).forEach(function(i){if(!seen[i]){seen[i]=1;cnt++;}});
+    kpCountMap[c.id]=cnt;
   });
 
   var _now=new Date();_now.setHours(0,0,0,0);
@@ -2630,7 +2636,7 @@ function renderEmployees(){
     return '<tr>'+
       '<td>'+esc(e.name)+cakeHtml+bdayLabel+'</td>'+
       '<td style="font-family:monospace;font-size:12px">'+esc(e.login)+'</td>'+
-      '<td>'+esc(ROLE_LABELS[e.role]||e.role)+'</td>'+
+      '<td>'+esc(ROLE_LABELS[e.role]||e.role)+(e.role==='manager'?'<div style="font-size:11px;color:var(--text3);margin-top:1px">'+(e.money_all?'деньги: все':'деньги: свои')+'</div>':'')+'</td>'+
       '<td style="font-size:12px">'+devInfo+'<br><span style="color:var(--text3);font-size:10px">'+lastSeen+'</span></td>'+
       '<td><div style="display:flex;gap:4px;flex-wrap:wrap">'+
         '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" onclick="openEmployeeForm('+JSON.stringify(e).replace(/"/g,'&quot;')+')" title="Редактировать"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'+
@@ -2649,6 +2655,8 @@ function openEmployeeForm(emp){
   document.getElementById('empPass').value='';
   document.getElementById('empBirthday').value=emp&&emp.birthday?String(emp.birthday).substring(0,10):'';
   document.getElementById('empRole').value=role;
+  var _em=document.getElementById('empMoney');if(_em)_em.value=emp&&emp.money_all?'all':'own';
+  kpEmpMoneyShow(role);
   // sync radio buttons
   var radios=document.querySelectorAll('input[name="empRoleRadio"]');
   radios.forEach(function(r){r.checked=r.value===role;});
@@ -2659,9 +2667,11 @@ function openEmployeeForm(emp){
   document.getElementById('employeeModal').style.display='flex';
   // sync radio -> select on change
   document.querySelectorAll('input[name="empRoleRadio"]').forEach(function(r){
-    r.onchange=function(){document.getElementById('empRole').value=this.value;};
+    r.onchange=function(){document.getElementById('empRole').value=this.value;kpEmpMoneyShow(this.value);};
   });
 }
+
+function kpEmpMoneyShow(role){var w=document.getElementById('empMoneyWrap');if(w)w.style.display=role==='manager'?'':'none';}
 
 function closeEmployeeForm(){
   document.getElementById('employeeModal').style.display='none';
@@ -2698,6 +2708,14 @@ async function saveEmployee(){
   });
   var res=await sb.rpc('kp_save_employee',params);
   if(res.error||rpcFailed(res)){msgEl.textContent=rpcMsg(res,'Ошибка сохранения');return;}
+  if(role==='manager'){
+    var _mAll=(document.getElementById('empMoney')||{}).value==='all';
+    var _old=empId&&employeesData.find(function(x){return x.id===empId;});
+    if(!_old||!!_old.money_all!==_mAll){
+      var mres=await sb.rpc('kp_set_money_all',Object.assign({},rpcAuthParams(),{p_employee_id:(res.data&&res.data.id)||empId,p_all:_mAll}));
+      if(mres.error||rpcFailed(mres)){msgEl.textContent=rpcMsg(mres,'Не удалось сохранить доступ к деньгам');return;}
+    }
+  }
   closeEmployeeForm();
   toast('Сохранено','success');
   loadEmployees();
@@ -2778,22 +2796,28 @@ function renderDealsPage(){
   if(!filtered.length){tbody.innerHTML='<tr><td colspan="6" class="deals-empty">КП не найдены</td></tr>';return;}
   var stMap={new:'deal-st-new',sent:'deal-st-sent',agree:'deal-st-agree',prog:'deal-st-prog',done:'deal-st-done',wait:'deal-st-agree'};
   var stLbl={new:'Новая',sent:'Отправлено',agree:'Согласование',prog:'В работе',done:'Выполнено',wait:'Согласование'};
-  tbody.innerHTML=filtered.map(function(h,i){
+  var _more=filtered.length-_dealsShown;
+  tbody.innerHTML=filtered.slice(0,_dealsShown).map(function(h,i){
     var st=h.status||'new';
     var d=_quoteDate(h);
     var dateStr=isNaN(d)?'—':d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'});
-    return'<tr class="dt-row" onclick="openDealPanel(\''+esc(JSON.stringify(h)).replace(/'/g,'\\\'')+'\')">'+'<td>'+(h.num||('#'+i))+'</td><td>'+esc(h.clientName||'—')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+(h.source==='lead'&&!h.responsible_name?' <span class="kb-lead kb-lead-free">свободна</span>':'')+'</td><td style="font-size:11px">'+esc((h.client&&h.client.addr)||h.clientAddress||'—')+'</td><td>'+_fmtShort(h.total||0)+'</td><td><span class="deal-st '+stMap[st]+'">'+stLbl[st]+'</span></td><td>'+dateStr+'</td></tr>';
-  }).join('');
+    return'<tr class="dt-row" onclick="kpOpenDealById('+(+h.id||0)+')">'+'<td>'+(h.num||('#'+i))+'</td><td>'+esc(h.clientName||'—')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+(h.source==='lead'&&!h.responsible_name?' <span class="kb-lead kb-lead-free">свободна</span>':'')+'</td><td style="font-size:11px">'+esc((h.client&&h.client.addr)||h.clientAddress||'—')+'</td><td>'+_fmtShort(h.total||0)+'</td><td><span class="deal-st '+stMap[st]+'">'+stLbl[st]+'</span></td><td>'+dateStr+'</td></tr>';
+  }).join('')+(_more>0?'<tr><td colspan="6" class="deals-empty"><button class="btn btn-ghost btn-sm" onclick="kpDealsMore()">Показать ещё '+Math.min(300,_more)+' из '+_more+'</button></td></tr>':'');
 }
 
+// большая база: сделки показываем порциями по 300, карточка открывается по id (не копией всей сделки в разметке)
+var _dealsShown=300;
+function kpDealsMore(){_dealsShown+=300;renderDealsPage();}
+function kpOpenDealById(id){var h=(historyData||[]).find(function(x){return String(x.id)===String(id);});if(h)openDealPanel(h);}
 function filterDeals(type,btn){
+  _dealsShown=300;
   _dealsFilter=type;
   document.querySelectorAll('.deals-ftab').forEach(function(b){b.classList.remove('on');});
   if(btn)btn.classList.add('on');
   renderDealsPage();
 }
 
-function filterDealsSearch(val){_dealsSearch=val;renderDealsPage();}
+function filterDealsSearch(val){_dealsSearch=val;_dealsShown=300;renderDealsPage();}
 
 function openDealPanel(hJson){
   var h;
@@ -3523,6 +3547,8 @@ var KB_COLS = [
 
 var KB_STATUS_MAP = {new:'new', sent:'sent', agree:'agree', wait:'agree', prog:'prog', done:'done'};
 
+// в колонке канбана — последние 150 сделок, остальные через поиск в «Сделках» (иначе на большой базе тормозит)
+var KB_SHOW = 150;
 function renderKanbanPage(){
   var board = document.getElementById('kanban-board');
   if(!board) return;
@@ -3541,7 +3567,7 @@ function renderKanbanPage(){
     var cards = colCards[col.id];
     var total = cards.reduce(function(s,h){return s+(h.total||0);},0);
 
-    var cardsHTML = cards.map(function(h){
+    var cardsHTML = cards.slice(0, KB_SHOW).map(function(h){
       var desc = '';
       if(h.services&&h.services.length) desc = h.services[0].name||'';
       else if(h.equipment&&h.equipment.length) desc = h.equipment[0].name||'';
@@ -3567,6 +3593,7 @@ function renderKanbanPage(){
         +'<span class="kanban-col-count">'+cards.length+'</span>'
       +'</div>'
       +'<div class="kb-cards-wrap" data-col="'+col.id+'">'+cardsHTML+'</div>'
+      +(cards.length>KB_SHOW?'<div class="kb-more">ещё '+(cards.length-KB_SHOW)+' — ищите в «Сделках»</div>':'')
       +'<div class="kb-col-footer">'+(total?fmtMoney(total):'')+'</div>'
     +'</div>';
   }).join('');
@@ -3599,7 +3626,7 @@ function _renderKanbanMobile(colCards, fmtMoney){
     return '<button class="kbm-tab'+(c.id===stage.id?' on':'')+'" style="--kb-c:'+c.color+'" onclick="kbMobileStage(\''+c.id+'\')">'
       +esc(c.title)+' <span class="kbm-tab-n">'+colCards[c.id].length+'</span></button>';
   }).join('');
-  var list = cards.length ? cards.map(function(h){
+  var list = cards.length ? cards.slice(0, KB_SHOW).map(function(h){
     var desc = '';
     if(h.services&&h.services.length) desc = h.services[0].name||'';
     else if(h.equipment&&h.equipment.length) desc = h.equipment[0].name||'';
@@ -3615,7 +3642,7 @@ function _renderKanbanMobile(colCards, fmtMoney){
       +'<div class="kbm-row"><span class="kbm-meta">'+esc(meta)+'</span>'
       +(kpCanEditKP()?'<button class="kbm-move" onclick="event.stopPropagation();kbToggleMove(\''+h.id+'\')">Стадия '+(open?'▴':'▾')+'</button>':'')+'</div>'
       +menu+'</div>';
-  }).join('') : '<div class="kbm-empty">В этой стадии сделок нет</div>';
+  }).join('') + (cards.length>KB_SHOW?'<div class="kb-more">ещё '+(cards.length-KB_SHOW)+' — ищите в «Сделках»</div>':'') : '<div class="kbm-empty">В этой стадии сделок нет</div>';
   box.innerHTML = '<div class="kbm-tabs">'+tabs+'</div>'
     +'<div class="kbm-head"><span>'+esc(stage.title)+' · '+cards.length+'</span><span>'+(sum?fmtMoney(sum):'')+'</span></div>'
     +'<div class="kbm-list">'+list+'</div>';

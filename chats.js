@@ -270,7 +270,8 @@
   }
   // новые файлы переписки — на диск компании (если он подключён)
   var saving={};
-  function chatDir(){var c=S.d.chat;return 'app:/Чаты/'+kpDisk.clean(title(c))+' #'+c.id;}
+  // файлы переписки — в папку клиента: Клиенты/<клиент — телефон>/Переписка
+  function chatDir(){var c=S.d.chat;return kpDisk.clientDir(c.name||c.handle||title(c),c.phone)+'/Переписка';}
   async function autoSave(){
     if(!window.kpDisk||!S.d)return;
     var todo=[];S.msgs.forEach(function(m){if(m.dir==='in')(m.files||[]).forEach(function(f,i){if(!f.path&&!saving[m.id+':'+i])todo.push([m,i]);});});

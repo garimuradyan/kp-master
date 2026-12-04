@@ -85,9 +85,13 @@
     busy[id]=0;if(window.kpScheduleRerender)kpScheduleRerender();rerenderGalleries();
   }
 
+  // Клиенты/<клиент — телефон>/<КП-номер адрес>/Выезды/<дата вид #id> — фото и подпись; …/Документы — акты
+  var VTYPE={inspection:'Осмотр',first_stage:'Первый этап',second_stage:'Второй этап',one_stage:'Монтаж',route:'Закладка трассы',ready_route:'Монтаж на трассу',maintenance:'ТО',repair:'Ремонт'};
+  function dealDir(j){var qs=j.quoteSnapshot||{};return kpDisk.dealDir(j.clientName,j.phone,qs.quoteNum||'',j.address);}
   function jobDir(j){
-    return 'app:/Выезды/'+(j.date||'без даты')+' '+kpDisk.clean(j.clientName||'клиент')+' #'+j.id;
+    return dealDir(j)+'/Выезды/'+(j.date||'без даты')+' '+(VTYPE[j.visitType]||'Выезд')+' #'+j.id;
   }
+  function docDir(j){return dealDir(j)+'/Документы';}
   async function ensureDisk(){
     if(!window.kpDisk){toast('Диск недоступен','error');return false;}
     var s=await kpDisk.status();
@@ -376,7 +380,7 @@
       var blob=await htmlToPdf(html);
       var t=new Date(),hm=String(t.getHours()).padStart(2,'0')+'-'+String(t.getMinutes()).padStart(2,'0');
       var name='Акт_'+kpDisk.clean(String(ctx.num))+(kind==='corrected'?'_исправленный_'+t.toISOString().slice(0,10)+'_'+hm:'')+'.pdf';
-      var path=await kpDisk.upload(jobDir(j),name,blob);
+      var path=await kpDisk.upload(docDir(j),name,blob);
       await act(id,'act_pdf',{path:path,kind:kind});
       toast(kind==='corrected'?'Исправленный акт сохранён на диске компании (без подписи клиента)':'Подписанный акт сохранён на диске компании','success');
     }catch(e){toast((e&&e.message)||'Не удалось сохранить акт PDF','error');}

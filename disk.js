@@ -162,6 +162,17 @@
     status:getStatus,
     reset:function(){status=null;tok=null;},
     clean:clean,
+    // папка клиента: «Клиенты/Иванов Иван — 8-903-000-00-00». Всё по клиенту лежит в одном месте.
+    clientDir:function(name,phone){
+      var d=String(phone||'').replace(/\D/g,'').slice(-10),ph=d.length===10?'8-'+d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6,8)+'-'+d.slice(8):'';
+      var n=clean(String(name||'').trim()||'Клиент');
+      return 'app:/Клиенты/'+(ph&&n.indexOf(ph)<0?n+' — '+ph:n);
+    },
+    // папка сделки внутри клиента: «КП-123 ул. Примерная 1»
+    dealDir:function(name,phone,num,addr){
+      var t=(num?'КП-'+num:'Без КП')+(addr?' '+String(addr).replace(/[,.]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60):'');
+      return api.clientDir(name,phone)+'/'+clean(t);
+    },
     compressImage:compressImage,
     upload:async function(dir,name,blob){return (await drv()).upload(dir,clean(name),blob);},
     list:async function(dir){dir=String(dir||'app:').replace(/\/+$/,'');var d=await drv();return d.list(d===ya&&dir==='app:'?'app:/':dir);},

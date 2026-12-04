@@ -1,4 +1,5 @@
-/* «Итоги»: сделки месяца (по дате монтажа), зарплата, общие расходы и чистая прибыль (директор) */
+/* «Итоги»: сделки месяца (по дате монтажа), деньги (по дате оплаты: поступления, способы, кто должен), зарплата,
+   общие расходы и чистая прибыль (директор). Менеджер видит деньги всей компании или только по своим сделкам — решает директор. */
 (function(){
   'use strict';
 
@@ -13,6 +14,7 @@
   function isBoss(){var r=role();return r==='director'||r==='admin';}
   function canPayEdit(){var r=role();return r==='director'||r==='admin'||r==='accountant';}
   function isManager(){return role()==='manager';}
+  function ownOnly(){return isManager()&&!!(window.kpFin&&kpFin.moneyAll&&!kpFin.moneyAll());}
   function me(){return String((window.currentEmployeeData&&currentEmployeeData.name)||'').trim();}
   function curMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
   function prevMonth(m){var p=m.split('-').map(Number),y=p[0],mo=p[1]-1;if(mo<1){mo=12;y--;}return y+'-'+String(mo).padStart(2,'0');}
@@ -24,7 +26,8 @@
   function allDeals(){
     if(!window.kpFin)return [];
     var fins=kpFin.all();
-    return (window.historyData||[]).map(function(q){return kpFin.compute(q,fins[String(q.num)]);});
+    var me0=me(),own=ownOnly();
+    return (window.historyData||[]).filter(function(q){return !own||String(q.responsible_name||'').trim()===me0;}).map(function(q){return kpFin.compute(q,fins[String(q.num)]);});
   }
   function monthDeals(m){return allDeals().filter(function(c){return c.month===m;});}
   function months(){
@@ -93,12 +96,12 @@
   }
   function draw(){
     var r=root();if(!r)return;
-    var ms=months();if(ms.indexOf(month)<0)ms.unshift(month);
-    var tabs=[['deals','Сделки'],['pay',isManager()?'Моя зарплата':'Зарплата']];if(isBoss())tabs.push(['company','Компания']);
+    var ms=tab==='money'?payMonths():months();if(ms.indexOf(month)<0){ms.unshift(month);ms.sort().reverse();}
+    var tabs=[['deals','Сделки'],['money','Деньги'],['pay',isManager()?'Моя зарплата':'Зарплата']];if(isBoss())tabs.push(['company','Компания']);
     if(!tabs.some(function(t){return t[0]===tab;}))tab='deals';
     var top='<div class="res-top"><select class="emp-input res-month" onchange="resSetMonth(this.value)" aria-label="Месяц">'+ms.map(function(m){return '<option value="'+m+'"'+(m===month?' selected':'')+'>'+mLabel(m)+'</option>';}).join('')+'</select>'+
-      '<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===tab?' on':'')+'" onclick="resTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'+(tab==='deals'?expBtn('resExportDeals'):tab==='pay'?expBtn('resExportPay'):'')+'</div>';
-    var body=tab==='deals'?drawDeals():tab==='pay'?drawPay():drawCompany();
+      '<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===tab?' on':'')+'" onclick="resTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'+(tab==='deals'?expBtn('resExportDeals'):tab==='money'?expBtn('resExportMoney'):tab==='pay'?expBtn('resExportPay'):'')+'</div>';
+    var body=tab==='deals'?drawDeals():tab==='money'?drawMoney():tab==='pay'?drawPay():drawCompany();
     r.innerHTML=top+body;
   }
   function tile(lbl,val,cls,sub){return '<div class="res-tile"><div class="res-tile-l">'+lbl+'</div><div class="res-tile-v '+(cls||'')+'">'+val+'</div>'+(sub?'<div class="res-tile-s">'+sub+'</div>':'')+'</div>';}
@@ -125,8 +128,8 @@
     // по менеджерам
     var by={};ds.forEach(function(c){var k=c.manager||'Без менеджера';by[k]=by[k]||{n:0,rev:0,prof:0};by[k].n++;by[k].rev+=c.revenue;by[k].prof+=c.profit;});
     var keys=Object.keys(by).sort(function(a,b){return by[b].rev-by[a].rev;});
-    if(isManager())keys=keys.filter(function(k){return k===me();});
-    html+='<div class="res-cols"><div class="res-card"><h4>'+(isManager()?'Мои сделки':'По менеджерам')+'</h4>'+(keys.length?keys.map(function(k){
+    if(ownOnly())keys=keys.filter(function(k){return k===me();});
+    html+='<div class="res-cols"><div class="res-card"><h4>'+(ownOnly()?'Мои сделки':'По менеджерам')+'</h4>'+(keys.length?keys.map(function(k){
       return '<div class="fin-row"><span>'+E(k)+' · '+by[k].n+'</span><span>'+money(by[k].rev)+' · прибыль '+money(by[k].prof)+'</span></div>';}).join(''):'<div class="fin-muted fin-small">Нет сделок</div>')+'</div>';
     if(!isManager()){
       var mb={};ds.forEach(function(c){c.masters.forEach(function(x){mb[x.name]=mb[x.name]||{n:0,pay:0};mb[x.name].n++;mb[x.name].pay+=x.pay;});});
@@ -201,6 +204,69 @@
     return html;
   }
 
+
+  /* ── деньги: по дате оплаты ── */
+  function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function payRows(m){
+    var rows=[];
+    allDeals().forEach(function(c){
+      var d=(c.hasFin&&kpFin.all()[c.num]&&kpFin.all()[c.num].data)||{};
+      (d.payments||[]).forEach(function(p){
+        var a=N(p.amount);if(!a)return;
+        var dt=String(p.date||'').slice(0,10);if(m&&dt.slice(0,7)!==m)return;
+        rows.push({date:dt,c:c,method:p.method||'Способ не указан',amount:a});
+      });
+    });
+    return rows.sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+  }
+  function payMonths(){var s={};s[curMonth()]=1;payRows('').forEach(function(r){if(/^\d{4}-\d{2}/.test(r.date))s[r.date.slice(0,7)]=1;});return Object.keys(s).sort().reverse();}
+  // кто должен: сделка в работе или монтаж уже был, а оплачено меньше суммы
+  function debtors(){
+    var t=today();
+    return allDeals().filter(function(c){
+      var st=(c.q&&c.q.status)||'';
+      return c.debt>0.5&&(st==='prog'||st==='done'||(c.montageDate&&c.montageDate<=t)||c.paid>0);
+    }).sort(function(a,b){return b.debt-a.debt;});
+  }
+  function methodPct(){var pm={};(window.kpFin&&kpFin.payMethods?kpFin.payMethods():[]).forEach(function(m){pm[m.name]=N(m.pct);});return pm;}
+  function drawMoney(){
+    var rows=payRows(month),pct=methodPctSafe();
+    var by={},order=[],sum=0,com=0;
+    rows.forEach(function(r){
+      if(!by[r.method]){by[r.method]={amount:0,com:0,n:0};order.push(r.method);}
+      var cm=r.amount*(pct[r.method]||0)/100;
+      by[r.method].amount+=r.amount;by[r.method].com+=cm;by[r.method].n++;sum+=r.amount;com+=cm;
+    });
+    order.sort(function(a,b){return by[b].amount-by[a].amount;});
+    var dl=debtors(),dsum=dl.reduce(function(s,c){return s+c.debt;},0);
+    var html='<div class="res-tiles">'+tile('Поступило',money(sum),'',rows.length+' '+plural(rows.length,'оплата','оплаты','оплат'))+tile('Комиссии',money(com),com>0?'res-neg':'')+
+      tile('На руки',money(sum-com),'res-pos')+tile('Долги клиентов',money(dsum),dsum>0?'res-neg':'','всего, за всё время')+'</div>';
+    html+='<div class="res-note">'+(ownOnly()?'Только ваши сделки. ':'')+'Период — по дате оплаты, а не монтажа.</div>';
+    html+='<div class="res-cols"><div class="res-card"><h4>По способам оплаты</h4>'+(order.length?order.map(function(k){
+      return '<div class="fin-row"><span>'+E(k)+' · '+by[k].n+'</span><span>'+money(by[k].amount)+(by[k].com>0.5?' <span class="fin-muted">· комиссия '+money(by[k].com)+'</span>':'')+'</span></div>';
+    }).join(''):'<div class="fin-muted fin-small">В этом месяце оплат нет</div>')+'</div>';
+    html+='<div class="res-card"><h4>Кто должен</h4>'+(dl.length?dl.slice(0,30).map(function(c){
+      return '<div class="fin-row res-click" onclick="openDealFinance(\''+E(c.num)+'\')"><span>КП '+E(c.num)+' · '+E(c.q.clientName||'')+(c.montageDate?' · монтаж '+fmt(c.montageDate):'')+'</span><span class="res-neg">'+money(c.debt)+'</span></div>';
+    }).join('')+(dl.length>30?'<div class="fin-muted fin-small">и ещё '+(dl.length-30)+' — полный список в экспорте</div>':''):'<div class="fin-muted fin-small">Долгов нет</div>')+'</div></div>';
+    html+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl res-tbl"><thead><tr><th>Дата</th><th>КП</th><th>Клиент</th><th>Менеджер</th><th>Способ</th><th class="ta-r">Сумма</th></tr></thead><tbody>'+
+      (rows.length?rows.map(function(r){
+        return '<tr class="wh-row res-click" onclick="openDealFinance(\''+E(r.c.num)+'\')"><td>'+fmt(r.date)+'</td><td>'+E(r.c.num)+'</td><td>'+E(r.c.q.clientName||'')+'</td><td>'+E(r.c.manager||'—')+'</td><td>'+E(r.method)+'</td><td class="ta-r">'+money(r.amount)+'</td></tr>';
+      }).join(''):'<tr><td colspan="6" class="wh-empty">В этом месяце оплат нет</td></tr>')+'</tbody></table></div></div>';
+    return html;
+  }
+  function methodPctSafe(){try{return methodPct();}catch(e){return {};}}
+  function resExportMoney(){
+    if(!window.kpXlsx){toast('Экспорт недоступен','error');return;}
+    var rows=payRows(month).slice().reverse(),pct=methodPctSafe();
+    var out=[['Дата оплаты','КП','Клиент','Менеджер','Способ','Сумма','Комиссия']],s=0,c=0;
+    rows.forEach(function(r){var cm=R(r.amount*(pct[r.method]||0)/100);s+=r.amount;c+=cm;out.push([fullDate(r.date),r.c.num,r.c.q.clientName||'',r.c.manager||'',r.method,R(r.amount),cm]);});
+    out.push(['Итого','','','','',R(s),R(c)]);
+    out.push([]);out.push(['Кто должен (на сегодня)','','','','','','']);
+    out.push(['Монтаж','КП','Клиент','Менеджер','Сумма','Оплачено','Долг']);
+    debtors().forEach(function(d){out.push([fullDate(d.montageDate),d.num,d.q.clientName||'',d.manager||'',R(d.revenue),R(d.paid),R(d.debt)]);});
+    kpXlsx.writeXlsx('Деньги_'+month+'.xlsx','Деньги '+month,out,[12,10,26,18,18,12,12]);
+  }
+
   /* ── экспорт в Excel ── */
   var EXP_ICO='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v10M4 7l4 4 4-4"/><path d="M2 13h12"/></svg>';
   function expBtn(fn){return '<button class="btn btn-ghost btn-sm res-exp" onclick="'+fn+'()">'+EXP_ICO+' Экспорт</button>';}
@@ -209,7 +275,7 @@
   function resExportDeals(){
     if(!window.kpXlsx){toast('Экспорт недоступен','error');return;}
     var ds=monthDeals(month).sort(function(a,b){return String(a.montageDate).localeCompare(String(b.montageDate));});
-    if(isManager())ds=ds.filter(function(c){return c.manager===me();});
+    if(ownOnly())ds=ds.filter(function(c){return c.manager===me();});
     if(!ds.length){toast('В этом месяце сделок нет','error');return;}
     var head=['Дата монтажа','КП','Клиент','Адрес','Менеджер','Мастер(а)','Сумма','Получено','Долг','Комиссия','Закуп','Материалы','Транспорт','Доставка','Налог','Прочее','ЗП мастеров','Прибыль','Финансы закрыты'];
     var rows=[head],t=new Array(head.length).fill(0);
@@ -295,5 +361,5 @@
 
   window.kpResultsRefresh=function(){var p=document.getElementById('page-accountant');if(p&&p.classList.contains('active')&&!document.querySelector('#resultsRoot :focus'))draw();};
   Object.assign(window,{renderResultsPage:render,resTab:resTab,resSetMonth:resSetMonth,resOnlyOpen:resOnlyOpen,resTerms:resTerms,resTierAdd:resTierAdd,
-    resTermsSave:resTermsSave,resAdj:resAdj,resExpSet:resExpSet,resExpAdd:resExpAdd,resExpDel:resExpDel,resExpCopy:resExpCopy,resExportDeals:resExportDeals,resExportPay:resExportPay});
+    resTermsSave:resTermsSave,resAdj:resAdj,resExpSet:resExpSet,resExpAdd:resExpAdd,resExpDel:resExpDel,resExpCopy:resExpCopy,resExportDeals:resExportDeals,resExportPay:resExportPay,resExportMoney:resExportMoney});
 })();

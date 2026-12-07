@@ -1699,11 +1699,12 @@ async function loadAdminData(){
       if(k.is_active)act+='<button class="btn btn-danger btn-sm" onclick="blockKey('+k.id+')">Блок</button> ';
       else act+='<button class="btn btn-success btn-sm" onclick="unblockKey('+k.id+')">Разблок</button> ';
       if(k.device_id)act+='<button class="btn btn-warn btn-sm" onclick="resetDevice('+k.id+')">Сброс</button> ';
+      act+='<button class="btn btn-ghost btn-sm" title="Выдать новый ключ: старый перестанет работать" onclick="kpAdmNewKey('+k.id+')">Новый ключ</button> ';
       act+='<button class="btn btn-ghost btn-sm" title="Привязать к Telegram — ключ появится в боте в «Мои ключи»" onclick="setKeyTelegram('+k.id+',\''+(k.telegram_id||'')+'\')">TG'+(k.telegram_id?' ✓':'')+'</button> ';
       act+='<button class="btn btn-ghost btn-sm" onclick="deleteKey('+k.id+')">Удалить</button>';
     } else act+='<button class="btn btn-warn btn-sm" onclick="resetDevice('+k.id+')">Сброс устройства</button>';
     return'<tr>'+ 
-      '<td><code style="font-size:12px;font-weight:700;color:var(--accent)">'+esc(k.key)+'</code></td>'+ 
+      '<td><code style="font-size:12px;font-weight:700;color:var(--text3)" title="Ключ скрыт. Потерял ключ — «Новый ключ»">'+esc(k.key_hint||'скрыт')+'</code></td>'+ 
       '<td>'+esc(k.master_name||'—')+(k.telegram_id?'<div style="font-size:11px;color:var(--text3)">TG: '+esc(String(k.telegram_id))+'</div>':'')+'</td>'+ 
       '<td>'+st+'</td><td>'+dev+'</td>'+ 
       '<td style="color:var(--text2);font-size:12px">'+lu+'</td>'+ 
@@ -1761,6 +1762,17 @@ async function addDays(id){
   var res=await sb.rpc('kp_admin_add_days',args);
   if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка'),'error');return;}
   inp.value='';toast('+'+days+' дн. ✓','success');loadAdminData();
+}
+
+// ключи компаний в кабинете не показываются (migration_33); новый ключ — один раз, старый перестаёт работать
+function kpAdmNewKey(id){
+  appConfirm('Выдать компании новый ключ? Старый сразу перестанет работать, вход с устройства сбросится.',async function(){
+    var res=await sb.rpc('kp_admin_new_key',Object.assign(rpcAuthParams(),{p_target:id}));
+    if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка'),'error');return;}
+    appPrompt('Новый ключ — покажется только сейчас. Скопируйте и отправьте клиенту:',function(){},res.data.key);
+    setTimeout(function(){var i=document.getElementById('appPromptInput');if(i)i.select();},80);
+    loadAdminData();
+  },'Выдать');
 }
 
 async function addKey(){

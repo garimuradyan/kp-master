@@ -180,8 +180,16 @@
     if(!c){el.innerHTML='<span class="fin-muted">Выберите компанию — покажу, до какого числа продлится доступ</span>';return;}
     var m=+document.getElementById('bfMonths').value||0,d=+document.getElementById('bfDays').value||0;
     var old=c.expires?new Date(c.expires):null,base=old&&old>new Date()?old:new Date();
+    var w=tooBig(m,d,base);
     el.innerHTML='Доступ: было до <b>'+(old?dRu(old):'—')+'</b>'+(old&&old<=new Date()?' (уже кончился, считаем с сегодня)':'')+
-      ' → станет до <b>'+(m||d?dRu(addPeriod(base,m,d)):'—')+'</b>';
+      ' → станет до <b>'+(m||d?dRu(addPeriod(base,m,d)):'—')+'</b>'+(w?'<div class="bill-warn">'+esc(w)+'</div>':'');
+  }
+  // защита от лишнего нуля: та же граница, что в базе (migration_32)
+  var MAXD=3650;
+  function tooBig(m,d,base){
+    if(m>60||d>MAXD)return 'Слишком большой срок: не больше 60 месяцев и 3650 дней. Проверьте, нет ли лишнего нуля';
+    if((m||d)&&addPeriod(base||new Date(),m,d)>new Date(Date.now()+(MAXD+1)*DAY))return 'Доступ выйдет дальше 10 лет от сегодня — проверьте срок. Неверную дату «было до» исправьте кнопкой «Дата» в списке компаний';
+    return '';
   }
   async function add(btn){
     var id=Number(document.getElementById('bfComp').value);
@@ -189,6 +197,8 @@
     var amount=document.getElementById('bfAmount').value,m=+document.getElementById('bfMonths').value||0,d=+document.getElementById('bfDays').value||0;
     if(amount===''||+amount<0){toastMsg('Укажите сумму','error');return;}
     if(!m&&!d){toastMsg('Укажите срок','error');return;}
+    var cc=b.companies.filter(function(x){return x.id===id;})[0],ce=cc&&cc.expires?new Date(cc.expires):null;
+    var big=tooBig(m,d,ce&&ce>new Date()?ce:new Date());if(big){toastMsg(big,'error');return;}
     var ts=document.getElementById('bfTariff'),t=(b.conf.tariffs||[])[ts.value];
     btn.disabled=true;
     var r=await sb.rpc('kp_admin_pay_add',Object.assign(rpcAuthParams(),{p_company:id,p_amount:+amount,p_months:m,p_days:d,
@@ -224,12 +234,84 @@
     X.writeXlsx('Оплаты_КП_Мастер_'+iso(new Date())+'.xlsx','Оплаты',rows,[12,28,6,10,8,6,14,16,12,12,10,12,12,30]);
   }
 
+  /* ── список компаний: «+Дней» с подсказкой «станет до», минус — убавить, кнопка «Дата» ── */
+  function compOf(id){return b.companies.filter(function(x){return x.id===id;})[0]||null;}
+  function daysCalc(id,n){
+    var c=compOf(id),old=c&&c.expires?new Date(c.expires):null,now=new Date(),nexp;
+    if(n>0)nexp=new Date((old&&old>now?old:now).getTime()+n*DAY);
+    else{nexp=new Date((old||now).getTime()+n*DAY);if(nexp<now)nexp=now;}
+    return {c:c,old:old,nexp:nexp};
+  }
+  function daysErr(n,x){
+    if(!n||isNaN(n))return 'Введите количество дней (с минусом — убавить)';
+    if(n>MAXD||n<-MAXD)return 'Не больше 3650 дней за раз — проверьте, нет ли лишнего нуля';
+    if(x.nexp>new Date(Date.now()+(MAXD+1)*DAY))return 'Получится дальше 10 лет от сегодня. Поставьте нужную дату кнопкой «Дата»';
+    return '';
+  }
+  function daysHint(id){
+    var inp=document.getElementById('d_'+id),h=document.getElementById('dh_'+id);if(!inp||!h)return;
+    var v=inp.value.trim();if(!v){h.textContent='';h.className='bill-dhint';return;}
+    var n=parseInt(v,10),x=daysCalc(id,n),e=daysErr(n,x);
+    h.className='bill-dhint'+(e?' bad':'');
+    h.textContent=e||('станет до '+dRu(x.nexp));
+  }
+  async function addDaysSafe(id){
+    var inp=document.getElementById('d_'+id);if(!inp)return;
+    var n=parseInt(inp.value,10),x=daysCalc(id,n),e=daysErr(n,x);
+    if(e){toastMsg(e,'error');daysHint(id);return;}
+    var name=x.c?(x.c.name||('№'+id)):('№'+id);
+    var go=async function(){
+      var r=await sb.rpc('kp_admin_add_days',Object.assign(rpcAuthParams(),{p_target_id:id,p_days:n}));
+      if(!ok(r)){toastMsg(msg(r,'Ошибка'),'error');return;}
+      inp.value='';toastMsg('Доступ до '+dRu(r.data.expires));loadAdminData();
+    };
+    var t='«'+name+'»: доступ был до '+(x.old?dRu(x.old):'—')+' → станет до '+dRu(x.nexp)+' ('+(n>0?'+':'')+n+' дн.). Верно?';
+    if(typeof appConfirm==='function')appConfirm(t,go,n>0?'Продлить':'Убавить');else go();
+  }
+  function parseRu(s){
+    var m=String(s||'').trim().match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);if(!m)return null;
+    var d=new Date(+m[3],+m[2]-1,+m[1]);
+    return d.getDate()===+m[1]&&d.getMonth()===+m[2]-1?d:null;
+  }
+  function setDate(id){
+    var c=compOf(id),old=c&&c.expires?new Date(c.expires):null;
+    appPrompt('«'+(c&&c.name||('№'+id))+'»: доступ до какого числа? Формат ДД.ММ.ГГГГ (сейчас: '+(old?dRu(old):'—')+')',async function(v){
+      var d=parseRu(v);
+      if(!d){toastMsg('Дата в формате ДД.ММ.ГГГГ, например 31.12.2027','error');return;}
+      var today=new Date();today.setHours(0,0,0,0);
+      if(d<today||d>new Date(today.getTime()+MAXD*DAY)){toastMsg('Дата: от сегодня до 10 лет вперёд','error');return;}
+      var r=await sb.rpc('kp_admin_set_expiry',Object.assign(rpcAuthParams(),{p_target:id,p_date:iso(d)}));
+      if(!ok(r)){toastMsg(msg(r,'Не удалось поставить дату'),'error');return;}
+      toastMsg('Доступ до '+dRu(r.data.expires));loadAdminData();
+    },old&&old<new Date(Date.now()+MAXD*DAY)?dRu(old):dRu(new Date(Date.now()+30*DAY)));
+  }
+  function decorateKeys(){
+    var body=document.getElementById('keysBody');if(!body)return;
+    body.querySelectorAll('input[id^="d_"]').forEach(function(inp){
+      if(inp.dataset.kpGuard)return;inp.dataset.kpGuard='1';
+      var id=Number(inp.id.slice(2));
+      inp.min='-3650';inp.max='3650';inp.title='Сколько дней добавить. С минусом — убавить';
+      inp.addEventListener('input',function(){daysHint(id);});
+      var btn=inp.nextElementSibling;while(btn&&btn.tagName!=='BUTTON')btn=btn.nextElementSibling;
+      if(btn){
+        var db=document.createElement('button');db.className='btn btn-ghost btn-sm';db.type='button';db.textContent='Дата';
+        db.title='Поставить точную дату «доступ до» — чтобы исправить ошибку';db.onclick=function(){setDate(id);};
+        btn.after(' ',db);
+      }
+      var h=document.createElement('div');h.className='bill-dhint';h.id='dh_'+id;
+      inp.parentNode.insertBefore(h,inp);
+    });
+  }
+
   setTimeout(function hook(){
     var la=window.loadAdminData;
     if(typeof la!=='function'){setTimeout(hook,500);return;}
+    window.addDays=addDaysSafe;
+    var kb=document.getElementById('keysBody');
+    if(kb&&!kb.__kpGuard){kb.__kpGuard=true;new MutationObserver(decorateKeys).observe(kb,{childList:true});decorateKeys();}
     if(!la.__kpBill){var w=function(){var r=la.apply(this,arguments);load();return r;};Object.keys(la).forEach(function(k){w[k]=la[k];});w.__kpBill=true;window.loadAdminData=w;}
   },1500);
 
   Object.assign(window,{kpBillLoad:load,kpBillTariff:tariff,kpBillPrev:prev,kpBillAdd:add,kpBillOpen:open,kpBillRefund:refund,
-    kpBillCancel:cancel,kpBillRefundSave:refundSave,kpBillExport:exportXlsx});
+    kpBillCancel:cancel,kpBillRefundSave:refundSave,kpBillExport:exportXlsx,kpBillSetDate:setDate});
 })();

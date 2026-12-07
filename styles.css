@@ -6054,3 +6054,46 @@ body.kp-sup-mode{padding-top:44px}
 .kb-item summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--text)}
 .kb-item ol{margin:8px 0 2px;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.5;color:var(--text2)}
 .kb-item li{overflow-wrap:anywhere}
+/* ── Шаг 9а: доступ сотрудника, замещение, очередь заявок ── */
+body.kp-no-excel [onclick^="exportHistoryCSV"],body.kp-no-excel [onclick^="exportContacts"],body.kp-no-excel [onclick^="exportSelectedContacts"],
+body.kp-no-excel [onclick^="catExport"],body.kp-no-excel [onclick^="whExport"],body.kp-no-excel [onclick^="kpCallsExport"],body.kp-no-excel [onclick^="srvExport"]{display:none!important}
+body.kp-ro-set #page-settings>.card input,body.kp-ro-set #page-settings>.card select,body.kp-ro-set #page-settings>.card textarea,
+body.kp-ro-set #page-settings>.card button,body.kp-ro-set #page-settings>.card label,body.kp-ro-set #page-settings>.card [onclick]{pointer-events:none}
+body.kp-ro-set #page-settings [onclick^="saveSettings"]{display:none!important}
+body.kp-ro-set #page-settings>.page-header::after{content:"Только просмотр — менять настройки может директор или администратор";display:block;margin-top:8px;font-size:12px;color:var(--text3)}
+.perm-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.perm-list{display:flex;flex-direction:column}
+.perm-list .ch-check{margin:4px 0}
+.perm-sub{display:block;font-size:12px;color:var(--text3)}
+.perm-note{font-size:11px;color:var(--text3);margin-top:2px}
+.perm-subst-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;padding:4px 0}
+.perm-subst-add{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.perm-subst-add select,.perm-subst-add input{width:auto;min-width:0;flex:1 1 130px}
+.rr-box{margin:10px 0 0 22px}
+.rr-timeout{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin-top:6px}
+.rr-timeout select{width:auto}
+.rr-list{display:flex;flex-direction:column}
+.rr-row{align-items:center;justify-content:flex-start;flex-wrap:wrap}
+.rr-row>span{flex:1 1 auto;min-width:0}
+.rr-tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;margin-left:4px;background:var(--bg2,#f1f5f9);color:var(--text2)}
+.rr-next{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.rr-pause{background:color-mix(in srgb,#f59e0b 18%,transparent);color:#b45309}
+.rr-away{background:color-mix(in srgb,#a855f7 14%,transparent);color:#7e22ce}
+.rr-last{display:block;font-size:11px;color:var(--text3)}
+.rr-wait{font-size:12px;color:var(--text3);align-self:center}
+.rr-toggle{border:1px solid #16a34a;color:#fff;background:#16a34a;white-space:nowrap;font-weight:600}
+.rr-toggle.rr-paused{border-color:#f59e0b;color:#1f2937;background:#fbbf24}
+@media (max-width:560px){.rr-box{margin-left:0}}
+.rr-sec{border:1px solid var(--border);border-radius:8px;margin-top:6px}
+.rr-sec>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;cursor:pointer;font-size:14px;list-style:none}
+.rr-sec>summary::-webkit-details-marker{display:none}
+.rr-sec>summary::before{content:"›";color:var(--text3);margin-right:2px;transition:transform .15s}
+.rr-sec[open]>summary::before{transform:rotate(90deg)}
+.rr-sec-t{flex:1 1 auto;min-width:0;font-weight:600}
+.rr-sec-sub{font-weight:400;font-size:12px;color:var(--text3)}
+.rr-sec-st{font-size:12px;color:var(--text3)}
+.rr-sec-st.on{color:#15803d}
+.rr-sec-body{padding:0 10px 10px}
+.ch-spam-box{flex-basis:100%}
+.ch-spam-box:empty{display:none}
+.ch-spam-box .ch-check{margin:8px 0}

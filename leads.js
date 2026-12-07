@@ -99,24 +99,81 @@
       +'<label><input type="radio" name="leadAssign" value="one"'+(assign==='one'?' checked':'')+' onchange="kpLeadSave()"> Всегда одному: <select id="leadPerson" onchange="kpLeadSave()"'+(people.length?'':' disabled')+'>'
         +(people.length?people.map(function(p){return '<option'+(p===s.person?' selected':'')+'>'+esc(p)+'</option>';}).join(''):'<option>нет менеджеров</option>')+'</select></label>'
       +'<label><input type="radio" name="leadAssign" value="round"'+(assign==='round'?' checked':'')+' onchange="kpLeadSave()"> По очереди между менеджерами</label>'
-      +'</div>'
+      +'</div>'+(assign==='round'?rrBlock(s):'')
       +'<p class="settings-note" style="margin:6px 0 0">Если клиент уже обращался — заявка уйдёт менеджеру, который вёл его раньше.</p>'
       +'<p class="settings-note" style="margin:4px 0 0">Новая заявка сразу появляется в «Сделках» и «Канбане» и всплывает уведомлением у всех, у кого открыта программа.</p>'
       +'<div class="lead-label" style="margin-top:14px">Как подключить</div>'+g
       +'<div class="lead-label" style="margin-top:14px">Последние заявки</div><div class="lead-log">'+log+'</div>'
       +'<div class="lead-label" style="margin-top:14px">Чёрный список</div>'
       +((st.blocks||[]).length?'<div class="lead-log">'+st.blocks.map(function(x){
-          return '<div class="lead-log-row"><span class="lead-log-tag lead-log-err">'+(x.kind==='phone'?'телефон':'почта')+'</span><span class="lead-log-main">'
+          return '<div class="lead-log-row"><span class="lead-log-tag lead-log-err">'+(x.kind==='phone'?'телефон':x.kind==='email'?'почта':'чат')+'</span><span class="lead-log-main">'
             +esc(x.kind==='phone'?prettyPhone(x.value):x.value)+(x.note?' · '+esc(x.note):'')+'<br><span class="lead-log-msg">'+esc(x.by||'')+' · '+fmtTime(x.at)+'</span></span>'
             +'<button class="fin-link" onclick="kpLeadUnblock(\''+esc(x.kind)+'\',\''+esc(x.value)+'\')">Разблокировать</button></div>';}).join('')+'</div>'
-        :'<div class="lead-empty" style="padding:0">Пусто. Сюда попадают телефоны и почты, когда сотрудник отмечает заявку «Спам» с галочкой «больше не принимать».</div>')
+        :'<div class="lead-empty" style="padding:0">Пусто. Сюда попадают телефоны, почты и чаты, когда сотрудник отмечает заявку или чат «Спам» с галочкой «больше не принимать».</div>')
       +'<div class="lead-rotate"><button class="fin-link" onclick="kpLeadRotate(false)">Сменить ссылку</button> <span class="settings-note">— если ссылку узнали посторонние и шлют спам.</span><span id="leadRotateConfirm"></span></div>';
+  }
+  /* ── Очередь: у сайта и у каждого подключения чатов своя (люди, порядок, время на ответ) ── */
+  var PROVN={tgbiz:'Telegram',wazzup:'WhatsApp / Max (Wazzup)',greenapi:'WhatsApp / Max (Green API)',vk:'ВКонтакте',avito:'Авито',mail:'Почта',test:'Тестовый канал'};
+  var rrOpen={};
+  function rrConf(s,q){
+    if(q==='site')return {on:s.rr_site!==false,members:s.rr_members,timeout:Number(s.rr_timeout)||0};
+    var c=(s.rr_ch||{})[q.slice(1)]||{};
+    return {on:!!c.on,members:c.members,timeout:Number(c.timeout)||0};
+  }
+  function rrSection(s,q,title,sub,off){
+    var cf=rrConf(s,q),qq=st.queue||[];
+    var isIn=function(m){return !Array.isArray(cf.members)||cf.members.indexOf(m.id)>-1;};
+    var last=function(m){return (m.last||{})[q]||'';};
+    var order=qq.slice().sort(function(x,y){var a=last(x),b=last(y);if(!a&&b)return -1;if(a&&!b)return 1;if(a!==b)return a<b?-1:1;return x.name<y.name?-1:1;});
+    var free=order.filter(function(m){return isIn(m)&&!m.paused&&!m.away;});
+    var next=cf.on&&free.length?free[0].id:'';
+    var rows=qq.map(function(m){
+      var tag=!isIn(m)?'':m.away?'<span class="rr-tag rr-away">в отпуске до '+fmtDay(m.away)+'</span>':m.paused?'<span class="rr-tag rr-pause">пауза</span>':m.id===next?'<span class="rr-tag rr-next">следующий</span>':'';
+      return '<label class="ch-check rr-row"><input type="checkbox" data-rrm="'+esc(m.id)+'"'+(isIn(m)?' checked':'')+' onchange="kpLeadSave()"><span>'+esc(m.name)+' '+tag
+        +(last(m)?'<span class="rr-last">последнее: '+fmtTime(last(m))+'</span>':'')+'</span>'
+        +(m.paused?'<button type="button" class="fin-link" onclick="kpLeadRrResume(\''+esc(m.id)+'\');return false">Снять паузу</button>':'')+'</label>';
+    }).join('')||'<div class="lead-empty" style="padding:0">Менеджеров нет — добавьте в «Сотрудниках».</div>';
+    var opts=[0,5,10,15,30,60,120,240].map(function(v){return '<option value="'+v+'"'+(v===cf.timeout?' selected':'')+'>'+(v?v+' мин':'не передавать')+'</option>';}).join('');
+    var state=cf.on?'по очереди'+(cf.timeout?' · '+cf.timeout+' мин':''):'не раздаются';
+    return '<details class="rr-sec" data-rrq="'+esc(q)+'"'+(rrOpen[q]?' open':'')+' ontoggle="kpLeadRrOpen(\''+esc(q)+'\',this.open)">'
+      +'<summary><span class="rr-sec-t">'+esc(title)+(sub?' <span class="rr-sec-sub">'+esc(sub)+'</span>':'')+'</span><span class="rr-sec-st'+(cf.on?' on':'')+'">'+state+'</span></summary>'
+      +'<div class="rr-sec-body">'
+      +(off?'<div class="settings-note" style="margin:0 0 6px">Подключение выключено в Настройках → Чаты.</div>':'')
+      +'<label class="ch-check"><input type="checkbox" data-rron'+(cf.on?' checked':'')+' onchange="kpLeadSave()"><span>Раздавать по очереди</span></label>'
+      +'<div class="rr-timeout"><span>Не ответил за</span><select data-rrt onchange="kpLeadSave()">'+opts+'</select><span>— передать следующему</span></div>'
+      +'<div class="lead-label" style="margin-top:8px">Кто в очереди</div><div class="rr-list">'+rows+'</div>'
+      +'</div></details>';
+  }
+  function rrBlock(s){
+    var conns=st.conns||[];
+    return '<div class="rr-box">'
+      +'<p class="settings-note" style="margin:0 0 8px">У каждого источника своя очередь: свои люди, свой порядок и своё время на ответ.</p>'
+      +rrSection(s,'site','Заявки с сайта','',false)
+      +conns.map(function(c){return rrSection(s,'c'+c.id,c.title||PROVN[c.provider]||'Чат',c.title?(PROVN[c.provider]||''):'',!c.active);}).join('')
+      +(conns.length?'':'<p class="settings-note" style="margin:6px 0 0">Чаты подключаются в Настройках → Чаты — после этого у каждого появится своя очередь.</p>')
+      +'<p class="settings-note" style="margin:8px 0 0">В очередь чатов попадает только новый клиент (написал впервые). «Ответил» — нажал «Беру в работу», сменил стадию или написал клиенту. '
+      +'Никто не взял — обращение становится свободным, вам придёт уведомление. Следующим получает тот, кто дольше всех без нового обращения в этой очереди; '
+      +'кто на паузе или в отпуске — пропускается. Постоянный клиент уходит своему менеджеру. Спам не занимает очередь. Звонки распределяет АТС.</p>'
+      +'</div>';
+  }
+  function fmtDay(s){var p=String(s||'').slice(0,10).split('-');return p.length===3?p[2]+'.'+p[1]:'';}
+  async function rrResume(id){
+    var res=await sb.rpc('kp_rr_pause',Object.assign(rpcAuthParams(),{p_employee_id:id,p_paused:false}));
+    if(ok(res)){toast('Пауза снята','success');renderCard();}else toast((res&&res.data&&res.data.message)||'Не удалось','error');
   }
   async function save(){
     var a=(document.querySelector('input[name="leadAssign"]:checked')||{}).value||'';
     var person=(document.getElementById('leadPerson')||{}).value||'';
-    var res=await sb.rpc('kp_lead_inbox_save',Object.assign(rpcAuthParams(),{p_settings:{assign:a,person:person,notifyOwner:false}}));
-    if(ok(res)){st.settings=res.data.settings;toast('Сохранено','success');}
+    var p={assign:a,person:person,notifyOwner:false},o=(st&&st.settings)||{};
+    ['rr_site','rr_timeout','rr_members','rr_ch'].forEach(function(k){if(k in o)p[k]=o[k];});
+    document.querySelectorAll('.rr-sec').forEach(function(sec){
+      var q=sec.getAttribute('data-rrq'),on=!!(sec.querySelector('[data-rron]')||{}).checked,t=Number((sec.querySelector('[data-rrt]')||{}).value)||0;
+      var mem=Array.prototype.map.call(sec.querySelectorAll('input[data-rrm]:checked'),function(x){return x.getAttribute('data-rrm');});
+      if(q==='site'){p.rr_site=on;p.rr_timeout=t;p.rr_members=mem;}
+      else{p.rr_ch=p.rr_ch||{};p.rr_ch[q.slice(1)]={on:on,timeout:t,members:mem};}
+    });
+    var res=await sb.rpc('kp_lead_inbox_save',Object.assign(rpcAuthParams(),{p_settings:p}));
+    if(ok(res)){st.settings=res.data.settings;toast('Сохранено','success');if(a==='round')renderCard();else draw();}
     else{toast((res&&res.data&&res.data.message)||'Не удалось сохранить','error');draw();}
   }
   function rotate(confirmed){
@@ -207,8 +264,11 @@
     var L=h.lead,items=(L.items||[]).map(function(x){return esc(x.name)+' × '+esc(x.qty)+(x.price?' — '+Math.round(x.price).toLocaleString('ru-RU')+' ₽':'');}).join('<br>');
     var utm=L.utm&&Object.keys(L.utm).length?Object.keys(L.utm).map(function(k){return esc(k.replace(/^utm_/,''))+': '+esc(L.utm[k]);}).join(', '):'';
     var rep=(L.repeats||[]).length;
+    var me=window.currentEmployeeData&&currentEmployeeData.name||'';
     var take=!h.responsible_name&&typeof kpCanEditKP==='function'&&kpCanEditKP()
-      ?'<button class="btn btn-primary btn-sm" onclick="kpLeadTake('+Number(h.id)+')">Взять себе</button>':'';
+      ?'<button class="btn btn-primary btn-sm" onclick="kpLeadTake('+Number(h.id)+')">Взять себе</button>'
+      :(me&&h.responsible_name===me&&L.rr_at&&!L.taken_at&&!L.rr_gave_up&&(h.status||'new')==='new'
+        ?'<button class="btn btn-primary btn-sm" onclick="kpLeadTake('+Number(h.id)+')">Беру в работу</button><span class="rr-wait">иначе заявка уйдёт следующему</span>':'');
     return '<div class="dp-lead"><div class="dp-lead-head">'+(L.test?'Тестовая заявка':'Заявка')+' · '+esc(srcName(L.source))+(L.receivedAt?' · '+fmtTime(L.receivedAt):'')+'</div>'
       +(items?'<div class="dp-lead-row">'+items+'</div>':'')
       +(L.comment?'<div class="dp-lead-row dp-lead-comment">'+esc(L.comment).replace(/\n/g,'<br>')+'</div>':'')
@@ -225,7 +285,7 @@
     var res=await sb.rpc('kp_lead_take',Object.assign(rpcAuthParams(),{p_id:id}));
     var h=(window.historyData||[]).find(function(x){return String(x.id)===String(id);});
     if(ok(res)){
-      if(h){h.responsible_name=res.data.responsible;}
+      if(h){h.responsible_name=res.data.responsible;if(h.lead)h.lead.taken_at=new Date().toISOString();}
       toast('Заявка ваша','success');
     }else{
       if(h&&res&&res.data&&res.data.responsible)h.responsible_name=res.data.responsible;
@@ -296,7 +356,7 @@
     if(ok(res)){toast('Разблокировано','success');renderCard();}else toast('Не удалось','error');
   }
 
-  Object.assign(window,{kpLeadSpamAsk:spamAsk,kpLeadSpam:spam,kpLeadUnblock:unblock,kpLeadsRenderCard:renderCard,kpLeadSave:save,kpLeadRotate:rotate,kpLeadTest:sendTest,kpLeadOpen:openLead,kpLeadTake:take,
+  Object.assign(window,{kpLeadSpamAsk:spamAsk,kpLeadSpam:spam,kpLeadUnblock:unblock,kpLeadsRenderCard:renderCard,kpLeadSave:save,kpLeadRotate:rotate,kpLeadTest:sendTest,kpLeadOpen:openLead,kpLeadTake:take,kpLeadRrResume:rrResume,kpLeadRrOpen:function(q,o){rrOpen[q]=o;},
     kpLeadPoll:poll,kpLeadGuide:function(id,open){if(open)openGuide=id;else if(openGuide===id)openGuide='';},
     kpLeadCopy:function(w){copy(w==='code'?snippet():link(),w==='code'?'Код скопирован — вставьте его на сайт':'Ссылка скопирована');}});
 })();

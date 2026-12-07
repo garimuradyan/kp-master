@@ -104,7 +104,7 @@
   }
   function frame(){
     var root=document.getElementById('chatsRoot');
-    var tabs=[['all','Все'],['mine','Мои'],['nobody','Без ответств.'],['unread','Непрочитанные']];
+    var tabs=[['all','Все'],['mine','Мои'],['nobody','Без ответств.'],['unread','Непрочитанные'],['spam','Спам']];
     root.innerHTML='<div class="ch-wrap" id="chWrap"><aside class="ch-side">'
       +'<div class="ch-side-top"><div class="wh-tabs ch-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===S.filter?' on':'')+'" data-f="'+t[0]+'" onclick="kpChatFilter(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'
       +'<div class="contacts-search-wrap ch-search"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="contacts-search-icon"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>'
@@ -116,6 +116,8 @@
   function drawList(){
     var l=document.getElementById('chList');if(!l)return;
     document.querySelectorAll('.ch-tabs .wh-tab').forEach(function(b){b.classList.toggle('on',b.dataset.f===S.filter);});
+    var tb=document.querySelector('.ch-tabs'),on=tb&&tb.querySelector('.wh-tab.on');
+    if(on&&tb.scrollWidth>tb.clientWidth)tb.scrollLeft=Math.max(0,on.offsetLeft-tb.offsetLeft-(tb.clientWidth-on.offsetWidth)/2);
     var html=S.items.map(function(c){
       return '<button class="ch-item'+(c.id===S.cur?' on':'')+(c.unread?' unread':'')+'" onclick="kpChatOpen('+Number(c.id)+')">'+avatar(c)
         +'<span class="ch-item-mid"><span class="ch-item-top"><b>'+esc(title(c))+'</b><span class="ch-item-time">'+when(c.lastAt)+'</span></span>'
@@ -180,7 +182,9 @@
     if(c.handle)sub.push(/^(https?:\/\/|vk\.com\/)/.test(c.handle)?'<a href="'+esc(/^https?:/.test(c.handle)?c.handle:'https://'+c.handle)+'" target="_blank" rel="noopener" class="contact-link">'+esc(c.handle.replace(/^https?:\/\//,'').slice(0,40))+'</a>':esc(c.handle));
     h.innerHTML='<button class="ch-back" onclick="kpChatBack()" aria-label="Назад">‹</button>'+avatar(c,38)
       +'<div class="ch-head-mid"><b>'+esc(title(c))+'</b><span>'+sub.join(' · ')+'</span></div>'
-      +'<div class="ch-head-acts">'+deal+resp+'</div>';
+      +'<div class="ch-head-acts">'+(c.spam?'':deal+resp)
+      +'<button class="btn btn-ghost btn-sm ch-spam-btn" onclick="kpChatSpamAsk()">'+(c.spam?'Не спам':'Спам')+'</button></div>'
+      +'<div class="ch-spam-box" id="chSpamBox"></div>';
     var p=document.getElementById('chPins'),pins=S.d.pinned||[];
     if(p)p.innerHTML=pins.length?pins.slice(-3).map(function(x){return '<button class="ch-pin" onclick="kpChatJump('+Number(x.id)+')"><span>📌</span><span class="ch-pin-t">'+esc(prev(x))+'</span></button>';}).join(''):'';
   }
@@ -548,6 +552,25 @@
     S.d.chat=Object.assign(S.d.chat,r.data.chat);loadList();
   }
 
+  /* ── Спам: чат и его новая сделка скрываются, место в очереди возвращается ── */
+  function spamAsk(){
+    if(!S.d)return;
+    var c=S.d.chat,box=document.getElementById('chSpamBox');if(!box)return;
+    if(c.spam){spamSet(false,false);return;}
+    if(box.innerHTML){box.innerHTML='';return;}
+    var who=c.channel==='mail'&&c.handle?'с адреса '+c.handle:c.phone?'с номера '+c.phone:'из этого чата';
+    box.innerHTML='<div class="lead-confirm">Отметить как спам? Чат и его новая сделка уйдут во вкладку «Спам», место в очереди вернётся менеджеру.'
+      +'<label class="ch-check"><input type="checkbox" id="chSpamBlock" checked><span>Больше не принимать '+esc(who)+'</span></label>'
+      +'<button class="btn btn-danger btn-sm" onclick="kpChatSpamGo()">Спам</button> <button class="btn btn-ghost btn-sm" onclick="kpChatSpamAsk()">Отмена</button></div>';
+  }
+  async function spamSet(on,block){
+    var r=await rpc('kp_chat_spam',{p_chat_id:S.cur,p_spam:on,p_block:!!block});
+    if(!ok(r)){toast(msg(r,'Не получилось'),'error');return;}
+    if(on){toast(r.data.blocked?'Спам. Больше не принимаем — разблокировать можно в Настройках → Приём заявок → Чёрный список':'Отмечено как спам','success');closeChat();}
+    else{toast('Чат возвращён из спама','success');openChat(S.cur,true);}
+    loadList();
+  }
+
   /* ── Шаблоны ── */
   var tplBusy=false;
   async function loadTpl(force){
@@ -843,7 +866,7 @@
 
   Object.assign(window,{renderChatsPage:render,kpChatsRenderCard:renderCard,kpChatOpen:function(id,hl){openChat(id,false,hl);},kpChatBack:closeChat,
     kpChatFilter:function(f){S.filter=f;loadList();},kpChatSearch:function(v){S.q=v.trim();clearTimeout(stimer);stimer=setTimeout(loadList,350);},
-    kpChatOlder:older,kpChatJump:jump,kpChatFile:openFile,kpChatSend:send,kpChatRetry:retry,kpChatReact:react,kpChatHistory:showHistory,
+    kpChatSpamAsk:spamAsk,kpChatSpamGo:function(){spamSet(true,(document.getElementById('chSpamBlock')||{}).checked);},kpChatOlder:older,kpChatJump:jump,kpChatFile:openFile,kpChatSend:send,kpChatRetry:retry,kpChatReact:react,kpChatHistory:showHistory,
     kpChatCancel:cancel,kpChatUnfile:function(i){S.files.splice(i,1);drawCompose();},
     kpChatMode:function(m){S.mode=m;if(m==='note'){S.edit=null;S.files=[];}drawCompose();var t=document.getElementById('chText');if(t)t.focus();},
     kpChatAttach:function(){var i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=function(){addFiles(i.files);};i.click();},

@@ -98,8 +98,8 @@
     if(extra)o.plugins.tooltip.callbacks.afterLabel=extra;
     draw(id,{type:'bar',plugins:[shadow],data:{labels:labels,datasets:[{data:data,backgroundColor:bgrad(c1,c2),borderRadius:10,borderSkipped:false,maxBarThickness:38}]},options:o});
   }
-  function donut(id,labels,data,cols,center,sub){
-    var t=th();
+  function donut(id,labels,data,cols,center,sub,opt){
+    var t=th();opt=opt||{};
     draw(id,{type:'doughnut',plugins:[shadow,{id:'kpCenter',afterDraw:function(c){var x=c.ctx,a=c.chartArea,cx=(a.left+a.right)/2,cy=(a.top+a.bottom)/2;
         x.save();x.textAlign='center';x.fillStyle=t.ink;x.font='600 22px system-ui,sans-serif';x.fillText(center,cx,cy+4);
         x.font='12px system-ui,sans-serif';x.fillStyle=t.muted;x.fillText(sub,cx,cy+22);x.restore();}}],
@@ -107,7 +107,9 @@
         borderWidth:3,borderColor:t.surface,borderRadius:6,hoverOffset:8}]},
       options:{responsive:true,maintainAspectRatio:false,cutout:'66%',animation:{duration:700},
         plugins:{kpShadow:{color:'rgba(15,31,61,.22)',blur:12,y:6},legend:{display:false},
-          tooltip:{backgroundColor:dark()?'#262626':'#0f1f3d',padding:10,cornerRadius:10,callbacks:{label:function(i){return ' '+i.label+': '+i.raw;}}}}}});
+          tooltip:{backgroundColor:dark()?'#262626':'#0f1f3d',padding:10,cornerRadius:10,callbacks:{label:opt.tip||function(i){return ' '+i.label+': '+i.raw;}}}},
+        onClick:opt.click?function(e,el){if(el&&el.length)opt.click(el[0].index);}:undefined,
+        onHover:opt.click?function(e,el){var cv=e.native&&e.native.target;if(cv)cv.style.cursor=el&&el.length?'pointer':'default';}:undefined}});
   }
   function legend(labels,data,cols){
     var tot=data.reduce(function(s,v){return s+v;},0)||1;
@@ -265,20 +267,34 @@
     var recHtml=recent.length?recent.map(function(h){var s=stL[status(h)]||ST[0],d=created(h);
       return '<div class="st-rec" onclick="kpOpenDealById('+(+h.id||0)+')"><div><b>'+E(h.clientName||'Клиент')+'</b><span>№ '+E(h.num||'')+(d?' · '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'')+'</span></div>'
         +'<div class="st-rec-r"><i style="background:'+s[2]+'"></i>'+E(s[1])+'<b>'+(h.total?short(h.total)+' ₽':'')+'</b></div></div>';}).join(''):'<div class="st-empty">Сделок пока нет</div>';
+    // сделки в работе сейчас: незакрытые по стадиям (менеджеру — только свои)
+    var PIPE=ST.slice(0,4),pc={},ps={},pTot=0,pSum=0;PIPE.forEach(function(x){pc[x[0]]=0;ps[x[0]]=0;});
+    quotes().filter(ownOnly).forEach(function(h){var k=status(h);if(pc[k]==null)return;pc[k]++;ps[k]+=N(h.total);pTot++;pSum+=N(h.total);});
+    var pipeHtml=pTot?'<div class="st-ch" style="height:190px"><canvas id="stDashPipe" role="img" aria-label="Сделки в работе по стадиям"></canvas></div>'
+      +'<div class="st-pipe">'+PIPE.map(function(x){return '<div class="st-pipe-row" onclick="kpStatStage(\''+x[0]+'\')"><i style="background:'+x[2]+'"></i><span>'+E(x[1])+'</span><b>'+pc[x[0]]+'</b><em>'+(ps[x[0]]?short(ps[x[0]])+' ₽':'—')+'</em></div>';}).join('')+'</div>'
+      :'<div class="st-empty">Открытых сделок нет</div>';
     box.innerHTML='<div class="st-sec-t">Что горит сегодня</div>'+hotHtml+listHtml+kpis
-      +'<div class="st-grid2">'
-        +'<div class="st-card"><div class="st-card-t">'+(showMoney?'Поступления по месяцам':'Выполненные сделки по месяцам')+'</div><div class="st-ch" style="height:220px"><canvas id="stDashRev" role="img" aria-label="График по месяцам"></canvas></div></div>'
-        +'<div class="st-card"><div class="st-card-t">Последние сделки</div>'+recHtml+'</div>'
-      +'</div>';
+      +'<div class="st-grid2 st-wide">'
+        +'<div class="st-card"><div class="st-card-t">'+(showMoney?'Поступления по месяцам':'Выполненные сделки по месяцам')+'</div><div class="st-ch" style="height:250px"><canvas id="stDashRev" role="img" aria-label="График по месяцам"></canvas></div></div>'
+        +'<div class="st-card"><div class="st-card-t">Сделки в работе сейчас<span>'+pTot+' '+plural(pTot,'сделка','сделки','сделок')+'</span></div>'+pipeHtml+'</div>'
+      +'</div>'
+      +'<div class="st-card"><div class="st-card-t">Последние сделки</div>'+recHtml+'</div>';
     loadChart().then(function(ok){
       if(!ok||!document.getElementById('stDashRev'))return;
       if(showMoney)spark('stsp1',M.map(function(m){return m.rev;}),'#2563eb');
       spark('stsp2',M.map(function(m){return m.done;}),'#16a34a');
       spark('stsp3',M.map(function(m){return m.made?Math.round(m.adv/m.made*100):0;}),'#ea580c');
       spark('stsp4',M.map(function(m){return m.done?m.doneSum/m.done:0;}),'#7c3aed');
+      if(pTot)donut('stDashPipe',PIPE.map(function(x){return x[1];}),PIPE.map(function(x){return pc[x[0]];}),PIPE.map(function(x){return x[2];}),pSum?short(pSum)+' ₽':String(pTot),pSum?'в работе':plural(pTot,'сделка','сделки','сделок'),
+        {tip:function(i){var k=PIPE[i.dataIndex][0];return ' '+i.label+': '+pc[k]+' · '+money(ps[k]);},click:function(ix){kpStatStage(PIPE[ix][0]);}});
       if(showMoney)area('stDashRev',M.map(function(m){return m.l;}),M.map(function(m){return m.rev;}),'#2563eb',function(v){return money(v);});
       else vbars('stDashRev',M.map(function(m){return m.l;}),M.map(function(m){return m.done;}),'#4ade80','#16a34a',null);
     });
+  }
+  function kpStatStage(id){
+    navTo('kanban');
+    setTimeout(function(){if(typeof kbMobileStage==='function'&&window.innerWidth<=768)kbMobileStage(id);
+      var c=document.getElementById('kbcol-'+id);if(c&&c.offsetParent)c.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});},80);
   }
   function kpStatHot(k){
     if(k==='tasks'){navTo('tasks');setTimeout(function(){var b=document.querySelector('.task-filter-btn[onclick*="overdue"]');if(b&&typeof filterTasks==='function')filterTasks('overdue',b);},50);return;}
@@ -495,6 +511,7 @@
   window.renderDashboard=renderDashboard;
   window.renderAnalyticsPage=renderAnalyticsPage;
   window.kpStatHot=kpStatHot;
+  window.kpStatStage=kpStatStage;
   window.kpStatRefresh=renderIfOpen;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wrap);else wrap();
   // тема поменялась — перерисовать графики под неё

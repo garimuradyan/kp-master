@@ -1358,7 +1358,7 @@ function renderHistory(){
 
   var used=historyData.length;
   var counter=!currentKeyData.is_admin&&used?'<div style="margin-bottom:12px;font-size:12px;color:var(--text2);padding:4px 0">КП сохранено: <strong>'+used+'</strong></div>':'';
-  var _ST_DEFS=[{k:'new',l:'Новое',cls:'deal-st-new'},{k:'sent',l:'Отправлено',cls:'deal-st-sent'},{k:'agree',l:'Согласование',cls:'deal-st-agree'},{k:'prog',l:'В работе',cls:'deal-st-prog'},{k:'done',l:'Выполнено',cls:'deal-st-done'}];
+  var _ST_DEFS=[{k:'new',l:'Новое',cls:'deal-st-new'},{k:'sent',l:'Отправлено',cls:'deal-st-sent'},{k:'agree',l:'Согласование',cls:'deal-st-agree'},{k:'prog',l:'В работе',cls:'deal-st-prog'},{k:'done',l:'Выполнено',cls:'deal-st-done'},{k:'lost',l:'Отказ',cls:'deal-st-lost'}];
 
   // Bulk-панель
   var bulkBar=!readOnly?'<div id="historyBulkBar" style="display:none;align-items:center;gap:10px;padding:6px 16px 10px;flex-wrap:wrap">'+
@@ -1484,7 +1484,7 @@ function exportHistoryCSV(){
   }else{
     data=_getFilteredHistory();
   }
-  var ST_L={new:'Новое',sent:'Отправлено',agree:'Согласование',prog:'В работе',done:'Выполнено'};
+  var ST_L={new:'Новое',sent:'Отправлено',agree:'Согласование',prog:'В работе',done:'Выполнено',lost:'Отказ'};
   var rows=[['№ КП','Дата','Клиент','Телефон','Услуг','Сумма','Статус','Ответственный']];
   data.forEach(function(h){
     rows.push([h.num||'',h.date||'',h.clientName||'',h.clientPhone||'',h.servicesCount||0,h.total||0,ST_L[h.status||'new']||'',h.responsible_name||'']);
@@ -1503,7 +1503,7 @@ function exportHistoryCSV(){
 function changeKpStatusInline(id,el){
   var existing=document.getElementById('kpStatusDrop');
   if(existing){var wasFor=existing.dataset.forId;existing.remove();if(String(wasFor)===String(id))return;}
-  var ST=[{k:'new',l:'Новое',cls:'deal-st-new'},{k:'sent',l:'Отправлено',cls:'deal-st-sent'},{k:'agree',l:'Согласование',cls:'deal-st-agree'},{k:'prog',l:'В работе',cls:'deal-st-prog'},{k:'done',l:'Выполнено',cls:'deal-st-done'}];
+  var ST=[{k:'new',l:'Новое',cls:'deal-st-new'},{k:'sent',l:'Отправлено',cls:'deal-st-sent'},{k:'agree',l:'Согласование',cls:'deal-st-agree'},{k:'prog',l:'В работе',cls:'deal-st-prog'},{k:'done',l:'Выполнено',cls:'deal-st-done'},{k:'lost',l:'Отказ',cls:'deal-st-lost'}];
   var drop=document.createElement('div');
   drop.id='kpStatusDrop';drop.dataset.forId=String(id);drop.className='kp-status-drop';
   drop.innerHTML=ST.map(function(s){return'<div class="kp-status-drop-item deal-st '+s.cls+'" onclick="setKpStatus('+id+',\''+s.k+'\')">'+s.l+'</div>';}).join('');
@@ -2854,8 +2854,8 @@ function renderDealsPage(){
   var tbody=el('dealsBody');
   if(!tbody)return;
   if(!filtered.length){tbody.innerHTML='<tr><td colspan="6" class="deals-empty">КП не найдены</td></tr>';return;}
-  var stMap={new:'deal-st-new',sent:'deal-st-sent',agree:'deal-st-agree',prog:'deal-st-prog',done:'deal-st-done',wait:'deal-st-agree'};
-  var stLbl={new:'Новая',sent:'Отправлено',agree:'Согласование',prog:'В работе',done:'Выполнено',wait:'Согласование'};
+  var stMap={new:'deal-st-new',sent:'deal-st-sent',agree:'deal-st-agree',prog:'deal-st-prog',done:'deal-st-done',wait:'deal-st-agree',lost:'deal-st-lost'};
+  var stLbl={new:'Новая',sent:'Отправлено',agree:'Согласование',prog:'В работе',done:'Выполнено',wait:'Согласование',lost:'Отказ'};
   var _more=filtered.length-_dealsShown;
   tbody.innerHTML=filtered.slice(0,_dealsShown).map(function(h,i){
     var st=h.status||'new';
@@ -2883,7 +2883,7 @@ function openDealPanel(hJson){
   var h;
   try{h=typeof hJson==='string'?JSON.parse(hJson):hJson;}catch(e){return;}
   _dealsActiveDeal=h;
-  var stMap={new:{cls:'deal-st-new',lbl:'Новая'},sent:{cls:'deal-st-sent',lbl:'Отправлено'},agree:{cls:'deal-st-agree',lbl:'Согласование'},prog:{cls:'deal-st-prog',lbl:'В работе'},done:{cls:'deal-st-done',lbl:'Выполнено'},wait:{cls:'deal-st-agree',lbl:'Согласование'}};
+  var stMap={new:{cls:'deal-st-new',lbl:'Новая'},sent:{cls:'deal-st-sent',lbl:'Отправлено'},agree:{cls:'deal-st-agree',lbl:'Согласование'},prog:{cls:'deal-st-prog',lbl:'В работе'},done:{cls:'deal-st-done',lbl:'Выполнено'},wait:{cls:'deal-st-agree',lbl:'Согласование'},lost:{cls:'deal-st-lost',lbl:'Отказ'}};
   var st=stMap[h.status||'new']||stMap.new;
   var pn=document.getElementById('dpName');if(pn)pn.textContent=h.clientName||'Клиент';
   var sw=document.getElementById('dpStatusWrap');if(sw)sw.innerHTML='<span class="deal-st '+st.cls+'">'+st.lbl+'</span>';
@@ -2908,7 +2908,7 @@ function changeDealStatus(newStatus){
   if(!_dealsActiveDeal)return;
   _dealsActiveDeal.status=newStatus;
   if(historyData&&_dealsActiveDeal.id){var h=historyData.find(function(x){return x.id===_dealsActiveDeal.id;});if(h)h.status=newStatus;}
-  var stMap={new:{cls:'deal-st-new',lbl:'Новая'},sent:{cls:'deal-st-sent',lbl:'Отправлено'},agree:{cls:'deal-st-agree',lbl:'Согласование'},prog:{cls:'deal-st-prog',lbl:'В работе'},done:{cls:'deal-st-done',lbl:'Выполнено'},wait:{cls:'deal-st-agree',lbl:'Согласование'}};
+  var stMap={new:{cls:'deal-st-new',lbl:'Новая'},sent:{cls:'deal-st-sent',lbl:'Отправлено'},agree:{cls:'deal-st-agree',lbl:'Согласование'},prog:{cls:'deal-st-prog',lbl:'В работе'},done:{cls:'deal-st-done',lbl:'Выполнено'},wait:{cls:'deal-st-agree',lbl:'Согласование'},lost:{cls:'deal-st-lost',lbl:'Отказ'}};
   var st=stMap[newStatus]||stMap.new;
   var sw=document.getElementById('dpStatusWrap');if(sw)sw.innerHTML='<span class="deal-st '+st.cls+'">'+st.lbl+'</span>';
   renderDealsPage();
@@ -2956,8 +2956,8 @@ function _renderMasterList(data){
     if(!groups[key]){groups[key]=[];order.push(key);}
     groups[key].push(h);
   });
-  var stCls={new:'deal-st-new',sent:'deal-st-sent',agree:'deal-st-agree',prog:'deal-st-prog',done:'deal-st-done',wait:'deal-st-agree'};
-  var stLbl={new:'Новая',sent:'Отправлено',agree:'Согласование',prog:'В работе',done:'Выполнено',wait:'Согласование'};
+  var stCls={new:'deal-st-new',sent:'deal-st-sent',agree:'deal-st-agree',prog:'deal-st-prog',done:'deal-st-done',wait:'deal-st-agree',lost:'deal-st-lost'};
+  var stLbl={new:'Новая',sent:'Отправлено',agree:'Согласование',prog:'В работе',done:'Выполнено',wait:'Согласование',lost:'Отказ'};
   el.innerHTML=order.map(function(day){
     var items=groups[day].map(function(h){
       var st=h.status||'new';
@@ -3602,10 +3602,11 @@ var KB_COLS = [
   {id:'sent',  title:'КП отправлено',  color:'#06b6d4'},
   {id:'agree', title:'Согласование',   color:'#f59e0b'},
   {id:'prog',  title:'В работе',       color:'#fb6340'},
-  {id:'done',  title:'Выполнено',      color:'#10b981'}
+  {id:'done',  title:'Выполнено',      color:'#10b981'},
+  {id:'lost',  title:'Отказ',          color:'#94a3b8'}
 ];
 
-var KB_STATUS_MAP = {new:'new', sent:'sent', agree:'agree', wait:'agree', prog:'prog', done:'done'};
+var KB_STATUS_MAP = {new:'new', sent:'sent', agree:'agree', wait:'agree', prog:'prog', done:'done', lost:'lost'};
 
 // в колонке канбана — последние 150 сделок, остальные через поиск в «Сделках» (иначе на большой базе тормозит)
 var KB_SHOW = 150;

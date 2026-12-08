@@ -223,6 +223,7 @@
     xlsxPromise=new Promise(function(resolve,reject){
       var s=document.createElement('script');
       s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.integrity='sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';s.crossOrigin='anonymous';
       s.onload=function(){window.XLSX?resolve(window.XLSX):reject(new Error('xlsx'));};
       s.onerror=function(){xlsxPromise=null;reject(new Error('xlsx'));};
       document.head.appendChild(s);

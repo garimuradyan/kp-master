@@ -343,8 +343,8 @@
   function loadLibs(){
     if(window.jspdf&&window.html2canvas)return Promise.resolve();
     if(libs)return libs;
-    function add(src){return new Promise(function(res,rej){var sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=function(){rej(new Error('Не загрузилась библиотека PDF — проверьте интернет'));};document.head.appendChild(sc);});}
-    libs=Promise.all([add('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'),add('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js')]).catch(function(e){libs=null;throw e;});
+    function add(src,sri){return new Promise(function(res,rej){var sc=document.createElement('script');sc.src=src;sc.integrity=sri;sc.crossOrigin='anonymous';sc.onload=res;sc.onerror=function(){rej(new Error('Не загрузилась библиотека PDF — проверьте интернет'));};document.head.appendChild(sc);});}
+    libs=Promise.all([add('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk'),add('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H')]).catch(function(e){libs=null;throw e;});
     return libs;
   }
   // страница документа → PDF A4 (каждый лист документа — отдельные страницы)

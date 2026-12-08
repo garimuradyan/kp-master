@@ -56,7 +56,7 @@
   function loadChart(){
     if(window.Chart)return Promise.resolve(true);
     if(chLoad)return chLoad;
-    chLoad=new Promise(function(ok){var s=document.createElement('script');s.src=CH_URL;s.async=true;
+    chLoad=new Promise(function(ok){var s=document.createElement('script');s.src=CH_URL;s.integrity='sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4';s.crossOrigin='anonymous';s.async=true;
       s.onload=function(){ok(true);};s.onerror=function(){chLoad=null;ok(false);};document.head.appendChild(s);});
     return chLoad;
   }

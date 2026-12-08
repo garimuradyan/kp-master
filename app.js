@@ -127,6 +127,8 @@ window.addEventListener('DOMContentLoaded',function(){
     if(contractBody && window.KP_DEFAULT_CONTRACT_BODY) contractBody.value=window.KP_DEFAULT_CONTRACT_BODY;
     var supplyContractBody=document.getElementById('s-supply-contract-body');
     if(supplyContractBody && window.KP_DEFAULT_SUPPLY_CONTRACT_BODY) supplyContractBody.value=window.KP_DEFAULT_SUPPLY_CONTRACT_BODY;
+    var contractBodyB2B=document.getElementById('s-contract-body-b2b');
+    if(contractBodyB2B && window.KP_DEFAULT_CONTRACT_BODY_B2B) contractBodyB2B.value=window.KP_DEFAULT_CONTRACT_BODY_B2B;
     if(typeof initPhoneMasks==='function') initPhoneMasks();
   }catch(e){
     console.error('Init error',e);
@@ -388,6 +390,7 @@ function applySettings(){
   if(settings.signature)document.getElementById('s-signature').value=settings.signature;
   if(document.getElementById('s-contract-body')) document.getElementById('s-contract-body').value = settings.contractBody || window.KP_DEFAULT_CONTRACT_BODY || '';
   if(document.getElementById('s-supply-contract-body')) document.getElementById('s-supply-contract-body').value = settings.supplyContractBody || window.KP_DEFAULT_SUPPLY_CONTRACT_BODY || '';
+  if(document.getElementById('s-contract-body-b2b')) document.getElementById('s-contract-body-b2b').value = settings.contractBodyB2B || window.KP_DEFAULT_CONTRACT_BODY_B2B || '';
   if(settings.signatureImage) drawSavedSignature(settings.signatureImage);
   if(settings.logo){logoDataURL=settings.logo;document.getElementById('logoPreviewWrap').innerHTML='<img src="'+logoDataURL+'" class="logo-preview">';}
   KP_COMPANY_FIELDS.forEach(function(f){var el=document.getElementById(f[0]);if(el)el.value=settings[f[1]]||'';});
@@ -831,6 +834,7 @@ async function saveSettings(showMsg){
     signature:document.getElementById('s-signature').value,
     signatureImage:(typeof getSignatureImageForSave==='function' ? getSignatureImageForSave() : ((settings && settings.signatureImage) || '')),
     contractBody:document.getElementById('s-contract-body') ? document.getElementById('s-contract-body').value : '',
+    contractBodyB2B:document.getElementById('s-contract-body-b2b') ? document.getElementById('s-contract-body-b2b').value : '',
     supplyContractBody:document.getElementById('s-supply-contract-body') ? document.getElementById('s-supply-contract-body').value : '',
     equipmentItems:(equipmentItems||[]).map(function(e){return{name:e.name,price:e.price,unit:e.unit};}),
     logo:logoDataURL,
@@ -1666,6 +1670,7 @@ function updateHistoryBadge(){
 function resetForm(){
   appConfirm('Начать новое КП?',function(){
     ['c-name','c-phone','c-email','c-city','c-addr','c-notes'].forEach(function(id){document.getElementById(id).value='';});
+    if(typeof kpOrgFill==='function')kpOrgFill(null);
     document.getElementById('discountVal').value='';
     if(document.getElementById('prepayVal'))document.getElementById('prepayVal').value='';
     services=[];equipment=[];extraStages=[];quotePhotos=[];renderPhotos();jumpStep(1);renderEquipment();renderServices();
@@ -3623,6 +3628,11 @@ function renderKanbanPage(){
     var col = KB_STATUS_MAP[h.status||'new'] || 'new';
     colCards[col].push(h);
   });
+  // перенесённая карточка встаёт наверх своей новой колонки (до перезагрузки страницы)
+  var kbTop = window._kbTop || {};
+  Object.keys(colCards).forEach(function(k){
+    colCards[k].sort(function(a,b){return (kbTop[b.id]||0)-(kbTop[a.id]||0);});
+  });
 
   board.innerHTML = KB_COLS.map(function(col){
     var cards = colCards[col.id];
@@ -3648,7 +3658,7 @@ function renderKanbanPage(){
       +'</div>';
     }).join('');
 
-    return '<div class="kanban-col" id="kbcol-'+col.id+'">'
+    return '<div class="kanban-col" id="kbcol-'+col.id+'" data-col="'+col.id+'" data-title="'+esc(col.title)+'" style="--kb-c:'+col.color+'">'
       +'<div class="kanban-col-header">'
         +'<span class="kanban-col-title" style="color:'+col.color+'">'+col.title+'</span>'
         +'<span class="kanban-col-count">'+cards.length+'</span>'
@@ -3727,24 +3737,125 @@ function kbAddCard(colStatus){
   window._kbNewCardStatus = colStatus;
 }
 
+// Перетаскивание карточек между колонками (компьютер и планшет; на телефоне — кнопка «Стадия»).
+// Вся колонка — зона приёма: отпустили где угодно в колонке — карточка встаёт наверх этой колонки.
+// Мышь — сразу после сдвига на 5px; палец — после удержания 0,3 с (иначе это прокрутка страницы).
 function _initKanbanSortable(){
-  if(!window.Sortable || !kpCanEditKP()) return;
-  document.querySelectorAll('.kb-cards-wrap').forEach(function(wrap){
-    Sortable.create(wrap,{
-      group:'kanban',
-      animation:150,
-      ghostClass:'sortable-ghost',
-      chosenClass:'sortable-chosen',
-      onEnd:function(evt){
-        var card = evt.item;
-        var id = card.getAttribute('data-id');
-        var newColWrap = evt.to;
-        var newColId = newColWrap.getAttribute('data-col');
-        if(!id||!newColId) return;
-        kbSetStatus(id, newColId);
-      }
-    });
+  var board=document.getElementById('kanban-board');
+  if(!board || board._kbDnd) return;
+  board._kbDnd=true;
+  var st=null;   // {id, card, fromCol, x0, y0, dx0, dy0, clone, over, started, touch, timer}
+
+  function colAt(x,y){
+    var el=document.elementFromPoint(x,y);
+    var col=el&&el.closest?el.closest('.kanban-col'):null;
+    return col&&board.contains(col)?col:null;
+  }
+  function setOver(col){
+    if(st.over===col) return;
+    if(st.over) st.over.classList.remove('kb-over');
+    st.over=col;
+    if(col) col.classList.add('kb-over');
+    st.clone.setAttribute('data-to', col ? (col===st.fromCol ? 'Здесь же — '+col.getAttribute('data-title') : '→ '+col.getAttribute('data-title')) : 'Отпустите — вернётся на место');
+  }
+  function begin(){
+    var r=st.card.getBoundingClientRect();
+    var c=st.card.cloneNode(true);
+    c.classList.add('kb-lift');
+    c.removeAttribute('onclick');
+    c.style.width=r.width+'px'; c.style.height=r.height+'px';
+    c.style.left=r.left+'px'; c.style.top=r.top+'px';
+    document.body.appendChild(c);
+    st.clone=c; st.dx0=st.x0-r.left; st.dy0=st.y0-r.top; st.started=true;
+    st.card.classList.add('kb-src');
+    board.classList.add('kb-is-dragging');
+    document.body.classList.add('kb-noselect');
+    setOver(st.fromCol);
+  }
+  function move(x,y){
+    st.x=x; st.y=y;
+    st.clone.style.transform='translate3d('+(x-st.x0)+'px,'+(y-st.y0)+'px,0)';
+    setOver(colAt(x,y));
+    // край окна — прокручиваем страницу
+    var H=window.innerHeight, edge=70, v=0;
+    if(y<edge) v=-Math.ceil((edge-y)/5); else if(y>H-edge) v=Math.ceil((y-(H-edge))/5);
+    st.vs=v;
+    if(v && !st.raf) st.raf=requestAnimationFrame(autoScroll);
+  }
+  function autoScroll(){
+    if(!st||!st.started||!st.vs){ if(st) st.raf=0; return; }
+    window.scrollBy(0,st.vs);
+    setOver(colAt(st.x,st.y));
+    st.raf=requestAnimationFrame(autoScroll);
+  }
+  function flyTo(c,r,done){
+    c.classList.add('kb-fly');
+    c.style.transform='translate3d('+(r.left-parseFloat(c.style.left))+'px,'+(r.top-parseFloat(c.style.top))+'px,0)';
+    var fin=false; function end(){ if(fin) return; fin=true; done(); }
+    c.addEventListener('transitionend',end,{once:true});
+    setTimeout(end,320);
+  }
+  function eatClick(e){ e.stopPropagation(); e.preventDefault(); }
+  function finish(cancel){
+    var s=st; st=null;
+    if(!s) return;
+    clearTimeout(s.timer);
+    if(!s.started) return;
+    cancelAnimationFrame(s.raf||0);
+    board.classList.remove('kb-is-dragging');
+    document.body.classList.remove('kb-noselect');
+    if(s.over) s.over.classList.remove('kb-over');
+    // щелчок сразу после перетаскивания не открывает сделку
+    window.addEventListener('click',eatClick,true);
+    setTimeout(function(){ window.removeEventListener('click',eatClick,true); },60);
+    var to=cancel?null:s.over, toId=to&&to.getAttribute('data-col');
+    if(to && toId!==s.fromCol.getAttribute('data-col')){
+      var wrap=to.querySelector('.kb-cards-wrap');
+      var first=wrap&&wrap.querySelector('.kanban-card');
+      flyTo(s.clone,(first||wrap||to).getBoundingClientRect(),function(){
+        s.clone.remove();
+        window._kbTop=window._kbTop||{}; window._kbTop[s.id]=Date.now();
+        kbSetStatus(s.id,toId);
+        var el=document.querySelector('#kbcol-'+toId+' .kanban-card[data-id="'+s.id+'"]');
+        if(el){el.classList.add('kb-landed');setTimeout(function(){el.classList.remove('kb-landed');},500);}
+        else renderKanbanPage();   // смена стадии не прошла (например, «Отказ» без причины)
+      });
+    } else {
+      flyTo(s.clone,s.card.getBoundingClientRect(),function(){
+        s.clone.remove();
+        s.card.classList.remove('kb-src');
+      });
+    }
+  }
+
+  board.addEventListener('pointerdown',function(e){
+    if(st || !kpCanEditKP()) return;
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    var card=e.target.closest('.kanban-card');
+    if(!card || !board.contains(card)) return;
+    var fromCol=card.closest('.kanban-col');
+    st={id:card.getAttribute('data-id'),card:card,fromCol:fromCol,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,started:false,touch:e.pointerType!=='mouse'};
+    if(st.touch){
+      // палец: держим 0,3 с — берём карточку; повели раньше — это прокрутка
+      st.timer=setTimeout(function(){ if(st&&!st.started){ begin(); if(navigator.vibrate) navigator.vibrate(15); } },300);
+    }
   });
+  document.addEventListener('pointermove',function(e){
+    if(!st) return;
+    if(!st.started){
+      var d=Math.abs(e.clientX-st.x0)+Math.abs(e.clientY-st.y0);
+      if(st.touch){ if(d>8){ clearTimeout(st.timer); st=null; } return; }
+      if(d<5) return;
+      begin();
+    }
+    move(e.clientX,e.clientY);
+  });
+  // палец: пока карточка в руке — страница не прокручивается
+  document.addEventListener('touchmove',function(e){ if(st&&st.started) e.preventDefault(); },{passive:false});
+  document.addEventListener('pointerup',function(){ if(st) finish(false); });
+  document.addEventListener('pointercancel',function(){ if(st) finish(true); });
+  document.addEventListener('keydown',function(e){ if(st&&st.started&&e.key==='Escape') finish(true); });
+  board.addEventListener('dragstart',function(e){ if(e.target.closest&&e.target.closest('.kanban-card')) e.preventDefault(); });
 }
 
 /* ── ФАЙЛЫ ───────────────────────────────────────────────────── */

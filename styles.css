@@ -6176,3 +6176,60 @@ body.kp-ro-set #page-settings>.page-header::after{content:"Только прос
 .st-pipe-row span{color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-pipe-row b{color:var(--text);font-variant-numeric:tabular-nums}
 .st-pipe-row em{font-style:normal;color:var(--text3);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ── ФОНЫ РАЗДЕЛОВ (bg.js): картинка под содержимым, вуаль для читаемости ── */
+body[data-bg]::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(244,246,249,.55) 0%,rgba(244,246,249,.25) 55%,rgba(244,246,249,0) 100%),var(--kp-bg) center/cover no-repeat}
+[data-theme="dark"] body[data-bg]::before{
+  background:linear-gradient(90deg,rgba(11,14,20,.93) 0%,rgba(11,14,20,.86) 60%,rgba(11,14,20,.8) 100%),var(--kp-bg) center/cover no-repeat}
+@media (max-width:768px),(orientation:portrait){
+  body[data-bg]::before{background:linear-gradient(180deg,rgba(244,246,249,.45),rgba(244,246,249,.2)),var(--kp-bg-m) center/cover no-repeat}
+  [data-theme="dark"] body[data-bg]::before{background:linear-gradient(180deg,rgba(11,14,20,.9),rgba(11,14,20,.82)),var(--kp-bg-m) center/cover no-repeat}
+}
+/* ── КАНБАН: объёмное перетаскивание, вся колонка — зона приёма (app.js _initKanbanSortable) ── */
+#kanban-board .kanban-card{cursor:grab;transition:box-shadow .2s ease,transform .2s ease;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.kb-noselect{-webkit-user-select:none;user-select:none;cursor:grabbing}
+.kb-lift{position:fixed!important;margin:0!important;z-index:9999;pointer-events:none;cursor:grabbing;
+  rotate:3deg;scale:1.06;will-change:transform;
+  box-shadow:0 2px 4px rgba(15,23,42,.08),0 18px 40px -8px rgba(15,23,42,.35),0 30px 60px -20px rgba(37,99,235,.35)!important;
+  background:var(--surface)!important;border-radius:12px;transition:box-shadow .2s ease;
+  animation:kbLiftIn .18s cubic-bezier(.2,.8,.2,1)}
+.kb-lift::after{content:attr(data-to);position:absolute;left:50%;top:calc(100% + 8px);translate:-50% 0;rotate:-3deg;white-space:nowrap;
+  font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--text);color:var(--surface);box-shadow:0 6px 16px -4px rgba(15,23,42,.35)}
+.kb-lift[data-to=""]::after{display:none}
+.kb-lift.kb-fly{transition:transform .28s cubic-bezier(.2,.8,.2,1),rotate .28s ease,scale .28s ease;rotate:0deg;scale:1}
+.kb-lift.kb-fly::after{opacity:0;transition:opacity .15s}
+@keyframes kbLiftIn{from{rotate:0deg;scale:1}to{rotate:3deg;scale:1.06}}
+.kanban-card.kb-src{background:transparent!important;border:2px dashed var(--border)!important;box-shadow:none!important;transform:none!important}
+.kanban-card.kb-src>*{visibility:hidden}
+.kb-is-dragging .kanban-card:not(.kb-src):hover{transform:none;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.kanban-col{position:relative;transition:background-color .18s ease,box-shadow .18s ease,opacity .18s ease,transform .18s ease}
+.kb-is-dragging .kanban-col{opacity:.55}
+.kb-is-dragging .kanban-col.kb-over{opacity:1;outline:none;transform:translateY(-3px);
+  background:color-mix(in srgb,var(--kb-c,var(--accent)) 13%,var(--surface2));
+  box-shadow:0 0 0 2px var(--kb-c,var(--accent)),0 16px 34px -14px color-mix(in srgb,var(--kb-c,var(--accent)) 60%,transparent)}
+.kb-is-dragging .kanban-col.kb-over .kanban-col-header{position:sticky;top:64px;z-index:2}
+.kanban-card.kb-landed{animation:kbLand .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes kbLand{0%{transform:scale(1.05) rotate(2deg);box-shadow:0 18px 40px -10px rgba(15,23,42,.35)}60%{transform:scale(.98)}100%{transform:none}}
+[data-theme="dark"] .kb-lift{box-shadow:0 18px 40px -8px rgba(0,0,0,.7),0 0 0 1px rgba(96,165,250,.35)!important}
+[data-theme="dark"] .kb-is-dragging .kanban-col.kb-over{background:color-mix(in srgb,var(--kb-c,var(--accent)) 18%,var(--surface2))}
+
+/* ── КЛИЕНТ: ИП / компания, реквизиты и подсказки по ИНН (clientorg.js) ── */
+#cKindSeg{display:flex;width:max-content;max-width:100%}
+#cKindSeg button{white-space:nowrap}
+.corg-box{margin-top:14px;padding:14px 14px 4px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+.corg-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px}
+.corg-box.is-ip .corg-only{display:none}
+.corg-search{position:relative}
+.corg-list{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:60;max-height:320px;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px -8px rgba(15,23,42,.25)}
+.corg-item{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--border)}
+.corg-item:last-child{border-bottom:0}
+.corg-item:hover,.corg-item.on{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.corg-item-n{font-size:13px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.corg-item-s{font-size:11.5px;color:var(--text3);margin-top:2px;overflow-wrap:anywhere}
+.corg-dead{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,#dc2626 14%,transparent);color:#dc2626;vertical-align:1px}
+.corg-hint{font-size:11.5px;color:var(--text3);margin-top:5px}
+.corg-hint.bad{color:#b45309}
+.corg-err{font-size:11.5px;color:#dc2626;margin-top:4px}
+.corg-warn{margin:2px 0 10px;padding:8px 10px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,#f59e0b 14%,transparent);color:#92400e}
+[data-theme="dark"] .corg-warn{color:#fbbf24}
+.corg-opt{font-weight:400;color:var(--text3);text-transform:none;letter-spacing:0}

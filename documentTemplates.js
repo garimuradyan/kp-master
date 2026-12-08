@@ -134,6 +134,67 @@
 
   window.KP_DEFAULT_SUPPLY_CONTRACT_BODY = DEFAULT_SUPPLY_CONTRACT_BODY;
 
+  // договор для клиентов-компаний и ИП (без закона о защите прав потребителей)
+  var DEFAULT_CONTRACT_BODY_B2B = [
+    '1. ПРЕДМЕТ ДОГОВОРА',
+    '',
+    '1.1. Заказчик поручает, а Подрядчик принимает на себя обязательства выполнить работы по монтажу системы кондиционирования на объекте Заказчика. Перечень, объём и стоимость работ указываются в акте выполненных работ, являющемся неотъемлемой частью настоящего Договора.',
+    '',
+    '1.2. Работы выполняются в сроки, согласованные Сторонами в переписке, заявке или коммерческом предложении.',
+    '',
+    '2. ПРАВА И ОБЯЗАННОСТИ СТОРОН',
+    '',
+    '2.1. Подрядчик обязан выполнить работы качественно, в согласованный срок, с соблюдением требований производителя оборудования и строительных норм.',
+    '',
+    '2.2. Подрядчик вправе самостоятельно определять способы выполнения работ и привлекать третьих лиц, оставаясь ответственным за результат перед Заказчиком.',
+    '',
+    '2.3. Заказчик обязан обеспечить доступ на объект, условия для выполнения работ (электропитание, место для монтажа), принять и оплатить результат работ.',
+    '',
+    '3. ЦЕНА И ПОРЯДОК ОПЛАТЫ',
+    '',
+    '3.1. Стоимость работ определяется актом выполненных работ (коммерческим предложением). Дополнительные работы оформляются дополнительным актом.',
+    '',
+    '3.2. Оплата производится безналичным перечислением на расчётный счёт Подрядчика на основании выставленного счёта в течение 5 (пяти) банковских дней, если иной порядок (в том числе предоплата) не согласован Сторонами.',
+    '',
+    '3.3. Обязательство по оплате считается исполненным с момента поступления денежных средств на расчётный счёт Подрядчика.',
+    '',
+    '4. СДАЧА И ПРИЁМКА РАБОТ',
+    '',
+    '4.1. По окончании работ Подрядчик передаёт Заказчику акт выполненных работ. Заказчик в течение 5 (пяти) рабочих дней подписывает акт либо направляет мотивированный отказ.',
+    '',
+    '4.2. Если в указанный срок мотивированный отказ не направлен, работы считаются принятыми.',
+    '',
+    '5. ГАРАНТИИ',
+    '',
+    '5.1. Гарантийный срок на монтажные работы — 12 месяцев с даты подписания акта выполненных работ.',
+    '',
+    '5.2. Гарантия действует при соблюдении правил эксплуатации оборудования и проведении планового технического обслуживания не реже 1 раза в год.',
+    '',
+    '5.3. Гарантия не распространяется на недостатки, возникшие из-за механических повреждений, нарушения правил эксплуатации, действий третьих лиц или обстоятельств непреодолимой силы.',
+    '',
+    '6. ОТВЕТСТВЕННОСТЬ СТОРОН',
+    '',
+    '6.1. За просрочку выполнения работ Подрядчик уплачивает неустойку 0,1% от стоимости невыполненных работ за каждый день просрочки, но не более 10% от стоимости работ.',
+    '',
+    '6.2. За просрочку оплаты Заказчик уплачивает неустойку 0,1% от неоплаченной суммы за каждый день просрочки, но не более 10% от этой суммы.',
+    '',
+    '6.3. Стороны освобождаются от ответственности при наступлении обстоятельств непреодолимой силы.',
+    '',
+    '7. ПОРЯДОК РАЗРЕШЕНИЯ СПОРОВ',
+    '',
+    '7.1. Споры решаются путём переговоров. Претензионный порядок обязателен, срок ответа на претензию — 10 (десять) рабочих дней.',
+    '',
+    '7.2. При недостижении согласия спор передаётся на рассмотрение арбитражного суда по месту нахождения ответчика.',
+    '',
+    '8. ЗАКЛЮЧИТЕЛЬНЫЕ ПОЛОЖЕНИЯ',
+    '',
+    '8.1. Договор вступает в силу с момента подписания и действует до полного исполнения Сторонами обязательств.',
+    '',
+    '8.2. Документы, подписанные и переданные по электронной почте или через мессенджеры, имеют силу до обмена оригиналами.'
+  ].join('\n');
+
+  window.KP_DEFAULT_CONTRACT_BODY_B2B = DEFAULT_CONTRACT_BODY_B2B;
+
   window.KP_DEFAULT_CONTRACT_BODY = DEFAULT_CONTRACT_BODY;
 
   function line(label, value){
@@ -162,6 +223,36 @@
   }
 
 
+  // ── стороны договора: ИП / ООО / самозанятый / частное лицо ──
+  function isBiz(c){ return !!(c && (c.kind==='ip' || c.kind==='org') && c.org && c.org.name); }
+  function clientTitle(c){ return isBiz(c) ? c.org.name : (c.name || ''); }
+  // «ООО „Ромашка“ (ИНН …), от имени которого действует Генеральный директор Петров А. С. на основании Устава, именуемое…»
+  function clientIntro(ctx, role){
+    var c = ctx.client, o = c.org || {};
+    if(!isBiz(c)) return ctx.esc(c.name || '____________________________')+', именуемый/ая в дальнейшем «'+role+'»';
+    if(c.kind==='ip') return ctx.esc(o.name)+(o.inn?' (ИНН '+ctx.esc(o.inn)+(o.ogrn?', ОГРНИП '+ctx.esc(o.ogrn):'')+')':'')+', именуемый/ая в дальнейшем «'+role+'»';
+    var who = [o.post, o.boss].filter(Boolean).join(' ');
+    return ctx.esc(o.name)+(o.inn?' (ИНН '+ctx.esc(o.inn)+')':'')+(who?', от имени которого действует '+ctx.esc(who)+' на основании '+ctx.esc(o.basis || 'Устава'):'')+', именуемое в дальнейшем «'+role+'»';
+  }
+  function masterIntro(ctx, role){
+    var m = ctx.master, f = m.legalForm || 'ip', name = ctx.esc(m.company || '____________________________');
+    if(f==='ooo'){
+      var who = [m.directorPosition || 'Генеральный директор', m.directorName].filter(Boolean).join(' ');
+      return name+(m.directorName?', от имени которого действует '+ctx.esc(who)+' на основании '+ctx.esc(m.directorBasis || 'Устава'):'')+', именуемое в дальнейшем «'+role+'»';
+    }
+    if(f==='self') return name+(m.inn?' (ИНН '+ctx.esc(m.inn)+')':'')+', применяющий/ая специальный налоговый режим «Налог на профессиональный доход», именуемый/ая в дальнейшем «'+role+'»';
+    return name+(m.ogrn?' (ОГРНИП '+ctx.esc(m.ogrn)+')':'')+', именуемый/ая в дальнейшем «'+role+'»';
+  }
+  function clientLines(ctx, email, addrLabel){
+    var c = ctx.client, o = c.org || {};
+    if(!isBiz(c)) return line('ФИО / наименование',ctx.esc(c.name || ''))+line('Телефон',ctx.esc(c.phone || ''))+line('E-mail',ctx.esc(email))+line(addrLabel,ctx.esc(c.addr || ''));
+    return line('Наименование',ctx.esc(o.name))+line('ИНН',ctx.esc(o.inn || ''))+line('КПП',ctx.esc(o.kpp || ''))+line(c.kind==='ip'?'ОГРНИП':'ОГРН',ctx.esc(o.ogrn || ''))
+      +line('Юридический адрес',ctx.esc(o.addr || ''))+line('Банковские реквизиты',ctx.esc(o.bank || ''))
+      +(c.kind==='org'?line('В лице',ctx.esc([o.post,o.boss].filter(Boolean).join(' '))):'')
+      +line('Контактное лицо',ctx.esc(c.name || ''))+line('Телефон',ctx.esc(c.phone || ''))+line('E-mail',ctx.esc(email))+line(addrLabel,ctx.esc(c.addr || ''));
+  }
+  function masterTax(ctx){ return (ctx.master.legalForm==='self') ? '<div>Плательщик налога на профессиональный доход</div>' : ''; }
+
   function docMoney(ctx, value){
     var text = ctx.fmt ? ctx.fmt(value) : String(value || 0) + ' ₽';
     text = String(text || '0 ₽').replace(/\s+/g,' ').trim();
@@ -179,19 +270,21 @@
       var c = ctx.client;
       var m = ctx.master;
       var customerEmail = c.email || c.mail || c.emailAddress || '';
-      var contractBody = (m.contractBody && String(m.contractBody).trim()) ? m.contractBody : DEFAULT_CONTRACT_BODY;
+      var contractBody = isBiz(c)
+        ? ((m.contractBodyB2B && String(m.contractBodyB2B).trim()) ? m.contractBodyB2B : DEFAULT_CONTRACT_BODY_B2B)
+        : ((m.contractBody && String(m.contractBody).trim()) ? m.contractBody : DEFAULT_CONTRACT_BODY);
 
       return ''+
         '<section class="doc-page doc-contract">'+
         '<div class="doc-topline"><span>г. '+ctx.esc(c.city || m.city || '__________')+'</span><span>'+ctx.today+'</span></div>'+
         '<div class="doc-title">Договор на выполнение монтажных работ № '+ctx.num+'</div>'+
-        '<p>'+ctx.esc(c.name || '____________________________')+', именуемый/ая в дальнейшем «Заказчик», с одной стороны, и '+ctx.esc(m.company || '____________________________')+', именуемый/ая в дальнейшем «Подрядчик», с другой стороны, далее совместно именуемые «Стороны», заключили настоящий Договор о нижеследующем:</p>'+
+        '<p>'+clientIntro(ctx,'Заказчик')+', с одной стороны, и '+masterIntro(ctx,'Подрядчик')+', с другой стороны, далее совместно именуемые «Стороны», заключили настоящий Договор о нижеследующем:</p>'+
         (c.addr ? '<p><b>Адрес объекта:</b> '+ctx.esc(c.addr)+'</p>' : '')+
         '<div class="doc-contract-body">'+ctx.esc(contractBody)+'</div>'+
-        '<h2>6. Реквизиты и подписи сторон</h2>'+
+        '<h2>'+(isBiz(c)?'9':'6')+'. Реквизиты и подписи сторон</h2>'+
         '<div class="doc-sign-grid compact">'+
-          '<div><b>ПОДРЯДЧИК:</b>'+line('ФИО / наименование',ctx.esc(m.company || ''))+line('В лице',ctx.esc(m.signer || ''))+companyLines(ctx)+line('Адрес',ctx.esc(m.address || m.city || ''))+line('Банковские реквизиты',ctx.esc(m.requisites || ''))+line('Телефон',ctx.esc(m.phone || ''))+line('E-mail',ctx.esc(m.email || ''))+'<div class="doc-sign-title">Подпись Подрядчика:</div>'+signatureBlock(ctx)+'</div>'+
-          '<div><b>ЗАКАЗЧИК:</b>'+line('ФИО / наименование',ctx.esc(c.name || ''))+line('Телефон',ctx.esc(c.phone || ''))+line('E-mail',ctx.esc(customerEmail))+line('Адрес объекта',ctx.esc(c.addr || ''))+'<div class="doc-sign-title">Подпись Заказчика:</div><div class="doc-sign-placeholder">_______________________</div></div>'+
+          '<div><b>ПОДРЯДЧИК:</b>'+line('ФИО / наименование',ctx.esc(m.company || ''))+line('В лице',ctx.esc(m.signer || ''))+companyLines(ctx)+line('Адрес',ctx.esc(m.address || m.city || ''))+line('Банковские реквизиты',ctx.esc(m.requisites || ''))+line('Телефон',ctx.esc(m.phone || ''))+line('E-mail',ctx.esc(m.email || ''))+masterTax(ctx)+'<div class="doc-sign-title">Подпись Подрядчика:</div>'+signatureBlock(ctx)+'</div>'+
+          '<div><b>ЗАКАЗЧИК:</b>'+clientLines(ctx,customerEmail,'Адрес объекта')+'<div class="doc-sign-title">Подпись Заказчика:</div><div class="doc-sign-placeholder">_______________________</div></div>'+
         '</div>'+
         '</section>';
     },
@@ -211,14 +304,14 @@
         '<div class="doc-title">Акт выполненных монтажных работ № '+ctx.num+'</div>'+
         '<div class="doc-meta">'+ctx.today+'</div>'+
         (ctx.correctedNote ? '<p style="text-align:center;font-weight:700;color:#b45309;border:1px solid #f59e0b;border-radius:6px;padding:6px 8px">'+ctx.esc(ctx.correctedNote)+'</p>' : '')+
-        '<p>'+ctx.esc(c.name || '____________________________')+', именуемый/ая в дальнейшем «Заказчик», с одной стороны, и '+ctx.esc(m.company || '____________________________')+', именуемый/ая в дальнейшем «Подрядчик», с другой стороны, составили настоящий акт о нижеследующем:</p>'+
+        '<p>'+clientIntro(ctx,'Заказчик')+', с одной стороны, и '+masterIntro(ctx,'Подрядчик')+', с другой стороны, составили настоящий акт о нижеследующем:</p>'+
         '<p>Подрядчик выполнил, а Заказчик принял работы на объекте по адресу: '+ctx.esc(c.addr || '____________________________')+'.</p>'+
         '<table><thead><tr><th>№</th><th>Наименование работ</th><th>Цена</th><th>Ед.</th><th>Кол.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
         '<div class="doc-total"><span>Итого по акту:</span><b>'+docMoney(ctx,worksTotal)+'</b></div>'+
         '<p>Работы выполнены в полном объёме. Заказчик результат работ принял. Претензий по объёму и качеству выполненных работ на момент подписания акта стороны не имеют.</p>'+
         '<div class="doc-sign-grid compact">'+
           '<div><b>ПОДРЯДЧИК:</b><br>'+ctx.esc(m.company || '')+'<div class="doc-sign-title">Подпись Подрядчика:</div>'+signatureBlock(ctx)+'</div>'+
-          '<div><b>ЗАКАЗЧИК:</b><br>'+ctx.esc(c.name || '')+'<div class="doc-sign-title">Подпись Заказчика:</div>'+clientSign(ctx)+'</div>'+
+          '<div><b>ЗАКАЗЧИК:</b><br>'+ctx.esc(clientTitle(c))+(isBiz(c)&&c.org.inn?'<div>ИНН '+ctx.esc(c.org.inn)+'</div>':'')+'<div class="doc-sign-title">Подпись Заказчика:</div>'+clientSign(ctx)+'</div>'+
         '</div>'+
         '</section>';
     },
@@ -242,15 +335,15 @@
         '<section class="doc-page doc-supply-contract">'+
         '<div class="doc-topline"><span>г. '+ctx.esc(c.city || m.city || '__________')+'</span><span>'+ctx.today+'</span></div>'+
         '<div class="doc-title">Договор поставки оборудования № '+ctx.num+'</div>'+
-        '<p>'+ctx.esc(m.company || '____________________________')+', именуемый/ая в дальнейшем «Поставщик», с одной стороны, и '+ctx.esc(c.name || '____________________________')+', именуемый/ая в дальнейшем «Покупатель», с другой стороны, далее совместно именуемые «Стороны», заключили настоящий Договор о нижеследующем:</p>'+
+        '<p>'+masterIntro(ctx,'Поставщик')+', с одной стороны, и '+clientIntro(ctx,'Покупатель')+', с другой стороны, далее совместно именуемые «Стороны», заключили настоящий Договор о нижеследующем:</p>'+
         '<h2>Перечень поставляемого оборудования</h2>'+'<p>Перечень поставляемого оборудования, его количество, цена и итоговая стоимость указаны в таблице ниже. Указанный перечень является согласованной Сторонами спецификацией к настоящему Договору.</p>'+
         '<table><thead><tr><th>№</th><th>Наименование оборудования</th><th>Цена</th><th>Ед.</th><th>Кол.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
         '<div class="doc-total"><span>Итого по оборудованию:</span><b>'+docMoney(ctx,equipmentTotal)+'</b></div>'+
         '<div class="doc-contract-body">'+ctx.esc(supplyBody)+'</div>'+
         '<h2>Реквизиты и подписи сторон</h2>'+
         '<div class="doc-sign-grid compact">'+
-          '<div><b>ПОСТАВЩИК:</b>'+line('ФИО / наименование',ctx.esc(m.company || ''))+line('В лице',ctx.esc(m.signer || ''))+companyLines(ctx)+line('Адрес',ctx.esc(m.address || m.city || ''))+line('Банковские реквизиты',ctx.esc(m.requisites || ''))+line('Телефон',ctx.esc(m.phone || ''))+line('E-mail',ctx.esc(m.email || ''))+'<div class="doc-sign-title">Подпись Поставщика:</div>'+signatureBlock(ctx)+'</div>'+
-          '<div><b>ПОКУПАТЕЛЬ:</b>'+line('ФИО / наименование',ctx.esc(c.name || ''))+line('Телефон',ctx.esc(c.phone || ''))+line('E-mail',ctx.esc(customerEmail))+line('Адрес',ctx.esc(c.addr || ''))+'<div class="doc-sign-title">Подпись Покупателя:</div><div class="doc-sign-placeholder">_______________________</div></div>'+
+          '<div><b>ПОСТАВЩИК:</b>'+line('ФИО / наименование',ctx.esc(m.company || ''))+line('В лице',ctx.esc(m.signer || ''))+companyLines(ctx)+line('Адрес',ctx.esc(m.address || m.city || ''))+line('Банковские реквизиты',ctx.esc(m.requisites || ''))+line('Телефон',ctx.esc(m.phone || ''))+line('E-mail',ctx.esc(m.email || ''))+masterTax(ctx)+'<div class="doc-sign-title">Подпись Поставщика:</div>'+signatureBlock(ctx)+'</div>'+
+          '<div><b>ПОКУПАТЕЛЬ:</b>'+clientLines(ctx,customerEmail,'Адрес')+'<div class="doc-sign-title">Подпись Покупателя:</div><div class="doc-sign-placeholder">_______________________</div></div>'+
         '</div>'+
         '</section>';
     }

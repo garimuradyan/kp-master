@@ -5949,7 +5949,12 @@ td>.c1-tag{position:absolute;right:12px;top:50%;transform:translateY(-50%);margi
 .news-form .span2{grid-column:1/-1}
 .news-form textarea,.news-form input[type=text],.news-form input:not([type]),.news-form select{width:100%}
 .news-comp{display:flex;gap:16px;font-size:13px}
-.news-comp-list{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:6px;max-height:180px;overflow:auto}
+.news-pick{margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface)}
+.news-pick[hidden],.news-comp-list label[hidden]{display:none!important}
+.news-pick-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.news-form .news-pick-top input{flex:1 1 200px;width:auto;min-width:0}
+.news-pick-cnt{font-size:12px;color:var(--text3);margin-left:auto}
+.news-comp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 14px;font-size:13px;max-height:240px;overflow:auto}
 .news-ack-chk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
 .news-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:6px}
 .news-form input[type=checkbox],.news-form input[type=radio]{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--accent,#2563eb)}

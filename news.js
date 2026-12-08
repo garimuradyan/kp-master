@@ -119,9 +119,13 @@
       '<div class="field"><label for="nwRoles">Кому в компании</label><select id="nwRoles"><option value="boss">Только директорам и администраторам</option><option value="all">Всем сотрудникам</option></select></div>'+
       '<div class="field span2"><label for="nwTitle">Заголовок</label><input id="nwTitle" maxlength="120" placeholder="С 1 марта новые тарифы"/></div>'+
       '<div class="field span2"><label for="nwBody">Текст</label><textarea id="nwBody" rows="4" maxlength="3000" placeholder="Что меняется и с какой даты"></textarea></div>'+
-      '<div class="span2"><div class="news-lbl">Каким компаниям</div><div class="news-comp"><label><input type="radio" name="nwAll" value="all" checked onchange="kpNewsAdmAll(true)"/> Всем</label>'+
-        '<label><input type="radio" name="nwAll" value="some" onchange="kpNewsAdmAll(false)"/> Выбрать</label></div>'+
-        '<div id="nwCompList" class="news-comp-list" hidden>'+adm.companies.map(function(c){return '<label><input type="checkbox" value="'+Number(c.id)+'"/> '+esc(c.name||('#'+c.id))+'</label>';}).join('')+'</div></div>'+
+      '<div class="span2"><div class="news-lbl">Каким компаниям</div><div class="news-comp"><label><input type="radio" name="nwAll" value="all" checked onchange="kpNewsAdmAll(true)"/> Всем компаниям</label>'+
+        '<label><input type="radio" name="nwAll" value="some" onchange="kpNewsAdmAll(false)"/> Выбрать компании</label></div>'+
+        '<div id="nwCompBox" class="news-pick" hidden><div class="news-pick-top"><input id="nwCompQ" type="search" placeholder="Найти компанию" autocomplete="off" oninput="kpNewsPickFind(this.value)"/>'+
+        '<button type="button" class="btn btn-ghost btn-sm" onclick="kpNewsPickAll(true)">Отметить все</button><button type="button" class="btn btn-ghost btn-sm" onclick="kpNewsPickAll(false)">Снять</button>'+
+        '<span id="nwCompCnt" class="news-pick-cnt"></span></div>'+
+        '<div id="nwCompList" class="news-comp-list" onchange="kpNewsPickCount()">'+adm.companies.map(function(c){return '<label class="ch-check" data-n="'+esc(String(c.name||'').toLowerCase())+'"><input type="checkbox" value="'+Number(c.id)+'"/> '+esc(c.name||('#'+c.id))+'</label>';}).join('')+
+        (adm.companies.length?'':'<div class="fin-muted">Компаний пока нет</div>')+'</div></div></div>'+
       '<label class="news-ack-chk span2"><input type="checkbox" id="nwAck"/> Нужна отметка «Ознакомлен» от директора (для изменения условий — подтверждение, что предупредили)</label>'+
       '<div class="span2"><button class="btn btn-primary" onclick="kpNewsAdmSend(this)">Отправить</button></div></div>';
     h+=adm.items.length?'<div class="news-list news-adm-list">'+adm.items.map(function(x){
@@ -136,7 +140,12 @@
     body.innerHTML=h;
     var k=document.getElementById('nwKind');if(k)k.onchange=function(){var a=document.getElementById('nwAck');if(a&&this.value==='terms')a.checked=true;};
   }
-  function admAll(all){var l=document.getElementById('nwCompList');if(l)l.hidden=all;}
+  function admAll(all){var b=document.getElementById('nwCompBox');if(b)b.hidden=all;if(!all){pickCount();var q=document.getElementById('nwCompQ');if(q)q.focus();}}
+  function pickCount(){var l=document.getElementById('nwCompList'),c=document.getElementById('nwCompCnt');if(!l||!c)return;
+    c.textContent='Выбрано: '+l.querySelectorAll('input:checked').length+' из '+l.querySelectorAll('input').length;}
+  function pickFind(q){q=String(q||'').trim().toLowerCase();document.querySelectorAll('#nwCompList label').forEach(function(x){x.hidden=!!q&&x.getAttribute('data-n').indexOf(q)<0;});}
+  // «Отметить все» / «Снять» — только среди найденных, если что-то вписано в поиск
+  function pickAll(on){document.querySelectorAll('#nwCompList label:not([hidden]) input').forEach(function(i){i.checked=on;});pickCount();}
   async function admSend(btn){
     var t=(document.getElementById('nwTitle').value||'').trim();
     if(!t){toastMsg('Напишите заголовок','error');document.getElementById('nwTitle').focus();return;}
@@ -173,5 +182,5 @@
     if(typeof la==='function'&&!la.__kpNews){window.loadAdminData=function(){var r=la.apply(this,arguments);admLoad();return r;};window.loadAdminData.__kpNews=true;}
   },1200);
 
-  Object.assign(window,{kpNewsLoad:load,kpNewsAck:ack,kpNewsOpen:openNews,kpNewsAdmAll:admAll,kpNewsAdmSend:admSend,kpNewsAdmDel:admDel,kpNewsAdmLoad:admLoad,kpReadOnly:function(){return st.readonly;}});
+  Object.assign(window,{kpNewsLoad:load,kpNewsAck:ack,kpNewsOpen:openNews,kpNewsAdmAll:admAll,kpNewsPickFind:pickFind,kpNewsPickAll:pickAll,kpNewsPickCount:pickCount,kpNewsAdmSend:admSend,kpNewsAdmDel:admDel,kpNewsAdmLoad:admLoad,kpReadOnly:function(){return st.readonly;}});
 })();

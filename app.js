@@ -1,5 +1,5 @@
 
-window.KP_APP_VERSION='v110-journal-start-dashboard|v76-v74-plus-clear-contract-names';
+window.KP_APP_VERSION='v111-reload-same-page|v76-v74-plus-clear-contract-names';
 var SURL='https://jjfkkvjkjnenwyuiznzv.supabase.co';
 var SKEY='sb_publishable_GH0SGWZlueuHL_jWB4zY5Q_Z8BXdfpI';
 // Открыт локально (localhost) — работаем с тестовой базой, а не с рабочей
@@ -199,6 +199,7 @@ function setAuthMsg(msg,color){
 }
 
 function doLogout(){
+  try{sessionStorage.removeItem('kp_page');}catch(e){}
   if(currentEmployeeData&&sb){try{sb.rpc('kp_logout_session',rpcAuthParams()).then(function(){},function(){});}catch(e){}}
   if(demoTimer){clearInterval(demoTimer);demoTimer=null;}
   localStorage.removeItem('kp_access_key');localStorage.removeItem('kp_key_id');
@@ -239,8 +240,11 @@ function showApp(){
     }
   }
   initRoleNav();
-  // после входа — стартовый раздел роли: «Главная», а у кого её нет — свой рабочий раздел (склад, график…)
-  var _fp=kpFirstAllowedPage();if(typeof navTo==='function')navTo(_fp);else showPage(_fp,document.getElementById('bnav-'+_fp));
+  // после входа — стартовый раздел роли: «Главная», а у кого её нет — свой рабочий раздел (склад, график…);
+  // обновили страницу — остаёмся в том же разделе (запомнен на эту вкладку)
+  var _fp=kpFirstAllowedPage(),_sp='';try{_sp=sessionStorage.getItem('kp_page')||'';}catch(e){}
+  if(_sp&&document.getElementById('page-'+_sp)&&kpPageAllowed(_sp))_fp=_sp;
+  if(typeof navTo==='function')navTo(_fp);else showPage(_fp,document.getElementById('bnav-'+_fp));
   if(typeof updateSidebarProfile==='function')updateSidebarProfile();
   loadUserData();
 }
@@ -511,6 +515,7 @@ function showPage(name,el){
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.bottom-nav-btn').forEach(function(b){b.classList.remove('active');});
   document.getElementById('page-'+name).classList.add('active');
+  try{sessionStorage.setItem('kp_page',name);}catch(e){}
   var bnav=document.getElementById('bnav-'+name);
   if(bnav)bnav.classList.add('active');
   if(name==='history'){

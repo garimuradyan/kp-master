@@ -73,7 +73,7 @@
     window.kpFirstAllowedPage=function(role){
       var l=(window._crmRoleMap||{})[kpNormRole(role||getCrmRole())]||['about'];
       var a=l.filter(function(p){return window.kpPageAllowed(p,role);});
-      return a.indexOf('new')>-1?'new':(a[0]||fa.apply(this,arguments));
+      return a.indexOf('dashboard')>-1?'dashboard':(a[0]||fa.apply(this,arguments));
     };
 
     // старый выбор «Деньги компании» — теперь галочкой в блоке доступа

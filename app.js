@@ -1,5 +1,5 @@
 
-window.KP_APP_VERSION='v76-v74-plus-clear-contract-names';
+window.KP_APP_VERSION='v110-journal-start-dashboard|v76-v74-plus-clear-contract-names';
 var SURL='https://jjfkkvjkjnenwyuiznzv.supabase.co';
 var SKEY='sb_publishable_GH0SGWZlueuHL_jWB4zY5Q_Z8BXdfpI';
 // Открыт локально (localhost) — работаем с тестовой базой, а не с рабочей
@@ -239,8 +239,8 @@ function showApp(){
     }
   }
   initRoleNav();
-  var _act=document.querySelector('.page.active');
-  if(!_act||!kpPageAllowed(_act.id.replace('page-',''))){var _fp=kpFirstAllowedPage();showPage(_fp,document.getElementById('bnav-'+_fp));}
+  // после входа — стартовый раздел роли: «Главная», а у кого её нет — свой рабочий раздел (склад, график…)
+  var _fp=kpFirstAllowedPage();if(typeof navTo==='function')navTo(_fp);else showPage(_fp,document.getElementById('bnav-'+_fp));
   if(typeof updateSidebarProfile==='function')updateSidebarProfile();
   loadUserData();
 }
@@ -304,6 +304,8 @@ function _applyUserData(d){
   renderServices();renderEquipment();
   applyRoleDataFilters();
   if(typeof loadCatalogFromServer==='function')loadCatalogFromServer(true);
+  // данные пришли — перерисовать открытую «Главную» (её открывают сразу после входа)
+  if(typeof window.kpStatRefresh==='function')try{window.kpStatRefresh();}catch(e){}
 }
 
 async function loadUserData(){
@@ -2596,7 +2598,7 @@ function kpPageAllowed(page,role){
   if(page==='admin')return !!(currentKeyData&&currentKeyData.is_admin&&!currentEmployeeData);
   return(_crmRoleMap[kpNormRole(role||getCrmRole())]||[]).indexOf(page)>-1;
 }
-function kpFirstAllowedPage(role){var l=_crmRoleMap[kpNormRole(role||getCrmRole())]||['about'];return l.indexOf('new')>-1?'new':l[0];}
+function kpFirstAllowedPage(role){var l=_crmRoleMap[kpNormRole(role||getCrmRole())]||['about'];return l.indexOf('dashboard')>-1?'dashboard':l[0];}
 
 function getCrmRole(){
   if(currentEmployeeData&&currentEmployeeData.role)return currentEmployeeData.role;

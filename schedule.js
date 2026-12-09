@@ -15,7 +15,8 @@
     {value:'route',label:'Закладка трассы'},
     {value:'ready_route',label:'Монтаж на готовую трассу'},
     {value:'maintenance',label:'Тех. обслуживание (ТО)'},
-    {value:'repair',label:'Ремонт'}
+    {value:'repair',label:'Ремонт'},
+    {value:'warranty',label:'Гарантия'}
   ];
   var VISIT_LABELS = VISIT_TYPES.reduce(function(a,x){a[x.value]=x.label;return a;},{});
   var VISIT_STAT_LABELS = {
@@ -26,7 +27,8 @@
     route:'Закладок трассы',
     ready_route:'Монтажей на готовую трассу',
     maintenance:'Тех. обслуживаний (ТО)',
-    repair:'Ремонтов'
+    repair:'Ремонтов',
+    warranty:'Гарантийных'
   };
 
   window.renderSchedule = function(){
@@ -72,6 +74,7 @@
   };
 
   window.openScheduleModal = function(jobId){
+    window.__pendingWarranty = null;
     ensureScheduleLoaded();
     var job = jobId ? scheduleJobs.find(function(x){return String(x.id)===String(jobId);}) : null;
     fillScheduleModal(job || {
@@ -293,14 +296,22 @@
     };
     if(quoteSnapshot) job.quoteSnapshot = quoteSnapshot;
     if(old && old.field) job.field = old.field;
+    // координаты для карты (шаг 11г) — пока адрес тот же
+    if(old && old.geo && String(old.address||'').trim() === String(job.address||'').trim()) job.geo = old.geo;
+    // кто создал выезд — ему уходит «Осмотр готов», если у выезда нет сделки с ответственным
+    job.createdBy = (old && old.createdBy) || (window.currentEmployeeData && currentEmployeeData.name) || (typeof kpOwnerName==='function' ? kpOwnerName() : '') || '';
+    if(!job.date){toast('Выберите дату','error');return;}
+    if(!job.clientName){toast('Введите данные клиента','error');return;}
+    // гарантийный выезд — без работ: что делать, мастер решит на месте
+    if(!items.length && !eq.length && !(job.visitType==='warranty' && ((old && old.warranty) || window.__pendingWarranty))){toast('Добавьте работы или оборудование','error');return;}
+
     var svcOf = (old && old.serviceOf) || (!old && window.__pendingServiceOf) || '';
+    var war = (old && old.warranty) || (!old && window.__pendingWarranty) || null;
+    if(war) job.warranty = war;
+    window.__pendingWarranty = null;
     if(svcOf) job.serviceOf = svcOf;
     window.__pendingServiceOf = null;
     window.__pendingQuoteSnapshot = null;
-
-    if(!job.date){toast('Выберите дату','error');return;}
-    if(!job.clientName){toast('Введите данные клиента','error');return;}
-    if(!items.length && !eq.length){toast('Добавьте работы или оборудование','error');return;}
 
     try{
       var savedId = await persistScheduleJob(job);
@@ -412,7 +423,8 @@
   function fillMasterSelect(selected){
     var sel = document.getElementById('schMaster');
     if(!sel) return;
-    var masters = (window.employeesData||[]).filter(function(e){ return e.role==='master'; });
+    var masters = ((window.employeesData&&employeesData.length)?employeesData:(window.teamData||[])).filter(function(e){ return e.role==='master'; });
+    if(selected && !masters.some(function(e){ return e.name===selected; })) masters = masters.concat([{name:selected}]);
     sel.innerHTML = '<option value="">— Не назначен —</option>'
       + masters.map(function(e){
           return '<option value="'+esc(e.name)+'"'+(e.name===selected?' selected':'')+'>'+esc(e.name)+'</option>';
@@ -589,6 +601,7 @@
   };
 
   window.getScheduleJobs = function(){ return scheduleJobs; };
+  window.kpScheduleDay = function(){ return scheduleSelectedDate; };
   // выход: график прошлого пользователя не остаётся ни в памяти, ни на этом компьютере
   window.kpScheduleReset = function(){ scheduleJobs = []; loadedForKey = null; window.__kpScheduleJobs = null; };
   // Новый выезд с заполненными полями (например, ТО из раздела «ТО и гарантия»)
@@ -598,6 +611,8 @@
     window.openScheduleModal();
     window.__pendingQuoteSnapshot = null;
     window.__pendingServiceOf = o.serviceOf || null;
+    window.__pendingWarranty = o.warranty || null;
+    if(o.master){ fillMasterSelect(o.master); setIf('schMaster', o.master); }
     if(o.date) setIf('schDate', o.date);
     if(o.visitType) setIf('schVisitType', o.visitType);
     setIf('schClient', o.clientName || ''); setIf('schPhone', o.phone || ''); setIf('schAddress', o.address || '');

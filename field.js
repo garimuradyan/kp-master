@@ -86,7 +86,7 @@
   }
 
   // Клиенты/<клиент — телефон>/<КП-номер адрес>/Выезды/<дата вид #id> — фото и подпись; …/Документы — акты
-  var VTYPE={inspection:'Осмотр',first_stage:'Первый этап',second_stage:'Второй этап',one_stage:'Монтаж',route:'Закладка трассы',ready_route:'Монтаж на трассу',maintenance:'ТО',repair:'Ремонт'};
+  var VTYPE={inspection:'Осмотр',first_stage:'Первый этап',second_stage:'Второй этап',one_stage:'Монтаж',route:'Закладка трассы',ready_route:'Монтаж на трассу',maintenance:'ТО',repair:'Ремонт',warranty:'Гарантия'};
   function dealDir(j){var qs=j.quoteSnapshot||{};return kpDisk.dealDir(j.clientName,j.phone,qs.quoteNum||'',j.address);}
   function jobDir(j){
     return dealDir(j)+'/Выезды/'+(j.date||'без даты')+' '+(VTYPE[j.visitType]||'Выезд')+' #'+j.id;

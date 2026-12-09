@@ -1566,7 +1566,7 @@ function refreshNotifs(){
   var today=new Date();today.setHours(0,0,0,0);
   var tomorrow=new Date(today);tomorrow.setDate(tomorrow.getDate()+1);
   var todayKey=dk(today),tomorrowKey=dk(tomorrow);
-  var VLAB={inspection:'Осмотр',first_stage:'Первый этап',second_stage:'Второй этап',one_stage:'Монтаж',route:'Закладка трассы',ready_route:'Монтаж на трассу',maintenance:'Тех. обслуживание',repair:'Ремонт'};
+  var VLAB={inspection:'Осмотр',first_stage:'Первый этап',second_stage:'Второй этап',one_stage:'Монтаж',route:'Закладка трассы',ready_route:'Монтаж на трассу',maintenance:'Тех. обслуживание',repair:'Ремонт',warranty:'Гарантия'};
   var notifs=[];
   (jobs||[]).forEach(function(j){
     var urgency=j.date===todayKey?'today':j.date===tomorrowKey?'tomorrow':null;

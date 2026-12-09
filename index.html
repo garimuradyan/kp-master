@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="КП Мастер"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/ https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/ https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/ https://cdn.jsdelivr.net/npm/jspdf@2.5.1/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/ https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: http://localhost:8787 http://127.0.0.1:8787; worker-src 'self' blob:; frame-src 'self' blob: data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/ https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/ https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ https://cdn.jsdelivr.net/npm/leaflet@1.9.4/ https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/ https://cdn.jsdelivr.net/npm/jspdf@2.5.1/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/ https://cdn.jsdelivr.net/npm/leaflet@1.9.4/ https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: http://localhost:8787 http://127.0.0.1:8787; worker-src 'self' blob:; frame-src 'self' blob: data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"/>
 <meta name="referrer" content="strict-origin-when-cross-origin"/>
 <script>if(window.top!==window.self){try{window.top.location.replace(window.location.href)}catch(e){}document.documentElement.style.display='none'}</script>
 <script>!function(){var t=localStorage.getItem('kpmaster-theme')||'light';document.documentElement.setAttribute('data-theme',t)}();</script>
@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" integrity="sha384-HZZ/fukV+9G8gwTNjN7zQDG0Sp7MsZy5DDN6VfY3Be7V9dvQpEpR2jF2HlyFUUjU" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/js/intlTelInput.min.js" integrity="sha384-C0wxawpL8iEohCAOOjdbzxKwHHdHaSVXfk2BLzieSCAeRtwCEP4TLxvERBEzwD+V" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/css/intlTelInput.css" integrity="sha384-cdfJPdk8yymKfWslv84TgJCwYPF/zuI2UweX7LmdwgugXY5OQ45HPhZ2r0RoiLQe" crossorigin="anonymous"/>
-<link href="./styles.css?v=114" rel="stylesheet"/>
+<link href="./styles.css?v=115" rel="stylesheet"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"/></head>
 <body>
@@ -1920,7 +1920,7 @@
 <input id="schSource" type="hidden"/>
 <div class="form-grid">
 <div class="field"><label>Дата</label><input id="schDate" type="date"/></div>
-<div class="field"><label>Тип выезда</label><select id="schVisitType"><option value="inspection">Осмотр</option><option value="first_stage">Первый этап</option><option value="second_stage">Второй этап</option><option value="one_stage">Монтаж в один этап</option><option value="route">Закладка трассы</option><option value="ready_route">Монтаж на готовую трассу</option><option value="maintenance">Тех. обслуживание (ТО)</option><option value="repair">Ремонт</option></select></div>
+<div class="field"><label>Тип выезда</label><select id="schVisitType"><option value="inspection">Осмотр</option><option value="first_stage">Первый этап</option><option value="second_stage">Второй этап</option><option value="one_stage">Монтаж в один этап</option><option value="route">Закладка трассы</option><option value="ready_route">Монтаж на готовую трассу</option><option value="maintenance">Тех. обслуживание (ТО)</option><option value="repair">Ремонт</option><option value="warranty">Гарантия</option></select></div>
 <div class="field"><label>Начало</label><input id="schStart" type="time" value="10:00"/></div>
 <div class="field"><label>Окончание</label><input id="schEnd" type="time" value="13:00"/></div>
 <div class="field"><label>Клиент</label><input id="schClient" maxlength="80" placeholder="ФИО клиента" type="text"/></div>
@@ -2227,36 +2227,41 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
-<script defer="True" src="./app.js?v=114"></script>
-<script defer="True" src="./documentTemplates.js?v=114"></script>
-<script defer="True" src="./documents.js?v=114"></script>
-<script defer="True" src="./schedule.js?v=114"></script>
-<script defer="True" src="./catalog.js?v=114"></script>
-<script defer="True" src="./inventory.js?v=114"></script>
-<script defer="True" src="./finance.js?v=114"></script>
-<script defer="True" src="./results.js?v=114"></script>
-<script defer="True" src="./disk.js?v=114"></script>
-<script defer="True" src="./field.js?v=114"></script>
-<script defer="True" src="./cash.js?v=114"></script>
-<script defer="True" src="./salary.js?v=114"></script>
-<script defer="True" src="./service.js?v=114"></script>
-<script defer="True" src="./leads.js?v=114"></script>
-<script defer="True" src="./calls.js?v=114"></script>
-<script defer="True" src="./chats.js?v=114"></script>
-<script defer="True" src="./c1.js?v=114"></script>
-<script defer="True" src="./audit.js?v=114"></script>
-<script defer="True" src="./onboard.js?v=114"></script>
-<script defer="True" src="./help.js?v=114"></script>
-<script defer="True" src="./news.js?v=114"></script>
-<script defer="True" src="./billing.js?v=114"></script>
-<script defer="True" src="./support.js?v=114"></script>
-<script defer="True" src="./perms.js?v=114"></script>
-<script defer="True" src="./stats.js?v=114"></script>
-<script defer="True" src="./bg.js?v=114"></script>
-<script defer="True" src="./clientorg.js?v=114"></script>
-<script defer="True" src="./journal.js?v=114"></script>
-<script defer="True" src="./notify.js?v=114"></script>
-<script defer="True" src="./mobile.js?v=114"></script>
+<script defer="True" src="./app.js?v=115"></script>
+<script defer="True" src="./documentTemplates.js?v=115"></script>
+<script defer="True" src="./documents.js?v=115"></script>
+<script defer="True" src="./schedule.js?v=115"></script>
+<script defer="True" src="./catalog.js?v=115"></script>
+<script defer="True" src="./inventory.js?v=115"></script>
+<script defer="True" src="./finance.js?v=115"></script>
+<script defer="True" src="./results.js?v=115"></script>
+<script defer="True" src="./disk.js?v=115"></script>
+<script defer="True" src="./field.js?v=115"></script>
+<script defer="True" src="./cash.js?v=115"></script>
+<script defer="True" src="./survey.js?v=115"></script>
+<script defer="True" src="./warranty.js?v=115"></script>
+<script defer="True" src="./map.js?v=115"></script>
+<script defer="True" src="./load.js?v=115"></script>
+<script defer="True" src="./reviews.js?v=115"></script>
+<script defer="True" src="./salary.js?v=115"></script>
+<script defer="True" src="./service.js?v=115"></script>
+<script defer="True" src="./leads.js?v=115"></script>
+<script defer="True" src="./calls.js?v=115"></script>
+<script defer="True" src="./chats.js?v=115"></script>
+<script defer="True" src="./c1.js?v=115"></script>
+<script defer="True" src="./audit.js?v=115"></script>
+<script defer="True" src="./onboard.js?v=115"></script>
+<script defer="True" src="./help.js?v=115"></script>
+<script defer="True" src="./news.js?v=115"></script>
+<script defer="True" src="./billing.js?v=115"></script>
+<script defer="True" src="./support.js?v=115"></script>
+<script defer="True" src="./perms.js?v=115"></script>
+<script defer="True" src="./stats.js?v=115"></script>
+<script defer="True" src="./bg.js?v=115"></script>
+<script defer="True" src="./clientorg.js?v=115"></script>
+<script defer="True" src="./journal.js?v=115"></script>
+<script defer="True" src="./notify.js?v=115"></script>
+<script defer="True" src="./mobile.js?v=115"></script>
 <script>
 (function(){
   var CARD_W=340,GAP=14,STEP=CARD_W+GAP,STIFFNESS=330,DAMPING=30;

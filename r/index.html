@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="referrer" content="no-referrer"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://jjfkkvjkjnenwyuiznzv.supabase.co https://shwqnjnojvfpllsqrzph.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"/>
+<title>Оцените нашу работу</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"/>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#f3f6fb;color:#1f2937;font:15px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:24px 16px}
+.box{width:100%;max-width:420px;background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(15,23,42,.08);padding:24px 20px;text-align:center;align-self:flex-start}
+h1{font-size:20px;font-weight:600;margin:0 0 4px;overflow-wrap:anywhere}
+.sub{color:#6b7280;font-size:13px;margin:0 0 16px;overflow-wrap:anywhere}
+.q{font-weight:500;margin:0 0 6px}
+.stars{display:flex;justify-content:center;gap:6px;margin:0 0 14px}
+.stars button{border:0;background:none;padding:2px;font-size:38px;line-height:1;color:#d1d5db;cursor:pointer;transition:transform .1s}
+.stars button.on{color:#f5a623}
+.stars button:focus-visible{outline:2px solid #2563eb;border-radius:6px}
+.stars button:active{transform:scale(.9)}
+textarea{width:100%;min-height:90px;border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;resize:vertical}
+textarea:focus{outline:2px solid #2563eb;border-color:transparent}
+.btn{display:block;width:100%;margin-top:10px;padding:12px;border-radius:10px;border:1px solid #d1d5db;background:#fff;color:#1f2937;font:inherit;font-weight:500;text-decoration:none;cursor:pointer}
+.btn.pr{background:#2563eb;border-color:#2563eb;color:#fff}
+.btn:disabled{opacity:.6}
+.err{color:#b91c1c;font-size:13px;min-height:1em;margin-top:8px}
+.ok{font-size:17px;font-weight:600;margin:4px 0 6px}
+.muted{color:#6b7280;font-size:13px}
+.links{margin-top:14px}
+.foot{margin-top:22px;color:#9ca3af;font-size:11px}
+.steps{display:flex;gap:6px;justify-content:center;margin:0 0 4px}
+.steps span{width:28px;height:4px;border-radius:2px;background:#e5e7eb}
+.steps span.on{background:#2563eb}
+.stepn{color:#6b7280;font-size:12px;margin:0 0 10px}
+.rec{display:flex;gap:8px;margin:0 0 12px}
+.rec button{flex:1;padding:12px 4px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font:inherit;font-weight:500;cursor:pointer;color:#1f2937}
+.rec button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.link{border:0;background:none;color:#6b7280;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;margin-top:4px;padding:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="box" id="box">
+  <div id="load" class="muted">Загрузка…</div>
+  <div id="bad" hidden><h1>Ссылка не найдена</h1><p class="sub">Проверьте, что открыли ссылку из сообщения полностью.</p></div>
+  <form id="form" hidden novalidate>
+    <h1 id="co"></h1>
+    <p class="sub" id="who"></p>
+    <div class="steps" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p class="stepn" id="stepn"></p>
+    <section id="s1"><p class="q" id="q1">Как поработал мастер?</p><div class="stars" role="radiogroup" aria-labelledby="q1" data-k="m"></div></section>
+    <section id="s2" hidden><p class="q" id="q2">Как с вами работал менеджер?</p><div class="stars" role="radiogroup" aria-labelledby="q2" data-k="g"></div>
+      <button type="button" class="link" data-skip>Не общался с менеджером</button></section>
+    <section id="s3" hidden><p class="q" id="q3">Порекомендуете нас знакомым?</p>
+      <div class="rec" role="radiogroup" aria-labelledby="q3"><button type="button" data-rec="yes">Да</button><button type="button" data-rec="maybe">Возможно</button><button type="button" data-rec="no">Нет</button></div>
+      <textarea id="txt" maxlength="1000" placeholder="Что понравилось, что улучшить? (не обязательно)" aria-label="Комментарий"></textarea>
+      <button class="btn pr" type="submit" id="send">Отправить</button></section>
+    <div class="err" id="err" role="alert"></div>
+    <button type="button" class="link" id="back" hidden>← Назад</button>
+  </form>
+  <div id="done" hidden>
+    <p class="ok">Спасибо за оценку!</p>
+    <p class="muted" id="doneSub"></p>
+    <div class="links" id="links"></div>
+  </div>
+  <div class="foot">Страница оценки · КП Мастер</div>
+</main>
+<script src="./r.js?v=3"></script>
+</body>
+</html>

@@ -589,6 +589,8 @@
   };
 
   window.getScheduleJobs = function(){ return scheduleJobs; };
+  // выход: график прошлого пользователя не остаётся ни в памяти, ни на этом компьютере
+  window.kpScheduleReset = function(){ scheduleJobs = []; loadedForKey = null; window.__kpScheduleJobs = null; };
   // Новый выезд с заполненными полями (например, ТО из раздела «ТО и гарантия»)
   window.kpSchedulePrefill = function(o){
     o = o || {};
@@ -614,6 +616,7 @@
       scheduleJobs = normalizeServerScheduleRows(window.__kpScheduleJobs);
       return;
     }
+    if(window.currentKeyId){scheduleJobs=[];return;}
     try{scheduleJobs = normalizeServerScheduleRows(JSON.parse(localStorage.getItem(key)||'[]') || []);}
     catch(e){scheduleJobs=[];}
   }
@@ -660,7 +663,8 @@
     });
   }
 
-  function saveScheduleJobsFallback(){localStorage.setItem(storageKey(), JSON.stringify(scheduleJobs));}
+  // копию графика на устройстве держим только без входа (демо); у вошедших данные только в базе
+  function saveScheduleJobsFallback(){if(window.currentKeyId)return;try{localStorage.setItem(storageKey(), JSON.stringify(scheduleJobs));}catch(e){}}
   function storageKey(){return 'kp_schedule_'+(window.currentKeyId || localStorage.getItem('kp_key_id') || 'guest');}
   function normalizeWorksFromQuoteSnapshot(q){return JSON.parse(JSON.stringify((q && q.services) || []));}
   function normalizeEquipmentFromQuoteSnapshot(q){return JSON.parse(JSON.stringify((q && q.equipment) || []));}

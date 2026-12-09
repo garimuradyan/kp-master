@@ -7,7 +7,7 @@
     'new': 'kp', history: 'kp',
     deals: 'deals', kanban: 'deals',
     contacts: 'contacts',
-    schedule: 'schedule', tasks: 'tasks', calls: 'calls', chats: 'chats',
+    schedule: 'schedule', tasks: 'tasks', mysalary: 'results', calls: 'calls', chats: 'chats',
     service: 'service', warehouse: 'warehouse', catalog: 'catalog', files: 'files',
     employees: 'employees', settings: 'settings', analytics: 'analytics', about: 'about',
     accountant: 'results', master: 'master'

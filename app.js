@@ -185,7 +185,8 @@ async function verifyKey(key,keyId,silent){
   catch(e){console.error('Verify error',e);if(!silent)setAuthMsg('Ошибка проверки ключа');return;}
   if(res.error||rpcFailed(res)){
     showPublicLanding();
-    if(!silent){setAuthMsg(rpcMsg(res,'Ошибка входа'));}
+    if(res.error&&!(res.status>0))setAuthMsg('Нет связи с сервером. Проверьте интернет и обновите страницу.');
+    else if(!silent){setAuthMsg(rpcMsg(res,'Ошибка входа'));}
     return;
   }
   var data=res.data.key_data;
@@ -206,6 +207,8 @@ function doLogout(){
   localStorage.removeItem('kp_employee_id');localStorage.removeItem('kp_crm_role');
   currentKeyId=null;currentKeyData=null;currentEmployeeData=null;
   _kpQuotesRun++;window.kpQuotesLoading=false;
+  _whItems=null;_whLoadRun++;
+  _clearLocalCopies();if(typeof window.kpScheduleReset==='function')window.kpScheduleReset();
   services=[];equipment=[];priceItems=[];equipmentItems=[];settings={};historyData=[];contactsData=[];teamData=[];logoDataURL=null;quotePhotos=[];
   showPublicLanding();
   document.getElementById('keyInput').value='';
@@ -249,31 +252,28 @@ function showApp(){
   loadUserData();
 }
 
-function _offlineCacheKey(){return 'kp_offline_'+(currentKeyId||'');}
-
-function _saveOfflineCache(data){
-  try{localStorage.setItem(_offlineCacheKey(),JSON.stringify({ts:Date.now(),data:data}));}catch(e){}
+// Копий данных на устройстве не храним (решение владельца 09.12.2026): потерянный телефон не должен уносить базу клиентов.
+// Пропала связь, когда программа уже открыта — остаётся на экране то, что уже загружено.
+function _clearLocalCopies(){
+  try{Object.keys(localStorage).forEach(function(k){if(/^kp_(offline|schedule)_/.test(k))localStorage.removeItem(k);});}catch(e){}
 }
+function _saveOfflineCache(){_clearLocalCopies();}   // старые копии прошлых версий — удалить
 
-function _loadOfflineCache(){
-  try{
-    var raw=localStorage.getItem(_offlineCacheKey());
-    if(!raw)return null;
-    return JSON.parse(raw);
-  }catch(e){return null;}
-}
-
-function _showOfflineBanner(show){
+function _showOfflineBanner(show,text){
   var b=document.getElementById('offlineBanner');
   if(!b){
     b=document.createElement('div');
-    b.id='offlineBanner';
-    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9998;background:#f59e0b;color:#fff;font-size:12px;font-weight:600;text-align:center;padding:5px 16px;';
-    b.textContent='Офлайн-режим: данные могут быть устаревшими';
+    b.id='offlineBanner';b.setAttribute('role','status');
+    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9998;background:#f59e0b;color:#fff;font-size:12px;font-weight:600;text-align:center;padding:5px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;overflow-wrap:anywhere';
+    b.innerHTML='<span></span><button type="button" style="border:1px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:2px 10px;font:inherit;cursor:pointer">Повторить</button>';
+    b.querySelector('button').onclick=function(){loadUserData();};
     document.body.prepend(b);
   }
-  b.style.display=show?'block':'none';
+  if(text)b.querySelector('span').textContent=text;
+  b.style.display=show?'flex':'none';
 }
+// связь вернулась — подтянуть свежие данные
+window.addEventListener('online',function(){var b=document.getElementById('offlineBanner');if(b&&b.style.display!=='none'&&isLoggedIn())loadUserData();});
 
 // Возвращает SVG значок торта если у сотрудника ДР сегодня или завтра
 function _empCakeHtml(name){
@@ -312,26 +312,36 @@ function _applyUserData(d){
   if(typeof window.kpStatRefresh==='function')try{window.kpStatRefresh();}catch(e){}
 }
 
+// Действует ли ещё вход: true — да, false — сервер ответил «нет», null — связи нет
+async function _kpSessionAlive(){
+  var tok=getStoredKey()||'',r;
+  try{
+    r=tok.indexOf('S-')===0?await sb.rpc('kp_verify_session',{p_key_id:currentKeyId,p_key:tok,p_device_id:getDeviceId()})
+                         :await sb.rpc('kp_verify',{p_key:tok,p_key_id:currentKeyId,p_device_id:getDeviceId()});
+  }catch(e){return null;}
+  if(!r||(r.error&&!(r.status>0)))return null;
+  return !(r.error||rpcFailed(r));
+}
+
 async function loadUserData(){
   if(!isLoggedIn()){showPublicLanding();toast('Введите ключ доступа','error');return;}
   if(!currentKeyId)return;
 
   var res=await sb.rpc('kp_get_user_data',Object.assign(rpcAuthParams(),{p_quotes_limit:KP_QUOTES_FIRST}));
   if(res.error||rpcFailed(res)){
-    // Пробуем офлайн-кэш
-    var cache=_loadOfflineCache();
-    if(cache&&cache.data){
-      _applyUserData(cache.data);
-      loadTasksFromServer();loadWarehouseFromServer();
-      _showOfflineBanner(true);
-      var ago=Math.round((Date.now()-cache.ts)/60000);
-      toast('Нет соединения. Загружены данные из кэша ('+(ago<1?'только что':ago+' мин. назад')+')','error');
-    } else {
+    // Сервер ответил отказом (сессия закрыта, доступ отозван, нет прав) — копию не показываем
+    if(res.status>0||rpcFailed(res)){
+      var alive=await _kpSessionAlive();
+      if(alive===false){doLogout();setAuthMsg('Вход закрыт или истёк. Войдите заново.','var(--text2)');return;}
       toast(rpcMsg(res,'Ошибка загрузки данных'),'error');
+      return;
     }
+    // Связи нет (запрос не дошёл до сервера): что уже загружено — остаётся на экране, копий с устройства не берём
+    var had=(historyData&&historyData.length)||(window.getScheduleJobs&&getScheduleJobs().length);
+    _showOfflineBanner(true,had?'Нет связи — показаны данные, загруженные ранее. Сохранить изменения сейчас нельзя.':'Нет связи — данные не загружены. Проверьте интернет.');
     return;
   }
-  _showOfflineBanner(false);
+  _showOfflineBanner(false);_clearLocalCopies();
   var prev=(historyData||[]).slice();
   _applyUserData(res.data);
   loadTasksFromServer();loadWarehouseFromServer();
@@ -385,20 +395,23 @@ function kpRefreshAfterQuotes(){
 }
 
 function applySettings(){
-  if(settings.company)document.getElementById('s-company').value=settings.company;
-  if(settings.phone)document.getElementById('s-phone').value=stripDialCodeForInput(settings.phone);
-  if(settings.email)document.getElementById('s-email').value=settings.email;
-  if(settings.city)document.getElementById('s-city').value=settings.city;
-  if(settings.inn)document.getElementById('s-inn').value=settings.inn;
-  if(settings.requisites)document.getElementById('s-requisites').value=settings.requisites;
-  if(settings.warranty)document.getElementById('s-warranty').value=settings.warranty;
-  if(settings.color){document.getElementById('s-color').value=settings.color;document.getElementById('colorHex').textContent=settings.color;}
-  if(settings.signature)document.getElementById('s-signature').value=settings.signature;
+  // каждое поле — значение этой компании или пусто (не оставляем значения прошлого входа)
+  var _sv=function(id,v){var el=document.getElementById(id);if(el)el.value=v==null?'':v;};
+  _sv('s-company',settings.company);
+  _sv('s-phone',settings.phone?stripDialCodeForInput(settings.phone):'');
+  _sv('s-email',settings.email);_sv('s-city',settings.city);_sv('s-inn',settings.inn);
+  _sv('s-requisites',settings.requisites);_sv('s-warranty',settings.warranty);_sv('s-signature',settings.signature);
+  var _col=settings.color||(document.getElementById('s-color')||{}).defaultValue||'#0066ff';
+  _sv('s-color',_col);var _ch=document.getElementById('colorHex');if(_ch)_ch.textContent=_col;
   if(document.getElementById('s-contract-body')) document.getElementById('s-contract-body').value = settings.contractBody || window.KP_DEFAULT_CONTRACT_BODY || '';
   if(document.getElementById('s-supply-contract-body')) document.getElementById('s-supply-contract-body').value = settings.supplyContractBody || window.KP_DEFAULT_SUPPLY_CONTRACT_BODY || '';
   if(document.getElementById('s-contract-body-b2b')) document.getElementById('s-contract-body-b2b').value = settings.contractBodyB2B || window.KP_DEFAULT_CONTRACT_BODY_B2B || '';
   if(settings.signatureImage) drawSavedSignature(settings.signatureImage);
-  if(settings.logo){logoDataURL=settings.logo;document.getElementById('logoPreviewWrap').innerHTML='<img src="'+logoDataURL+'" class="logo-preview">';}
+  else if(signatureCanvas&&signatureCtx){signatureCtx.clearRect(0,0,signatureCanvas.width,signatureCanvas.height);signatureHasInk=false;}
+  var _lw=document.getElementById('logoPreviewWrap');
+  if(_lw&&_lw.dataset.empty==null)_lw.dataset.empty=_lw.innerHTML;   // как выглядит «логотипа нет»
+  if(settings.logo){logoDataURL=settings.logo;if(_lw)_lw.innerHTML='<img src="'+logoDataURL+'" class="logo-preview">';}
+  else{logoDataURL=null;if(_lw)_lw.innerHTML=_lw.dataset.empty||'';}
   KP_COMPANY_FIELDS.forEach(function(f){var el=document.getElementById(f[0]);if(el)el.value=settings[f[1]]||'';});
   setLegalForm(settings.legalForm||'ip',true);
   renderStampPreview();
@@ -538,6 +551,7 @@ function showPage(name,el){
   if(name==='deals'&&typeof renderDealsPage==='function')renderDealsPage();
   if(name==='master'&&typeof renderMasterPage==='function')renderMasterPage();
   if(name==='accountant'&&typeof renderResultsPage==='function')renderResultsPage();
+  if(name==='mysalary'&&typeof renderMySalary==='function')renderMySalary();
   if(name==='warehouse'&&typeof renderWarehousePage==='function')renderWarehousePage();
   if(name==='catalog'&&typeof renderCatalog==='function'){renderCatalog();if(typeof loadCatalogFromServer==='function')loadCatalogFromServer();}
   window.scrollTo({top:0,behavior:'smooth'});
@@ -2568,6 +2582,9 @@ async function verifyEmployeeSession(empId,silent){
     try{res=await sb.rpc('kp_verify_session',{p_key_id:kid,p_key:tok,p_device_id:getDeviceId()});}
     catch(e){if(!silent)setAuthMsg('Ошибка проверки');return;}
   }
+  if(res&&res.error&&!(res.status>0)){   // нет связи — вход не сбрасываем, просто просим повторить
+    showPublicLanding();setAuthMsg('Нет связи с сервером. Проверьте интернет и обновите страницу.');return;
+  }
   if(!res||res.error||rpcFailed(res)){
     localStorage.removeItem('kp_employee_id');localStorage.removeItem('kp_access_key');localStorage.removeItem('kp_key_id');
     showPublicLanding();
@@ -2590,7 +2607,7 @@ var _crmRoleMap={
   manager:    KP_ALL_PAGES,
   accountant: ['dashboard','deals','history','kanban','analytics','warehouse','catalog','contacts','tasks','accountant','about'],
   warehouse:  ['warehouse','schedule','tasks','about'],
-  master:     ['schedule','tasks','about']
+  master:     ['schedule','mysalary','tasks','about']
 };
 // superadmin и ключ компании — это владелец (директор)
 function kpNormRole(r){return(r==='superadmin'||r==='director'||!r)?'director':r;}
@@ -2656,6 +2673,13 @@ function initRoleNav(){
 // ================================================================
 
 var employeesData=[];
+// кнопки в списке сотрудников: в разметке только id, имя берём из данных (апостроф и любые символы — просто текст)
+document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest&&ev.target.closest('[data-emp-act]');if(!b)return;
+  var id=b.getAttribute('data-emp-id'),e=employeesData.filter(function(x){return String(x.id)===id;})[0];if(!e)return;
+  var a=b.getAttribute('data-emp-act');
+  if(a==='edit')openEmployeeForm(e);else if(a==='reset')resetEmpDevices(e.id);else if(a==='del')deleteEmployee(e.id,e.name);
+});
 
 async function sha256hex(str){
   var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
@@ -2711,9 +2735,9 @@ function renderEmployees(){
       '<td>'+esc(ROLE_LABELS[e.role]||e.role)+(e.role==='manager'?'<div style="font-size:11px;color:var(--text3);margin-top:1px">'+(e.money_all?'деньги: все':'деньги: свои')+'</div>':'')+'</td>'+
       '<td style="font-size:12px">'+devInfo+'<br><span style="color:var(--text3);font-size:10px">'+lastSeen+'</span></td>'+
       '<td><div style="display:flex;gap:4px;flex-wrap:wrap">'+
-        '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" onclick="openEmployeeForm('+JSON.stringify(e).replace(/"/g,'&quot;')+')" title="Редактировать"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'+
-        '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" onclick="resetEmpDevices(\''+e.id+'\')" title="Сброс устройств"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.1"/></svg> Сброс</button>'+
-        '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;color:var(--danger)" onclick="deleteEmployee(\''+e.id+'\',\''+esc(e.name)+'\')">✕</button>'+
+        '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" data-emp-act="edit" data-emp-id="'+esc(e.id)+'" title="Редактировать"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'+
+        '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" data-emp-act="reset" data-emp-id="'+esc(e.id)+'" title="Сброс устройств"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.1"/></svg> Сброс</button>'+
+        '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;color:var(--danger)" data-emp-act="del" data-emp-id="'+esc(e.id)+'" aria-label="Удалить сотрудника">✕</button>'+
       '</div></td>'+
     '</tr>';
   }).join('')+'</tbody></table></div>';
@@ -3029,7 +3053,14 @@ var _whFilter='all',_whItems=null,_whOpType='in';
 function _fmtWh(n){if(!n&&n!==0)return'—';if(n>=1000000)return(n/1000000).toFixed(1).replace('.0','')+'М ₽';if(n>=1000)return Math.round(n/1000)+'К ₽';return n.toLocaleString('ru-RU')+' ₽';}
 
 function renderWarehousePage(){
-  if(!_whItems)_whItems=[];
+  if(!_whItems){
+    // склад этой компании ещё не загружен — ничего прежнего не показываем
+    var setE=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
+    setE('wh-stat-count','…');setE('wh-stat-sum','…');setE('wh-stat-shortage','…');
+    var tb=document.getElementById('whBody');if(tb)tb.innerHTML='<tr><td colspan="9" class="wh-empty">Загружаю склад…</td></tr>';
+    if(currentKeyId)loadWarehouseFromServer();
+    return;
+  }
   var low=_whItems.filter(function(w){return w.st==='low'||w.st==='out';}).length;
   var totalSum=_whItems.reduce(function(s,w){return s+(w.price*w.q);},0);
   var setEl=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
@@ -3106,7 +3137,7 @@ function saveWhOp(){
   var msg=document.getElementById('whOpMsg');
   if(!n){msg.textContent='Введите наименование';return;}
   if(q<=0){msg.textContent='Введите количество';return;}
-  if(!_whItems)_whItems=[];
+  if(!_whItems){msg.textContent='Склад ещё загружается — подождите пару секунд';if(currentKeyId)loadWarehouseFromServer();return;}
   var existing=_whItems.find(function(w){return w.n.toLowerCase()===n.toLowerCase();});
   if(_whOpType==='in'){
     if(existing){existing.q+=q;existing.mv='+'+q+' шт.';if(price)existing.price=price;}
@@ -3147,17 +3178,18 @@ function applyRoleDataFilters(){
   }
 }
 
+var _whLoadRun=0;
 async function loadWarehouseFromServer(){
   if(!sb||!currentKeyId)return;
+  var run=++_whLoadRun,key=currentKeyId;
   var res=await sb.rpc('kp_load_warehouse',rpcAuthParams());
+  if(run!==_whLoadRun||key!==currentKeyId)return;   // ответ опоздал: уже вышли или вошли в другую компанию
   if(res.error||rpcFailed(res))return;
   var items=res.data.items||[];
   if(typeof items==='string'){try{items=JSON.parse(items);}catch(e){items=[];}}
   if(!Array.isArray(items))items=[];
-  if(items.length){
-    _whItems=items;
-    if(document.getElementById('wh-stat-count'))renderWarehousePage();
-  }
+  _whItems=items;   // в том числе пустой склад
+  if(document.getElementById('wh-stat-count'))renderWarehousePage();
 }
 
 async function saveWarehouseToServer(){

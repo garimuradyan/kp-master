@@ -73,6 +73,7 @@
   function openHash(h){
     if(h==='#news'&&typeof kpNewsOpen==='function'){kpNewsOpen();return;}
     if(h==='#support'&&typeof kpSupportChatOpen==='function'){kpSupportChatOpen();return;}
+    if(/^#cash/.test(String(h||''))&&typeof kpCashGo==='function'){kpCashGo(h);return;}
     var m=String(h||'').match(/^#(lead|call|task|chat)-(\d+)$/);if(!m)return;
     var id=Number(m[2]);
     if(m[1]==='lead'){

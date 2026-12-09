@@ -75,9 +75,9 @@
     var pct=tierPct(basis,t);
     var masterPay=0,montages=0;
     deals.forEach(function(c){c.masters.forEach(function(x){if(x.name===name){masterPay+=x.pay;montages++;}});});
-    var base=N(t.base),bonus=N(adj.bonus),ded=N(adj.deduction),adv=N(adj.advance);
-    return {e:e,t:t,adj:adj,deals:own.length,basis:basis,pct:pct,base:base,masterPay:masterPay,montages:montages,bonus:bonus,ded:ded,adv:adv,
-      accrued:base+pct+masterPay+bonus-ded,toPay:base+pct+masterPay+bonus-ded-adv};
+    var base=N(t.base),bonus=N(adj.bonus),ded=N(adj.deduction),adv=N(adj.advance),cashDed=N(adj.cashDed),cashAdd=N(adj.cashAdd);
+    return {e:e,t:t,adj:adj,deals:own.length,basis:basis,pct:pct,base:base,masterPay:masterPay,montages:montages,bonus:bonus,ded:ded,adv:adv,cashDed:cashDed,cashAdd:cashAdd,
+      accrued:base+pct+masterPay+bonus-ded+cashAdd-cashDed,toPay:base+pct+masterPay+bonus-ded-adv+cashAdd-cashDed};
   }
 
   /* ── отрисовка ── */
@@ -90,14 +90,18 @@
     var okF=await kpFin.load(true);
     if(typeof loadCatalogFromServer==='function')await loadCatalogFromServer();
     if(!okF){r.innerHTML='<div class="wh-empty">Не удалось загрузить финансы. Проверьте интернет.</div>';return;}
-    if(tab!=='deals')await loadPayroll(true);
+    if(tab!=='deals'&&tab!=='cash')await loadPayroll(true);
     if(tab==='company'){await loadPayroll(true);await loadExpenses(true);}
     draw();
   }
   function draw(){
     var r=root();if(!r)return;
+    if(tab==='cash'&&!(canPayEdit()&&window.kpCashDraw))tab='deals';
+    if(tab==='cash'){var tb=[['deals','Сделки'],['money','Деньги'],['pay','Зарплата']];if(isBoss())tb.push(['company','Компания']);tb.push(['cash','Деньги у мастеров']);
+      r.innerHTML='<div class="res-top"><div class="wh-tabs">'+tb.map(function(t){return '<button class="wh-tab'+(t[0]===tab?' on':'')+'" onclick="resTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div></div><div id="cashRoot"></div>';
+      kpCashDraw(document.getElementById('cashRoot'));return;}
     var ms=tab==='money'?payMonths():months();if(ms.indexOf(month)<0){ms.unshift(month);ms.sort().reverse();}
-    var tabs=[['deals','Сделки'],['money','Деньги'],['pay',isManager()?'Моя зарплата':'Зарплата']];if(isBoss())tabs.push(['company','Компания']);
+    var tabs=[['deals','Сделки'],['money','Деньги'],['pay',isManager()?'Моя зарплата':'Зарплата']];if(isBoss())tabs.push(['company','Компания']);if(canPayEdit()&&window.kpCashDraw)tabs.push(['cash','Деньги у мастеров']);
     if(!tabs.some(function(t){return t[0]===tab;}))tab='deals';
     var top='<div class="res-top"><select class="emp-input res-month" onchange="resSetMonth(this.value)" aria-label="Месяц">'+ms.map(function(m){return '<option value="'+m+'"'+(m===month?' selected':'')+'>'+mLabel(m)+'</option>';}).join('')+'</select>'+
       '<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===tab?' on':'')+'" onclick="resTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'+(tab==='deals'?expBtn('resExportDeals'):tab==='money'?expBtn('resExportMoney'):tab==='pay'?expBtn('resExportPay'):'')+'</div>';
@@ -156,6 +160,8 @@
     if(p.base)rows.push(['Оклад',money(p.base)]);
     if(!isM&&(t.tiers||[]).length)rows.push(['% от '+(t.basis==='revenue'?'выручки':'прибыли')+' '+money(p.basis)+' ('+p.deals+' '+plural(p.deals,'сделка','сделки','сделок')+')',money(p.pct)]);
     if(p.masterPay||isM)rows.push(['Монтажи: '+p.montages,money(p.masterPay)]);
+    if(p.cashAdd)rows.push(['Расходы мастера в ЗП','+'+money(p.cashAdd)]);
+    if(p.cashDed)rows.push(['Удержано: деньги на руках','−'+money(p.cashDed)]);
     var id=e.id;
     var adj=edit?'<div class="res-adj">'+['bonus:Премия','deduction:Вычет','advance:Аванс'].map(function(x){var k=x.split(':');
         return '<label><span>'+k[1]+'</span><input class="fin-in" type="number" min="0" step="1" value="'+(p.adj[k[0]]||'')+'" placeholder="0" oninput="resAdj(\''+id+'\',\''+k[0]+'\',this.value)"/></label>';}).join('')+

@@ -171,6 +171,7 @@
 
   /* ── действия ── */
   function openWhInv(){
+    if(!window._whItems){toast('Склад ещё загружается, попробуйте через пару секунд','error');if(typeof loadWarehouseFromServer==='function')loadWarehouseFromServer();return;}
     if(!canEdit()){toast('Нет прав на инвентаризацию','error');return;}
     ensureIds();
     facts=loadDraft();

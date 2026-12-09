@@ -6452,3 +6452,49 @@ label>span:first-child+:is(input,select,textarea){margin-top:auto}
 .io-toolbar .contacts-search-wrap{flex:1 1 230px;min-width:0}
 .io-toolbar .contacts-search-input{width:100%!important}
 .tel-fields>.tel-field:has(#c1Url){grid-column:1/-1}
+/* ═══ ЛЕНДИНГ: фотополоса перед тарифами (09.12.2026) ═══ */
+.lp-band{position:relative;margin:56px 0 0;min-height:340px;border-radius:20px;overflow:hidden;display:flex;align-items:center;background:#eef4fb url("./bg/schedule.webp?v=3") right center/cover no-repeat}
+.lp-band::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.82) 42%,rgba(255,255,255,0) 72%)}
+.lp-band-txt{position:relative;z-index:1;max-width:520px;padding:40px 44px;display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-width:0}
+.lp-band-title{font-size:30px;font-weight:600;line-height:1.18;letter-spacing:-.02em;color:#171717;text-wrap:balance}
+.lp-band-sub{font-size:16px;line-height:1.55;color:#404040;margin:0 0 6px}
+@media(max-width:767px){
+  .lp-band{min-height:440px;align-items:flex-start;border-radius:16px;background-image:url("./bg/schedule_m.webp?v=3");background-position:center bottom}
+  .lp-band::before{background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.85) 45%,rgba(255,255,255,0) 75%)}
+  .lp-band-txt{padding:26px 20px}
+  .lp-band-title{font-size:24px}
+  .lp-band-sub{font-size:15px}
+}
+/* ═══ ДЕНЬГИ У МАСТЕРОВ (cash.js) ═══ */
+.cash-dlg{width:min(520px,100%)}
+.cash-f{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}
+.cash-f>span:first-child{color:var(--text-muted,#6b7280)}
+.cash-due{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface2,rgba(0,0,0,.04))}
+.cash-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cash-chip{border:1px solid var(--border,#d1d5db);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.cash-chip.on{border-color:var(--primary,#2563eb);background:var(--primary,#2563eb);color:#fff}
+.cash-hand{font-size:13px}
+.cash-cancel{opacity:.55}
+.cash-cancel td,.cash-cancel span{text-decoration:line-through}
+.cash-cancel .res-badge{text-decoration:none}
+.cash-hist{display:flex;flex-direction:column;gap:2px;max-height:60vh;overflow:auto}
+.cash-amt{white-space:nowrap}
+.cash-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--border,#e5e7eb)}
+.cash-bar-t{min-width:0;font-size:14px}
+.cash-bar-t b{font-size:17px}
+.cash-bar-a{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cash-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:8px 0;border-top:1px solid var(--border,#e5e7eb)}
+.cash-row:first-of-type{border-top:0}
+.cash-row-t{min-width:0;flex:1 1 220px}
+.cash-row-a{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cash-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.cash-tbl td{vertical-align:top}
+.cash-set{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px}
+.cash-set .fin-in{width:70px}
+/* ═══ МОЯ ЗАРПЛАТА (salary.js) ═══ */
+.sal-amt{white-space:nowrap;flex-shrink:0}
+.sal-hint,.sal-note{margin-top:8px}
+.sal-month{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 0;border:0;border-top:1px solid var(--border,#e5e7eb);background:none;color:var(--text);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.sal-month:first-of-type{border-top:0}
+.sal-month>span:first-child{min-width:0}
+.sal-month:hover{color:var(--primary,#2563eb)}

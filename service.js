@@ -108,7 +108,7 @@
   }
   function row(r,isMgr){
     var n=q(r.num),wd=r.warrantyUntil?days(r.warrantyUntil,data.today):0;
-    var html='<tr class="wh-row"><td><b>'+E(r.client||'—')+'</b>'+(r.phone?'<div class="fin-muted fin-small">'+E(r.phone)+'</div>':'')+(r.address?'<div class="fin-muted fin-small">'+E(r.address)+'</div>':'')+'</td>'+
+    var html='<tr class="wh-row"><td><b>'+E(r.client||'—')+'</b>'+(r.phone?'<div class="fin-muted fin-small srv-ph">'+E(r.phone)+'</div>':'')+(r.address?'<div class="fin-muted fin-small">'+E(r.address)+'</div>':'')+'</td>'+
       '<td>'+E(r.num)+'</td><td>'+(r.unfinished?'<span class="fin-muted">не завершён</span>':d2(r.install))+'</td><td>'+d2(r.lastTo)+'</td><td>'+badge(r)+'</td>'+
       '<td>'+(r.warrantyUntil?d2(r.warrantyUntil):'—')+(r.warrantyUntil&&wd<0?' <span class="res-badge">истекла</span>':'')+(warrantyNote(r)?'<div class="fin-muted fin-small'+((r.warranty||{}).state==='broken'?' srv-warn':'')+'">'+E(warrantyNote(r))+'</div>':'')+'</td>'+(isMgr?'':'<td>'+E(r.manager||'—')+'</td>')+
       '<td class="srv-act">'+(r.unfinished?'':r.plannedTo?'<button class="fin-link" onclick="srvOpenJob(\''+E(r.plannedJob)+'\',\''+E(r.plannedTo)+'\')">Открыть выезд</button>':'<button class="btn btn-primary btn-sm" onclick="srvAssign(\''+n+'\')">Назначить ТО</button>')+

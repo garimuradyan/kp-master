@@ -126,6 +126,57 @@
     if (before) before.parentNode.insertBefore(sec, before); else (wrap.querySelector('.lp-page') || wrap).appendChild(sec);
   }
 
+  /* ── свежая статья: один запрос на страницу ── */
+  var latestP = null;
+  function latest() {
+    if (!latestP) latestP = rpc('kp_journal_list', {p_rubric: null, p_limit: 1, p_offset: 0}).then(function (r) { return r.ok && r.items && r.items[0] || null; });
+    return latestP;
+  }
+
+  /* ════════ Экран входа: карточка свежей статьи рядом с окном входа ════════ */
+  async function authCard() {
+    var wrap = document.getElementById('authWrap');
+    if (!wrap || document.getElementById('jrAuthCard')) return;
+    var p = await latest();
+    if (!p || document.getElementById('jrAuthCard')) return;
+    var a = document.createElement('aside');
+    a.className = 'jr-auth-card'; a.id = 'jrAuthCard';
+    a.innerHTML = '<div class="jr-auth-k">Климат-журнал · новое</div>' +
+      '<a class="jr-auth-main" href="' + pubUrl(p.slug) + '">' + cover(p) + rub(p) + '<b>' + esc(p.title) + '</b>' +
+      (p.excerpt ? '<span class="jr-auth-ex">' + esc(p.excerpt) + '</span>' : '') + '<span class="jr-meta">' + metaLine(p) + '</span>' +
+      '<span class="jr-auth-go">Читать статью →</span></a>' +
+      '<a class="jr-auth-all" href="' + homeUrl() + '">Все публикации журнала</a>';
+    wrap.classList.add('has-jr');
+    wrap.appendChild(a);
+  }
+
+  /* ════════ «Главная»: строка о новой статье (✕ — скрыть до следующей) ════════ */
+  var SEEN = 'kp_jr_seen';
+  function seen() { try { return localStorage.getItem(SEEN) || ''; } catch (e) { return ''; } }
+  async function dashNote() {
+    var page = document.getElementById('page-dashboard');
+    if (!page || !page.classList.contains('active')) return;
+    var p = await latest();
+    var old = document.getElementById('jrDashNote');
+    if (!p || seen() === p.slug) { if (old) old.remove(); return; }
+    if (old) return;
+    var d = document.createElement('div');
+    d.className = 'jr-dash-note'; d.id = 'jrDashNote';
+    d.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>' +
+      '<span class="jr-dash-t">Новое в Климат-журнале: <b>' + esc(p.title) + '</b></span>' +
+      '<button class="jr-dash-go" type="button">Читать →</button>' +
+      '<button class="jr-dash-x" type="button" title="Скрыть" aria-label="Скрыть">✕</button>';
+    d.querySelector('.jr-dash-go').onclick = function () {
+      try { localStorage.setItem(SEEN, p.slug); } catch (e) {}
+      d.remove();
+      if (typeof navTo === 'function') navTo('journal');
+      setTimeout(function () { read(p.slug); }, 80);
+    };
+    d.querySelector('.jr-dash-x').onclick = function () { try { localStorage.setItem(SEEN, p.slug); } catch (e) {} d.remove(); };
+    var head = page.querySelector('.page-header');
+    if (head && head.nextSibling) page.insertBefore(d, head.nextSibling); else page.insertBefore(d, page.firstChild);
+  }
+
   /* ════════ Раздел «Журнал» в программе ════════ */
   // журнал открыт всем ролям (сразу, до входа — applyRoleNav смотрит эти списки)
   try {
@@ -490,6 +541,9 @@
   function start() {
     mountPage();
     landing();
+    authCard();
+    var dp = document.getElementById('page-dashboard');
+    if (dp) { new MutationObserver(function () { if (dp.classList.contains('active')) dashNote(); }).observe(dp, {attributes: true, attributeFilter: ['class'], childList: true}); dashNote(); }
     var ap = document.getElementById('page-admin');
     if (ap) new MutationObserver(function () { if (ap.classList.contains('active')) mountAdmin(); }).observe(ap, {attributes: true, attributeFilter: ['class']});
     // после входа — пункт меню по роли (applyRoleNav прячет недоступные)

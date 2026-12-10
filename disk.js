@@ -244,7 +244,7 @@
     html+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl disk-tbl"><thead><tr><th>Название</th><th class="ta-r">Размер</th><th>Добавлен</th><th></th></tr></thead><tbody>'+
       (items.length?items.map(function(x){
         var p=E(x.path).replace(/'/g,"\\'");
-        return '<tr class="wh-row"><td>'+(x.type==='dir'?'<button class="fin-link" onclick="kpFilesGo(\''+p+'\')">📁 '+E(x.name)+'</button>':'<button class="fin-link" onclick="kpDisk.open(\''+p+'\')">'+E(x.name)+'</button>')+'</td>'+
+        return '<tr class="wh-row"><td>'+(x.type==='dir'?'<button class="fin-link" onclick="kpFilesGo(\''+p+'\')">' + kpIco('folder') + ' '+E(x.name)+'</button>':'<button class="fin-link" onclick="kpDisk.open(\''+p+'\')">'+E(x.name)+'</button>')+'</td>'+
           '<td class="ta-r">'+(x.type==='dir'?'':fmtSize(x.size))+'</td><td>'+(x.created?new Date(x.created).toLocaleDateString('ru-RU'):'')+'</td>'+
           '<td class="ta-r">'+(canDelete()?'<button class="fin-x" onclick="kpFilesDel(\''+p+'\')" aria-label="Удалить">×</button>':'')+'</td></tr>';
       }).join(''):'<tr><td colspan="4" class="wh-empty">Здесь пока пусто</td></tr>')+'</tbody></table></div></div>'+

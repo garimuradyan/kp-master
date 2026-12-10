@@ -89,7 +89,7 @@
 
   function buildDocumentPrintHtml(ctx, body){
     var docTitle='Документы_'+safeFileName(ctx.client&&ctx.client.name?ctx.client.name:'Клиент')+'_'+ctx.num;
-    return '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no"><title>'+ctx.esc(docTitle)+'</title>'+docStyles(ctx.color)+'</head><body><button class="pbtn" onclick="window.print()">💾 Сохранить как PDF</button>'+body+'</body></html>';
+    return '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no"><title>'+ctx.esc(docTitle)+'</title>'+docStyles(ctx.color)+'</head><body><button class="pbtn" onclick="window.print()">' + kpIco('download') + ' Сохранить как PDF</button>'+body+'</body></html>';
   }
 
   function docStyles(color){

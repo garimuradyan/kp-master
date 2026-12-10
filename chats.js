@@ -186,9 +186,9 @@
       +'<button class="btn btn-ghost btn-sm ch-spam-btn" onclick="kpChatSpamAsk()">'+(c.spam?'Не спам':'Спам')+'</button></div>'
       +'<div class="ch-spam-box" id="chSpamBox"></div>';
     var p=document.getElementById('chPins'),pins=S.d.pinned||[];
-    if(p)p.innerHTML=pins.length?pins.slice(-3).map(function(x){return '<button class="ch-pin" onclick="kpChatJump('+Number(x.id)+')"><span>📌</span><span class="ch-pin-t">'+esc(prev(x))+'</span></button>';}).join(''):'';
+    if(p)p.innerHTML=pins.length?pins.slice(-3).map(function(x){return '<button class="ch-pin" onclick="kpChatJump('+Number(x.id)+')"><span>' + kpIco('pin') + '</span><span class="ch-pin-t">'+esc(prev(x))+'</span></button>';}).join(''):'';
   }
-  function prev(m){return (m.body||'').replace(/\s+/g,' ').slice(0,120)||((m.files||[])[0]?'📎 '+m.files[0].name:'');}
+  function prev(m){return (m.body||'').replace(/\s+/g,' ').slice(0,120)||((m.files||[])[0]?'Файл: '+m.files[0].name:'');}
   function byId(id){for(var i=0;i<S.msgs.length;i++)if(S.msgs[i].id===id)return S.msgs[i];return null;}
   function drawMsgs(){
     var b=document.getElementById('chMsgs');if(!b||!S.d)return;
@@ -202,27 +202,27 @@
     b.innerHTML=html;
     loadThumbs(b);
   }
-  var STATUS={queued:'<span class="ch-st" title="Отправляется">🕓</span>',sent:'<span class="ch-st" title="Отправлено">✓</span>',
+  var STATUS={queued:'<span class="ch-st" title="Отправляется">' + kpIco('clock') + '</span>',sent:'<span class="ch-st" title="Отправлено">✓</span>',
     delivered:'<span class="ch-st" title="Доставлено">✓✓</span>',read:'<span class="ch-st ch-st-read" title="Прочитано">✓✓</span>',
-    failed:'<span class="ch-st ch-st-err" title="Не отправлено">⚠</span>'};
+    failed:'<span class="ch-st ch-st-err" title="Не отправлено">' + kpIco('warn') + '</span>'};
   function bubble(m){
     var cls='ch-m ch-'+m.dir+(m.important?' ch-imp':'')+(m.clientDeletedAt||m.deletedAt?' ch-del':'');
     var body='';
-    if(m.dir==='note')body+='<div class="ch-note-h">🔒 Заметка для коллег — клиент не видит</div>';
-    if(m.fwd)body+='<div class="ch-fwd">↪ Пересланное сообщение</div>';
+    if(m.dir==='note')body+='<div class="ch-note-h">' + kpIco('lock') + ' Заметка для коллег — клиент не видит</div>';
+    if(m.fwd)body+='<div class="ch-fwd">' + kpIco('forward') + ' Пересланное сообщение</div>';
     if(m.replyTo){var r=byId(m.replyTo);body+='<button class="ch-quote" onclick="kpChatJump('+Number(m.replyTo)+')"><b>'+(r?(r.dir==='in'?esc(title(S.d.chat)):esc(r.author||'Вы')):'Сообщение')+'</b><span>'+esc(r?prev(r):'выше в переписке')+'</span></button>';}
     if(m.subject&&S.d.chat.channel==='mail')body+='<div class="ch-subj">'+esc(m.subject)+'</div>';
     (m.files||[]).forEach(function(f,i){
       var img=/^image\//.test(f.mime||'')||/\.(jpe?g|png|gif|webp)$/i.test(f.name||'');
-      body+=img?'<button class="ch-img" data-m="'+m.id+'" data-i="'+i+'" onclick="kpChatFile('+m.id+','+i+')"><span class="ch-img-ph">🖼 '+esc(f.name||'фото')+'</span></button>'
-        :'<button class="ch-file" onclick="kpChatFile('+m.id+','+i+')"><span class="ch-file-ic">📄</span><span><b>'+esc(f.name||'файл')+'</b><span>'+size(f.size)+(f.path?' · на диске':'')+'</span></span></button>';
+      body+=img?'<button class="ch-img" data-m="'+m.id+'" data-i="'+i+'" onclick="kpChatFile('+m.id+','+i+')"><span class="ch-img-ph">' + kpIco('image') + ' '+esc(f.name||'фото')+'</span></button>'
+        :'<button class="ch-file" onclick="kpChatFile('+m.id+','+i+')"><span class="ch-file-ic">' + kpIco('file') + '</span><span><b>'+esc(f.name||'файл')+'</b><span>'+size(f.size)+(f.path?' · на диске':'')+'</span></span></button>';
     });
     var text=linkify(m.body||'');
     if(m.dir==='note'&&(m.mentions||[]).length)(m.mentions||[]).forEach(function(n){text=text.split('@'+esc(n)).join('<b class="ch-ment">@'+esc(n)+'</b>');});
     if(text)body+='<div class="ch-text">'+text+'</div>';
     var meta=[];
-    if(m.important)meta.push('<span class="ch-flag">❗ важное</span>');
-    if(m.pinned)meta.push('<span class="ch-flag">📌</span>');
+    if(m.important)meta.push('<span class="ch-flag">' + kpIco('alert') + ' важное</span>');
+    if(m.pinned)meta.push('<span class="ch-flag">' + kpIco('pin') + '</span>');
     if(m.editedAt)meta.push('<button class="ch-mark" onclick="kpChatHistory('+m.id+')">'+(m.dir==='in'?'клиент изменил':'изменено')+'</button>');
     if(m.clientDeletedAt)meta.push('<span class="ch-mark ch-mark-del" title="'+esc(full(m.clientDeletedAt))+'">клиент удалил</span>');
     if(m.deletedAt)meta.push('<span class="ch-mark ch-mark-del" title="'+esc(full(m.deletedAt))+'">удалено у клиента</span>');
@@ -315,9 +315,9 @@
     if(!live&&S.mode==='client')html+='<div class="ch-off">'+(conn?'Канал «'+esc(conn.title||PROV[conn.provider].n)+'» выключен в Настройках → Чаты — ответить клиенту нельзя.':'Канал этого чата удалён — ответить клиенту нельзя. Переписка сохранена.')+' Заметки для коллег писать можно.</div>';
     if(S.reply){var r=byId(S.reply);html+='<div class="ch-bar"><span><b>Ответ на:</b> '+esc(r?prev(r):'')+'</span><button onclick="kpChatCancel()" aria-label="Отменить">×</button></div>';}
     if(S.edit){var e=byId(S.edit);html+='<div class="ch-bar ch-bar-edit"><span><b>Изменить сообщение</b> — клиент увидит новый текст</span><button onclick="kpChatCancel()" aria-label="Отменить">×</button></div>';}
-    if(S.files.length)html+='<div class="ch-files">'+S.files.map(function(f,i){return '<span class="ch-chip">📎 '+esc(f.name)+' <small>'+size(f.size)+'</small><button onclick="kpChatUnfile('+i+')" aria-label="Убрать">×</button></span>';}).join('')+'</div>';
+    if(S.files.length)html+='<div class="ch-files">'+S.files.map(function(f,i){return '<span class="ch-chip">' + kpIco('clip') + ' '+esc(f.name)+' <small>'+size(f.size)+'</small><button onclick="kpChatUnfile('+i+')" aria-label="Убрать">×</button></span>';}).join('')+'</div>';
     html+='<div class="ch-modes"><button class="ch-mode'+(S.mode==='client'?' on':'')+'" onclick="kpChatMode(\'client\')">Клиенту</button>'
-      +'<button class="ch-mode ch-mode-note'+(S.mode==='note'?' on':'')+'" onclick="kpChatMode(\'note\')">🔒 Заметка коллегам</button>'
+      +'<button class="ch-mode ch-mode-note'+(S.mode==='note'?' on':'')+'" onclick="kpChatMode(\'note\')">' + kpIco('lock') + ' Заметка коллегам</button>'
       +'<span class="ch-modes-sp"></span><button class="ch-tool" onclick="kpChatTpl(event)" title="Шаблоны ответов">Шаблоны</button></div>'
       +'<div class="ch-input'+(S.mode==='note'?' ch-input-note':'')+'"><button class="ch-attach" onclick="kpChatAttach()" title="Прикрепить файл"'+(S.mode==='note'||S.edit?' disabled':'')+'>'
       +'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>'
@@ -433,14 +433,14 @@
     var mine=m.dir==='out'&&(m.author===S.d.me||canManage());
     var items=[];
     if(ext&&can(ch,'react'))items.push('<div class="ch-menu-emo">'+EMOJI.map(function(e){return '<button onclick="kpChatReact('+id+',\''+e+'\')">'+e+'</button>';}).join('')+'</div>');
-    if(m.dir!=='note'&&live)items.push(['reply','↩','Ответить с цитатой']);
-    if(m.dir!=='note')items.push(['fwd','↪','Переслать в другой чат']);
-    if(m.body)items.push(['copy','⧉','Копировать текст']);
-    if(ext&&mine&&!m.deletedAt&&can(ch,'edit')&&m.body)items.push(['edit','✎','Изменить']);
-    if(m.history&&m.history.length)items.push(['hist','🕘','История изменений']);
-    items.push(['pin','📌',m.pinned?'Открепить':'Закрепить']);
-    items.push(['imp','❗',m.important?'Снять «важное»':'Отметить важным']);
-    if(ext&&mine&&!m.deletedAt&&can(ch,'delete'))items.push(['del','🗑','Удалить у клиента','ch-menu-danger']);
+    if(m.dir!=='note'&&live)items.push(['reply',kpIco('reply'),'Ответить с цитатой']);
+    if(m.dir!=='note')items.push(['fwd',kpIco('forward'),'Переслать в другой чат']);
+    if(m.body)items.push(['copy',kpIco('copy'),'Копировать текст']);
+    if(ext&&mine&&!m.deletedAt&&can(ch,'edit')&&m.body)items.push(['edit',kpIco('pen'),'Изменить']);
+    if(m.history&&m.history.length)items.push(['hist',kpIco('history'),'История изменений']);
+    items.push(['pin',kpIco('pin'),m.pinned?'Открепить':'Закрепить']);
+    items.push(['imp',kpIco('alert'),m.important?'Снять «важное»':'Отметить важным']);
+    if(ext&&mine&&!m.deletedAt&&can(ch,'delete'))items.push(['del',kpIco('trash'),'Удалить у клиента','ch-menu-danger']);
     var el=document.createElement('div');el.id='chMenu';el.className='ch-menu';
     el.innerHTML=items.map(function(it){return typeof it==='string'?it:'<button class="'+(it[3]||'')+'" data-a="'+it[0]+'"><span>'+it[1]+'</span>'+it[2]+'</button>';}).join('')
       +(ext?'':'<div class="ch-menu-note">'+(m.dir==='note'?'Заметку видят только сотрудники':'Закреп и «важное» видны только сотрудникам')+'</div>');
@@ -587,8 +587,8 @@
     await loadTpl();
     var items=(S.tpl&&S.tpl.items)||[];
     var el=document.createElement('div');el.id='chMenu';el.className='ch-menu ch-tpl-menu';
-    el.innerHTML=(items.length?items.map(function(t,i){return '<button data-i="'+i+'"><span>'+(t.common?'🏢':'👤')+'</span><span class="ch-tpl-t"><b>'+esc(t.title||t.body.slice(0,30))+'</b><small>'+esc(t.body.slice(0,80))+'</small></span></button>';}).join('')
-      :'<div class="ch-menu-note">Шаблонов пока нет</div>')+'<button data-a="manage"><span>⚙</span>Настроить шаблоны</button>';
+    el.innerHTML=(items.length?items.map(function(t,i){return '<button data-i="'+i+'"><span>'+(t.common?kpIco('building'):kpIco('user'))+'</span><span class="ch-tpl-t"><b>'+esc(t.title||t.body.slice(0,30))+'</b><small>'+esc(t.body.slice(0,80))+'</small></span></button>';}).join('')
+      :'<div class="ch-menu-note">Шаблонов пока нет</div>')+'<button data-a="manage"><span>' + kpIco('gear') + '</span>Настроить шаблоны</button>';
     document.body.appendChild(el);
     var r=e.target.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
     el.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';el.style.top=Math.max(8,r.top-h-6)+'px';

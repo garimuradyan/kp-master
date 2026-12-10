@@ -1714,7 +1714,7 @@ async function loadAdminData(){
     if(k.is_admin)st='<span class="status-badge status-admin">Админ</span>';
     else if(!k.is_active)st='<span class="status-badge status-blocked">✕ Заблокирован</span>';
     else if(dl===0)st='<span class="status-badge status-blocked">Истёк</span>';
-    else if(dl<=3)st='<span class="status-badge" style="background:rgba(245,158,11,.12);color:var(--warn)">⚠ '+dl+' дн.</span>';
+    else if(dl<=3)st='<span class="status-badge" style="background:rgba(245,158,11,.12);color:var(--warn)">' + kpIco('warn') + ' '+dl+' дн.</span>';
     else st='<span class="status-badge status-active">✓ '+dl+' дн.</span>';
     var dev=k.device_id?'<span style="font-size:11px;color:var(--text3)">Привязан</span>':'<span style="font-size:11px;color:var(--success)">Свободен</span>';
     var lu=k.last_used?new Date(k.last_used).toLocaleDateString('ru-RU'):'—';
@@ -2725,7 +2725,7 @@ function renderEmployees(){
         var isTodayE=(_enow.getMonth()===bm&&_enow.getDate()===bd);
         var isTomE=(_etom.getMonth()===bm&&_etom.getDate()===bd);
         var clrE=isTodayE?'#a855f7':isTomE?'#f59e0b':'';
-        bdayLabel='<div style="font-size:11px;color:'+(clrE||'var(--text3)')+';margin-top:1px">'+(isTodayE?'🎂 ':isTomE?'🎂 ':'')+bd+' '+_EMONTHS[bm]+(isTodayE?' — сегодня!':isTomE?' — завтра':'')+'</div>';
+        bdayLabel='<div style="font-size:11px;color:'+(clrE||'var(--text3)')+';margin-top:1px">'+(isTodayE?kpIco('gift') + ' ':isTomE?kpIco('gift') + ' ':'')+bd+' '+_EMONTHS[bm]+(isTodayE?' — сегодня!':isTomE?' — завтра':'')+'</div>';
         if(isTodayE||isTomE)cakeHtml='<svg title="'+(isTodayE?'День рождения сегодня!':'День рождения завтра')+'" style="vertical-align:middle;margin-left:6px" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="'+clrE+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2z"/><path d="M16 11V9a4 4 0 0 0-8 0v2"/><line x1="12" y1="11" x2="12" y2="21"/><path d="M8 7c0-1 .5-2 1.5-2.5S12 3 12 2c0 1-.5 2-1.5 2.5S8 6 8 7z"/></svg>';
       }
     }
@@ -3245,7 +3245,7 @@ function onGlobalSearch(val){
     var haystack = [h.clientName,h.phone,h.address,(h.services||[]).map(function(s){return s.name;}).join(' ')].join(' ').toLowerCase();
     if(haystack.indexOf(q)!==-1){
       var svcName = (h.services&&h.services[0])?h.services[0].name:'';
-      results.push({type:'kp',icon:'📋',label:h.clientName||'КП',sub:(h.phone?h.phone+' — ':'')+svcName,id:h.id});
+      results.push({type:'kp',icon:kpIco('file'),label:h.clientName||'КП',sub:(h.phone?h.phone+' — ':'')+svcName,id:h.id});
     }
   });
 
@@ -3253,7 +3253,7 @@ function onGlobalSearch(val){
   (contactsData||[]).forEach(function(c){
     var haystack = [c.name,c.phone,c.email,c.address].join(' ').toLowerCase();
     if(haystack.indexOf(q)!==-1){
-      results.push({type:'contact',icon:'👤',label:c.name||'Контакт',sub:[c.phone,c.email].filter(Boolean).join(' · '),id:c.id});
+      results.push({type:'contact',icon:kpIco('user'),label:c.name||'Контакт',sub:[c.phone,c.email].filter(Boolean).join(' · '),id:c.id});
     }
   });
 
@@ -3262,7 +3262,7 @@ function onGlobalSearch(val){
   jobs.forEach(function(j){
     var haystack = [j.clientName,j.address,(j.works||[]).join(' '),j.note].join(' ').toLowerCase();
     if(haystack.indexOf(q)!==-1){
-      results.push({type:'schedule',icon:'📅',label:j.clientName||'Задача',sub:(j.date||'')+(j.address?' — '+j.address:''),id:j.id});
+      results.push({type:'schedule',icon:kpIco('calendar'),label:j.clientName||'Задача',sub:(j.date||'')+(j.address?' — '+j.address:''),id:j.id});
     }
   });
 

@@ -1,5 +1,5 @@
 /* Шаг 11г «Карта в „Графике“» (migration_45, приёмник /geo/locate).
-   • Директор / админ / менеджер: кнопка «🗺 Карта» в «Графике» — выезды выбранного дня на карте OpenStreetMap
+   • Директор / админ / менеджер: кнопка «Карта» в «Графике» — выезды выбранного дня на карте OpenStreetMap
      (Leaflet грузится только при открытии), у каждого мастера свой цвет, номера по времени, примерные км.
      Координаты адреса находит приёмник (DaData) и хранит в выезде (data.geo) — второй раз не ищем.
    • Новый выезд: после ввода адреса — подсказка «Рядом в этот день: мастер — адрес (0,4 км)», кнопка «Поставить ему».
@@ -85,7 +85,7 @@
     if (!c) { c = document.createElement('div'); c.id = 'schMapCard'; c.className = 'card sch-map-card'; lay.parentNode.insertBefore(c, lay.nextSibling); }
     var tb = document.querySelector('#page-schedule .schedule-toolbar');
     if (tb && !document.getElementById('schMapBtn') && isStaff()) {
-      tb.insertAdjacentHTML('beforeend', '<button class="btn btn-ghost btn-sm" id="schMapBtn" data-map-toggle aria-pressed="false">🗺 Карта</button>');
+      tb.insertAdjacentHTML('beforeend', '<button class="btn btn-ghost btn-sm" id="schMapBtn" data-map-toggle aria-pressed="false">' + kpIco('map') + ' Карта</button>');
     }
     return c;
   }
@@ -185,7 +185,7 @@
     var h = document.getElementById('schPickRow');
     if (!h) {
       h = document.createElement('div'); h.id = 'schPickRow'; h.className = 'sch-pick-row';
-      h.innerHTML = '<button type="button" class="btn btn-ghost btn-sm" data-map-pick>🗺 Подобрать день по карте</button>';
+      h.innerHTML = '<button type="button" class="btn btn-ghost btn-sm" data-map-pick>' + kpIco('map') + ' Подобрать день по карте</button>';
       a.parentNode.appendChild(h);
     }
     h.hidden = !isStaff();

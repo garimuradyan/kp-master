@@ -1,10 +1,10 @@
 /* Шаг 11е «Загрузка бригад».
-   • «График» → кнопка «📊 Загрузка» (директор / админ / менеджер): неделя × мастера, часы занят / рабочие часы дня,
+   • «График» → кнопка «Загрузка» (директор / админ / менеджер): неделя × мастера, часы занят / рабочие часы дня,
      цвет: зелёный — свободен, жёлтый — частично, красный — забит; выходной и отпуск видны.
      Ниже — «Ближайшее окно» на выбранный вид работ (с сегодняшнего дня, 21 день вперёд).
    • Окно выезда: «Окончание» само ставится по длительности вида работ (пока его не правили руками),
      подсказка «Свободно: мастер — дата, время» с кнопкой «Выбрать» и предупреждение о пересечении у мастера.
-   • Настройки (директор / админ, кнопка «⚙» в карточке): длительность каждого вида, рабочий день,
+   • Настройки (директор / админ, кнопка «Настройки» в карточке): длительность каждого вида, рабочий день,
      выходные по дням недели и отпуска мастеров. Хранятся в kp_conf.load (kp_conf_set проверяет права в базе).
    Время выезда: «Окончание» − «Начало», если окончание позже; иначе — длительность вида из настроек. */
 (function () {
@@ -115,7 +115,7 @@
     if (!c) { c = document.createElement('div'); c.id = 'schLoadCard'; c.className = 'card sch-load-card'; c.hidden = true; lay.parentNode.insertBefore(c, lay.nextSibling); }
     var tb = document.querySelector('#page-schedule .schedule-toolbar');
     if (tb && !document.getElementById('schLoadBtn') && isStaff())
-      tb.insertAdjacentHTML('beforeend', '<button class="btn btn-ghost btn-sm" id="schLoadBtn" data-ld-toggle aria-pressed="false">📊 Загрузка</button>');
+      tb.insertAdjacentHTML('beforeend', '<button class="btn btn-ghost btn-sm" id="schLoadBtn" data-ld-toggle aria-pressed="false">' + kpIco('chart') + ' Загрузка</button>');
     return c;
   }
   function weekStart() {
@@ -149,7 +149,7 @@
     var we = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6);
     card.innerHTML = '<div class="ld-head"><div class="card-title">Загрузка бригад</div>' +
       '<div class="ld-nav"><button class="btn btn-ghost btn-sm" data-ld-week="-1" aria-label="Прошлая неделя">‹</button><span>' + dm(key(ws)) + ' – ' + dm(key(we)) + '</span>' +
-      '<button class="btn btn-ghost btn-sm" data-ld-week="1" aria-label="Следующая неделя">›</button>' + (isBoss() ? '<button class="btn btn-ghost btn-sm" data-ld-conf>⚙ Настройки</button>' : '') + '</div></div>' +
+      '<button class="btn btn-ghost btn-sm" data-ld-week="1" aria-label="Следующая неделя">›</button>' + (isBoss() ? '<button class="btn btn-ghost btn-sm" data-ld-conf>' + kpIco('gear') + ' Настройки</button>' : '') + '</div></div>' +
       (ms.length ? '<div class="ld-wrap"><table class="admin-table ld-tbl"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>'
         : '<div class="fin-muted fin-small">Нет мастеров — добавьте сотрудников с ролью «Мастер»</div>') +
       '<div class="ld-find"><label class="ld-find-l"><span>Ближайшее окно на</span><select class="fin-in" id="ldType">' + opts + '</select></label>' +

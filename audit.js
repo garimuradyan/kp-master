@@ -20,8 +20,8 @@
     if(d.toDateString()===y.toDateString())return 'вчера '+hm;
     return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+' '+hm;
   }
-  var ICON={created:'＋',edited:'✎',stage:'→',assigned:'⇄',deleted:'✕',restored:'↺',payment:'₽',fin_closed:'✓',fin_open:'↺',
-            emp_add:'＋',emp_del:'✕',emp_role:'⇄',emp_code:'🔑',emp_money:'₽',settings:'⚙'};
+  var ICON={created:'＋',edited:kpIco('pen'),stage:'→',assigned:'⇄',deleted:'✕',restored:'↺',payment:'₽',fin_closed:'✓',fin_open:'↺',
+            emp_add:'＋',emp_del:'✕',emp_role:'⇄',emp_code:kpIco('key'),emp_money:'₽',settings:kpIco('gear')};
   function row(i,withRestore){
     var cls=i.action==='deleted'?' au-del':i.action==='restored'?' au-ok':'';
     return '<div class="au-row'+cls+'"><span class="au-ico" aria-hidden="true">'+(ICON[i.action]||'•')+'</span>'+

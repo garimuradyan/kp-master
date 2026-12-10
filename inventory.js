@@ -226,8 +226,13 @@
       shortageQty:s.shQty,shortageSum:Math.round(s.shSum),surplusQty:s.plQty,surplusSum:Math.round(s.plSum),changes:s.changes};
     var ok=false;
     try{
-      var res=await sb.rpc('kp_warehouse_inventory',Object.assign(rpcAuthParams(),{p_items:items(),p_log:log}));
+      // p_base — склад, с которого начинали: база поменяет только пересчитанное, чужие приходы за это время сохранятся
+      var res=await sb.rpc('kp_warehouse_inventory',Object.assign(rpcAuthParams(),{p_items:items(),p_log:log,p_base:window._whBase||before}));
       ok=!res.error&&!(typeof rpcFailed==='function'&&rpcFailed(res));
+      if(ok&&res.data&&Array.isArray(res.data.items)){
+        window._whItems.length=0;res.data.items.forEach(function(w){window._whItems.push(w);});
+        window._whBase=JSON.parse(JSON.stringify(res.data.items));
+      }
     }catch(e){ok=false;}
     busy=false;
     if(!ok){

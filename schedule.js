@@ -533,14 +533,14 @@
     var list = document.getElementById('scheduleDayList');
     if(!list) return;
     var date = parseDateKey(scheduleSelectedDate);
-    if(title) title.innerHTML = '<span class="icon">🧰</span> '+date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
+    if(title) title.innerHTML = '<span class="icon">' + kpIco('briefcase') + '</span> '+date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
     var masterFilter = getScheduleFilter();
     var jobs = scheduleJobs.filter(function(j){
       if(j.date !== scheduleSelectedDate) return false;
       if(masterFilter && j.assigned_master !== masterFilter) return false;
       return true;
     }).sort(function(a,b){return (a.start||'').localeCompare(b.start||'');});
-    if(!jobs.length){list.innerHTML='<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">📭</div><p>На этот день выездов нет</p><button class="btn btn-primary btn-sm" onclick="openScheduleModal()">+ Добавить</button></div>';return;}
+    if(!jobs.length){list.innerHTML='<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">' + kpIco('inbox', 40) + '</div><p>На этот день выездов нет</p><button class="btn btn-primary btn-sm" onclick="openScheduleModal()">+ Добавить</button></div>';return;}
     list.innerHTML = jobs.map(function(j){
       var visitType = j.visitType || visitTypeFromLegacy(j.status);
       var typeLabel = visitType !== 'one_stage' ? (VISIT_LABELS[visitType] || 'Выезд') : '';
@@ -549,12 +549,12 @@
       return '<div class="schedule-job" id="sjob-'+esc(j.id)+'">'+
         '<div class="schedule-job-time"><b>'+esc(j.start||'—')+'</b>'+(j.end?'–'+esc(j.end):'')+'</div>'+
         '<div class="schedule-job-body"><div class="schedule-job-top"><b>'+esc(j.clientName)+'</b>'+(typeLabel?'<span class="schedule-status visit-type-badge">'+esc(typeLabel)+'</span>':'')+'</div>'+
-        (j.phone?'<div class="schedule-line">☎ '+esc(j.phone)+'</div>':'')+
-        (j.address?'<div class="schedule-line">📍 '+esc(j.address)+'</div>':'')+
+        (j.phone?'<div class="schedule-line">' + kpIco('phone') + ' '+esc(j.phone)+'</div>':'')+
+        (j.address?'<div class="schedule-line">' + kpIco('mappin') + ' '+esc(j.address)+'</div>':'')+
         (eqText?'<div class="schedule-works schedule-equipment-view"><b>Оборудование</b><br>'+esc(eqText).replace(/\n/g,'<br>')+'</div>':'')+
         (works?'<div class="schedule-works schedule-services-view"><b>Работы</b><br>'+esc(works).replace(/\n/g,'<br>')+'</div>':'')+
         '<div class="schedule-job-bottom"><span>'+(j.total?fmt(j.total):'Без суммы')+'</span>'+(j.source?'<span>'+esc(j.source)+'</span>':'')+'</div>'+ 
-        (j.assigned_master?'<div class="schedule-line schedule-master-line">👷 '+esc(j.assigned_master)+'</div>':'')+
+        (j.assigned_master?'<div class="schedule-line schedule-master-line">' + kpIco('user') + ' '+esc(j.assigned_master)+'</div>':'')+
         (j.notes?'<div class="schedule-note">'+esc(j.notes)+'</div>':'')+
         (typeof window.kpFieldBlock==='function'?window.kpFieldBlock(j):'')+
         (function(){

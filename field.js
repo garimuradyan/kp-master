@@ -42,16 +42,16 @@
     }).join('')+'</div>';
     var tools=[];
     if(can){
-      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldPhoto(\''+id+'\',\'before\')">📷 Фото до'+(nb?' · '+nb:'')+'</button>');
-      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldPhoto(\''+id+'\',\'after\')">📷 Фото после'+(na?' · '+na:'')+'</button>');
-      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFactOpen(\''+id+'\')">🧾 '+(factChanged(j)?'Работы по факту ✓':'Работы на объекте')+'</button>');
-      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldSign(\''+id+'\')">✍ '+(f.signature?'Подпись ✓':'Подпись клиента')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldPhoto(\''+id+'\',\'before\')">' + kpIco('camera') + ' Фото до'+(nb?' · '+nb:'')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldPhoto(\''+id+'\',\'after\')">' + kpIco('camera') + ' Фото после'+(na?' · '+na:'')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFactOpen(\''+id+'\')">' + kpIco('receipt') + ' '+(factChanged(j)?'Работы по факту ✓':'Работы на объекте')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldSign(\''+id+'\')">' + kpIco('pen') + ' '+(f.signature?'Подпись ✓':'Подпись клиента')+'</button>');
     }
     if(photos.length)tools.push('<button class="fin-link" onclick="kpFieldGallery(\''+id+'\')">'+(open[j.id]?'Скрыть фото':'Показать фото ('+photos.length+')')+'</button>');
     var acts=actsOf(j),last=acts[0];
-    if(last)tools.push('<button class="fin-link" onclick="kpActOpen(\''+id+'\')">📄 '+(last.kind==='corrected'?'Исправленный акт':'Подписанный акт')+' (PDF)</button>');
-    else if(f.signature&&can)tools.push('<button class="fin-link" onclick="kpActSave(\''+id+'\',\'signed\')">📄 Сохранить подписанный акт</button>');
-    tools.push('<button class="fin-link" onclick="kpFieldAct(\''+id+'\')">'+(last?'Акт сейчас':'Акт')+'</button>');
+    if(last)tools.push('<button class="fin-link" onclick="kpActOpen(\''+id+'\')">' + kpIco('file') + ' '+(last.kind==='corrected'?'Исправленный акт':'Подписанный акт')+' (PDF)</button>');
+    else if(f.signature&&can)tools.push('<button class="fin-link" onclick="kpActSave(\''+id+'\',\'signed\')">' + kpIco('file') + ' Сохранить подписанный акт</button>');
+    tools.push('<button class="fin-link" onclick="kpFieldAct(\''+id+'\')">' + kpIco('eye') + ' '+(last?'Акт с текущими данными':'Посмотреть акт')+'</button>');
     html+='<div class="fld-tools">'+tools.join('')+'</div>';
     html+=factSummary(j);
     if(f.signature)html+='<div class="fin-muted fin-small">Подписал '+E(f.signature.signer||'клиент')+' · '+dt(f.signature.at)+'</div>';
@@ -395,7 +395,7 @@
     if(!tgState){var res=await sb.rpc('kp_tg_status',rpcAuthParams());tgState=ok(res)?res.data:{employee:false};}
     if(!tgState.employee){if(el)el.remove();return;}
     if(!el){el=document.createElement('div');el.id='fldTg';el.className='fld-tg';var hdr=host.querySelector('.page-header');host.insertBefore(el,hdr?hdr.nextSibling:host.firstChild);}
-    el.innerHTML=tgState.linked?'<span>🔔 Уведомления о выездах приходят в Telegram</span><button class="fin-link" onclick="kpTgUnlink()">Отключить</button>'
+    el.innerHTML=tgState.linked?'<span>' + kpIco('bell') + ' Уведомления о выездах приходят в Telegram</span><button class="fin-link" onclick="kpTgUnlink()">Отключить</button>'
       :'<span>Получайте в Telegram, когда вам назначают, переносят или отменяют выезд</span><button class="btn btn-primary btn-sm" onclick="kpTgLink()">Подключить Telegram</button>';
   }
   async function tgLink(){
@@ -429,7 +429,7 @@
             actsOf(j).forEach(function(a){acts.push(a);});
         });
         if(body&&acts.length)body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Акты на диске компании</div>'+acts.map(function(a){
-          return '<button class="fin-link" style="text-align:left" onclick="kpDisk.open(\''+q(a.path)+'\')">📄 '+(a.kind==='corrected'?'Исправленный (без подписи клиента)':'Подписанный клиентом')+' · '+dt(a.at)+'</button>';}).join('')+'</div>');
+          return '<button class="fin-link" style="text-align:left" onclick="kpDisk.open(\''+q(a.path)+'\')">' + kpIco('file') + ' '+(a.kind==='corrected'?'Исправленный (без подписи клиента)':'Подписанный клиентом')+' · '+dt(a.at)+'</button>';}).join('')+'</div>');
         if(body&&ch.length){
           var orig0=h.kpOriginal&&h.kpOriginal.total!=null?Number(h.kpOriginal.total):null;
           body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Изменения на выезде</div>'+ch.map(function(c){

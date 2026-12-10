@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" integrity="sha384-HZZ/fukV+9G8gwTNjN7zQDG0Sp7MsZy5DDN6VfY3Be7V9dvQpEpR2jF2HlyFUUjU" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/js/intlTelInput.min.js" integrity="sha384-C0wxawpL8iEohCAOOjdbzxKwHHdHaSVXfk2BLzieSCAeRtwCEP4TLxvERBEzwD+V" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/css/intlTelInput.css" integrity="sha384-cdfJPdk8yymKfWslv84TgJCwYPF/zuI2UweX7LmdwgugXY5OQ45HPhZ2r0RoiLQe" crossorigin="anonymous"/>
-<link href="./styles.css?v=115" rel="stylesheet"/>
+<link href="./styles.css?v=116" rel="stylesheet"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"/></head>
 <body>
@@ -531,44 +531,44 @@
 </header>
 <nav class="bottom-nav">
 <button class="bottom-nav-btn active" id="bnav-new" data-roles="manager,director,admin" onclick="showPage('new',this)">
-<span class="bnav-icon">✏️</span>Новое КП
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>Новое КП
     </button>
 <button class="bottom-nav-btn" id="bnav-deals" data-roles="manager,accountant,director,admin" onclick="showPage('deals',this)" style="display:none">
-<span class="bnav-icon">📊</span>Сделки
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Сделки
     </button>
 <button class="bottom-nav-btn" id="bnav-master" data-roles="master,director,admin" onclick="showPage('master',this)" style="display:none">
-<span class="bnav-icon">🔧</span>Мастер
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>Мастер
     </button>
 <button class="bottom-nav-btn" id="bnav-accountant" data-roles="manager,accountant,director,admin" onclick="showPage('accountant',this)" style="display:none">
-<span class="bnav-icon">💰</span>Итоги
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="18" y1="12" x2="18.01" y2="12"/></svg></span>Итоги
     </button>
 <button class="bottom-nav-btn" id="bnav-service" data-roles="manager,director,admin" onclick="showPage('service',this)" style="display:none">
-<span class="bnav-icon">🛠</span>ТО
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>ТО
     </button>
 <button class="bottom-nav-btn" id="bnav-warehouse" data-roles="warehouse,director,admin" onclick="showPage('warehouse',this)" style="display:none">
-<span class="bnav-icon">📦</span>Склад
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>Склад
     </button>
 <button class="bottom-nav-btn" id="bnav-history" data-roles="manager,director,master,accountant,warehouse,admin" onclick="showPage('history',this)">
-<span class="bnav-icon">📋</span>
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
 <span style="display:flex;align-items:center;gap:3px">История <span class="badge" id="histBadge">0</span></span>
 </button>
 <button class="bottom-nav-btn" id="bnav-schedule" data-roles="manager,director,master,admin" onclick="showPage('schedule',this)">
-<span class="bnav-icon">📅</span>График
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>График
 </button>
 <button class="bottom-nav-btn" id="bnav-mysalary" data-roles="master" onclick="showPage('mysalary',this)" style="display:none">
-<span class="bnav-icon">💵</span>Моя ЗП
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="18" y1="12" x2="18.01" y2="12"/></svg></span>Моя ЗП
 </button>
 <button class="bottom-nav-btn" id="bnav-settings" data-roles="all" onclick="showPage('settings',this)">
-<span class="bnav-icon">⚙️</span>Настройки
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Настройки
     </button>
 <button class="bottom-nav-btn admin-nav" id="bnav-admin" onclick="showPage('admin',this)" style="display:none">
-<span class="bnav-icon">👑</span>Админ
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2"/><path d="M16 7l3 3"/><path d="M18.5 4.5l2 2"/></svg></span>Админ
     </button>
 <button class="bottom-nav-btn employees-nav" id="bnav-employees" data-roles="director,admin" onclick="showPage('employees',this)" style="display:none">
-<span class="bnav-icon">👥</span>Сотрудники
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Сотрудники
     </button>
 <button class="bottom-nav-btn" id="bnav-about" data-roles="all" onclick="showPage('about',this)">
-<span class="bnav-icon">ℹ️</span>О сервисе
+<span class="bnav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>О сервисе
     </button>
 </nav>
 <main class="app-body">
@@ -2227,41 +2227,43 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
-<script defer="True" src="./app.js?v=115"></script>
-<script defer="True" src="./documentTemplates.js?v=115"></script>
-<script defer="True" src="./documents.js?v=115"></script>
-<script defer="True" src="./schedule.js?v=115"></script>
-<script defer="True" src="./catalog.js?v=115"></script>
-<script defer="True" src="./inventory.js?v=115"></script>
-<script defer="True" src="./finance.js?v=115"></script>
-<script defer="True" src="./results.js?v=115"></script>
-<script defer="True" src="./disk.js?v=115"></script>
-<script defer="True" src="./field.js?v=115"></script>
-<script defer="True" src="./cash.js?v=115"></script>
-<script defer="True" src="./survey.js?v=115"></script>
-<script defer="True" src="./warranty.js?v=115"></script>
-<script defer="True" src="./map.js?v=115"></script>
-<script defer="True" src="./load.js?v=115"></script>
-<script defer="True" src="./reviews.js?v=115"></script>
-<script defer="True" src="./salary.js?v=115"></script>
-<script defer="True" src="./service.js?v=115"></script>
-<script defer="True" src="./leads.js?v=115"></script>
-<script defer="True" src="./calls.js?v=115"></script>
-<script defer="True" src="./chats.js?v=115"></script>
-<script defer="True" src="./c1.js?v=115"></script>
-<script defer="True" src="./audit.js?v=115"></script>
-<script defer="True" src="./onboard.js?v=115"></script>
-<script defer="True" src="./help.js?v=115"></script>
-<script defer="True" src="./news.js?v=115"></script>
-<script defer="True" src="./billing.js?v=115"></script>
-<script defer="True" src="./support.js?v=115"></script>
-<script defer="True" src="./perms.js?v=115"></script>
-<script defer="True" src="./stats.js?v=115"></script>
-<script defer="True" src="./bg.js?v=115"></script>
-<script defer="True" src="./clientorg.js?v=115"></script>
-<script defer="True" src="./journal.js?v=115"></script>
-<script defer="True" src="./notify.js?v=115"></script>
-<script defer="True" src="./mobile.js?v=115"></script>
+<script defer="True" src="./icons.js?v=116"></script>
+<script defer="True" src="./app.js?v=116"></script>
+<script defer="True" src="./documentTemplates.js?v=116"></script>
+<script defer="True" src="./documents.js?v=116"></script>
+<script defer="True" src="./schedule.js?v=116"></script>
+<script defer="True" src="./catalog.js?v=116"></script>
+<script defer="True" src="./inventory.js?v=116"></script>
+<script defer="True" src="./finance.js?v=116"></script>
+<script defer="True" src="./results.js?v=116"></script>
+<script defer="True" src="./disk.js?v=116"></script>
+<script defer="True" src="./field.js?v=116"></script>
+<script defer="True" src="./cash.js?v=116"></script>
+<script defer="True" src="./survey.js?v=116"></script>
+<script defer="True" src="./warranty.js?v=116"></script>
+<script defer="True" src="./map.js?v=116"></script>
+<script defer="True" src="./load.js?v=116"></script>
+<script defer="True" src="./reviews.js?v=116"></script>
+<script defer="True" src="./procure.js?v=116"></script>
+<script defer="True" src="./salary.js?v=116"></script>
+<script defer="True" src="./service.js?v=116"></script>
+<script defer="True" src="./leads.js?v=116"></script>
+<script defer="True" src="./calls.js?v=116"></script>
+<script defer="True" src="./chats.js?v=116"></script>
+<script defer="True" src="./c1.js?v=116"></script>
+<script defer="True" src="./audit.js?v=116"></script>
+<script defer="True" src="./onboard.js?v=116"></script>
+<script defer="True" src="./help.js?v=116"></script>
+<script defer="True" src="./news.js?v=116"></script>
+<script defer="True" src="./billing.js?v=116"></script>
+<script defer="True" src="./support.js?v=116"></script>
+<script defer="True" src="./perms.js?v=116"></script>
+<script defer="True" src="./stats.js?v=116"></script>
+<script defer="True" src="./bg.js?v=116"></script>
+<script defer="True" src="./clientorg.js?v=116"></script>
+<script defer="True" src="./journal.js?v=116"></script>
+<script defer="True" src="./notify.js?v=116"></script>
+<script defer="True" src="./mobile.js?v=116"></script>
 <script>
 (function(){
   var CARD_W=340,GAP=14,STEP=CARD_W+GAP,STIFFNESS=330,DAMPING=30;

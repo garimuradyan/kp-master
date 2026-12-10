@@ -82,7 +82,7 @@
       try {
         if (h && /^\d+$/.test(String(j.id || '')) && canPay(j)) {
           var s = paidOf(j);
-          var btn = '<button class="btn btn-ghost btn-sm" onclick="kpCashPay(\'' + q(j.id) + '\')">💵 ' + (s ? 'Оплачено ' + money(s) : 'Оплата от клиента') + '</button>';
+          var btn = '<button class="btn btn-ghost btn-sm" onclick="kpCashPay(\'' + q(j.id) + '\')">' + kpIco('cash') + ' ' + (s ? 'Оплачено ' + money(s) : 'Оплата от клиента') + '</button>';
           h = h.replace('<div class="fld-tools">', '<div class="fld-tools">' + btn);
         }
       } catch (e) {}
@@ -103,7 +103,7 @@
       '<label class="res-check cash-hand"><input type="checkbox" id="cashHand" checked> Деньги у ' + (role() === 'master' ? 'меня' : 'мастера') + ' (наличные или перевод на карту мастера)</label>' +
       (role() !== 'master' ? '<div class="fin-muted fin-small">Записывается на мастера: ' + E(j.assigned_master) + '</div>' : '') +
       '<div class="fld-err" id="cashErr"></div>' +
-      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="kpCashExpense(\'' + q(id) + '\')">🧾 Расход по чеку</button>' +
+      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="kpCashExpense(\'' + q(id) + '\')">' + kpIco('receipt') + ' Расход по чеку</button>' +
       '<button class="btn btn-primary btn-sm" id="cashSave" onclick="kpCashPaySave(\'' + q(id) + '\')">Записать оплату</button></div>' +
       '<div id="cashPays"></div>');
     var r = await rpc('kp_job_due', {p_job_id: +id});
@@ -150,7 +150,7 @@
       (role() !== 'master' && master ? '<div class="fin-muted fin-small">Мастер: ' + E(master) + '</div>' : '') +
       '<label class="cash-f"><span>Сумма, ₽</span><input class="fin-in" id="cashAmt" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label>' +
       '<label class="cash-f"><span>На что потратили</span><input class="fin-in" id="cashNote" maxlength="300" placeholder="Например: фреон R32, 1 баллон"></label>' +
-      '<div class="cash-f"><span>Фото чека</span><button type="button" class="btn btn-ghost btn-sm" id="cashPhotoBtn" onclick="kpCashPhoto()">📷 Сфотографировать чек</button>' +
+      '<div class="cash-f"><span>Фото чека</span><button type="button" class="btn btn-ghost btn-sm" id="cashPhotoBtn" onclick="kpCashPhoto()">' + kpIco('camera') + ' Сфотографировать чек</button>' +
       '<span class="fin-muted fin-small" id="cashPhotoName"></span></div>' +
       '<div class="fin-muted fin-small">' + (role() === 'master' ? 'Директор проверит чек — после этого расход вычтется из денег у вас на руках.' : 'Расход сразу засчитывается.') + '</div>' +
       '<div class="fld-err" id="cashErr"></div>' +
@@ -203,7 +203,7 @@
     var b = N(my.balance);
     bar.innerHTML = '<div class="cash-bar-t"><span>' + (b >= 0 ? 'У меня на руках' : 'Компания должна мне') + ':</span> <b>' + money(Math.abs(b)) + '</b>' +
       (N(my.pending) ? ' <span class="fin-muted fin-small">· чеки на проверке ' + money(my.pending) + '</span>' : '') + '</div>' +
-      '<div class="cash-bar-a"><button class="btn btn-ghost btn-sm" onclick="kpCashExpense()">🧾 Расход по чеку</button>' +
+      '<div class="cash-bar-a"><button class="btn btn-ghost btn-sm" onclick="kpCashExpense()">' + kpIco('receipt') + ' Расход по чеку</button>' +
       '<button class="fin-link" onclick="kpCashMyHistory()">История</button></div>';
   }
   function myHistory() {

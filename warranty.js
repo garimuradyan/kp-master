@@ -151,10 +151,10 @@
       try {
         if (!h || j.visitType !== 'warranty' || !/^\d+$/.test(String(j.id || ''))) return h;
         var r = j.field && j.field.warranty, wd = j.warranty || {};
-        if (canAct(j) || r) h = h.replace('<div class="fld-tools">', '<div class="fld-tools"><button class="btn btn-ghost btn-sm" data-wr-res="' + E(j.id) + '">🛡 ' + (r ? 'Итог: ' + E(RL[r.reason] || '') : 'Итог гарантии') + '</button>');
+        if (canAct(j) || r) h = h.replace('<div class="fld-tools">', '<div class="fld-tools"><button class="btn btn-ghost btn-sm" data-wr-res="' + E(j.id) + '">' + kpIco('shield') + ' ' + (r ? 'Итог: ' + E(RL[r.reason] || '') : 'Итог гарантии') + '</button>');
         var line = (wd.complaint || []).length || wd.text ? 'Жалоба: ' + E((wd.complaint || []).concat(wd.text ? [wd.text] : []).join('. ')) : '';
         if (wd.installedBy && wd.installedBy.length) line += (line ? ' · ' : '') + 'монтировал ' + E(wd.installedBy.join(', '));
-        if (line) h = h.replace(/<\/div>$/, '<div class="wr-line">🛡 ' + line + '</div></div>');
+        if (line) h = h.replace(/<\/div>$/, '<div class="wr-line">' + kpIco('shield') + ' ' + line + '</div></div>');
       } catch (e) {}
       return h;
     };
@@ -181,7 +181,7 @@
               var res = j.field && j.field.warranty;
               return '<div class="fin-row"><span>' + d2(j.date) + ' · ' + E(((j.warranty || {}).complaint || []).join(', ') || 'обращение') + '</span><span>' + E(res ? RL[res.reason] : 'итога нет') + '</span></div>';
             }).join('') : '') +
-            (typeof kpCanEditKP === 'function' && kpCanEditKP() ? '<button class="btn btn-ghost btn-sm" data-wr-case="' + E(h.id) + '">🛡 Гарантийное обращение</button>' : '') + '</div>');
+            (typeof kpCanEditKP === 'function' && kpCanEditKP() ? '<button class="btn btn-ghost btn-sm" data-wr-case="' + E(h.id) + '">' + kpIco('shield') + ' Гарантийное обращение</button>' : '') + '</div>');
         }
       } catch (e) {}
       return r;

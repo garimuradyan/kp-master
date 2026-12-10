@@ -44,9 +44,9 @@
       try {
         if (!h || !/^\d+$/.test(String(j.id || '')) || j.visitType !== 'inspection' || !canSee(j)) return h;
         var s = sv(j), id = String(j.id);
-        var lbl = s && s.sentAt ? '📋 Осмотр ✓ отправлен' : s ? '📋 Осмотр (черновик)' : '📋 Заполнить осмотр';
+        var lbl = s && s.sentAt ? kpIco('clipboard') + ' Осмотр ✓ отправлен' : s ? kpIco('clipboard') + ' Осмотр (черновик)' : kpIco('clipboard') + ' Заполнить осмотр';
         if (!canEdit(j) && !s) return h;
-        var btn = '<button class="btn btn-ghost btn-sm" data-sv-open="' + E(id) + '">' + (canEdit(j) ? lbl : '📋 Осмотр') + '</button>';
+        var btn = '<button class="btn btn-ghost btn-sm" data-sv-open="' + E(id) + '">' + (canEdit(j) ? lbl : kpIco('clipboard') + ' Осмотр') + '</button>';
         h = h.replace('<div class="fld-tools">', '<div class="fld-tools">' + btn);
         if (s && s.sentAt && isStaff()) {
           var n = (s.items || []).length, v = (s.voices || []).length;
@@ -117,11 +117,11 @@
       '<textarea class="fin-in sv-ta" id="svText" maxlength="4000" rows="5" placeholder="Комнаты, площадь, где наружный блок, щиток, пожелания клиента…">' + E(ed.text) + '</textarea>' +
       '<div class="fin-muted fin-small">Можно надиктовать — микрофон на клавиатуре телефона.</div>';
     h += '<div class="fld-fh">Голосовые заметки</div><div id="svVoices">' + (ed.voices.length ? ed.voices.map(function (v, i) {
-      return '<div class="sv-voice"><span class="sv-vl">🎙 ' + mmss(v.sec) + (v.by ? ' · ' + E(v.by) : '') + '</span>' +
+      return '<div class="sv-voice"><span class="sv-vl">' + kpIco('mic') + ' ' + mmss(v.sec) + (v.by ? ' · ' + E(v.by) : '') + '</span>' +
         '<audio controls preload="none" data-sv-audio="' + E(v.path) + '"></audio>' +
         (ed.ro ? '' : '<button class="fin-x" data-sv-vdel="' + i + '" aria-label="Убрать заметку">×</button>') + '</div>';
     }).join('') : '<div class="fin-muted fin-small">' + (ed.ro ? 'Нет' : 'Когда долго объяснять — просто наговорите') + '</div>') + '</div>';
-    if (!ed.ro) h += '<button type="button" class="btn btn-ghost btn-sm sv-rec" id="svRec" data-sv-rec>' + (rec ? '⏹ Остановить · ' + mmss(rec.sec) : '🎙 Записать голосовую заметку') + '</button>';
+    if (!ed.ro) h += '<button type="button" class="btn btn-ghost btn-sm sv-rec" id="svRec" data-sv-rec>' + (rec ? kpIco('stop') + ' Остановить · ' + mmss(rec.sec) : kpIco('mic') + ' Записать голосовую заметку') + '</button>';
     h += '<div class="fld-err" id="svErr"></div><div class="fin-actions">';
     var j = job(ed.id);
     if (isStaff() && typeof kpCanEditKP === 'function' && kpCanEditKP() && (ed.items.length || ed.text || ed.voices.length))
@@ -189,7 +189,7 @@
     mr.start(1000);
     rec.tick = setInterval(function () {
       if (!rec) return; rec.sec = Math.round((Date.now() - rec.t0) / 1000);
-      var b = document.getElementById('svRec'); if (b) b.textContent = '⏹ Остановить · ' + mmss(rec.sec);
+      var b = document.getElementById('svRec'); if (b) b.innerHTML = kpIco('stop') + ' Остановить · ' + mmss(rec.sec);
       if (rec.sec >= 300) stopRec(false);
     }, 500);
     err(''); draw();

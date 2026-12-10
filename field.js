@@ -307,7 +307,7 @@
     return {
       client:{name:j.clientName||'',phone:j.phone||'',addr:j.address||'',email:(qs.client&&qs.client.email)||'',city:(qs.client&&qs.client.city)||''},
       master:kpDocMaster(),services:items,equipment:eq,
-      totals:{worksSubtotal:sumOf({items:items}),equipmentSubtotal:sumOf({equipment:eq})},
+      totals:{worksSubtotal:sumOf({items:items}),equipmentSubtotal:sumOf({equipment:eq}),discount:jobDiscount(j,sumOf({items:items,equipment:eq}))},
       today:day.toLocaleDateString('ru-RU'),
       num:qs.quoteNum||f.dealNum||((window.historyData||[]).filter(function(h){return f.dealId&&String(h.id)===String(f.dealId);})[0]||{}).num||String(j.id),
       color:(window.settings&&settings.color)||'#0066ff',
@@ -316,6 +316,18 @@
       correctedNote:o.corrected?'Исправлено после подписи клиента ('+new Date().toLocaleDateString('ru-RU')+'). Нужна повторная подпись заказчика.':'',
       onlyEq:!items.length&&eq.length
     };
+  }
+  // скидка КП на этот выезд: процент — от суммы выезда; рублями — доля по сумме выезда в сумме КП
+  function jobDiscount(j,sum){
+    var qs=j.quoteSnapshot||{},d=qs.discount||{},v=N(d.val);
+    if(!(v>0)||!(sum>0))return 0;
+    if(d.type==='percent')return Math.round(sum*Math.min(v,100)/100);
+    var base=N(qs.totals&&qs.totals.subtotal),f=j.field||{};
+    if(!(base>0)){
+      var h=(window.historyData||[]).filter(function(x){return (f.dealId&&String(x.id)===String(f.dealId))||(qs.quoteNum&&String(x.num)===String(qs.quoteNum));})[0];
+      if(h)base=sumOf({items:[].concat(h.services||[],[].concat.apply([],(h.extraStages||[]).map(function(st){return st.items||[];}))),equipment:h.equipment||[]});
+    }
+    return Math.round(base>0?Math.min(v,base)*Math.min(1,sum/base):Math.min(v,sum));
   }
   function docReady(){return window.KP_DOCUMENT_TEMPLATES&&typeof window.kpPrintDocuments==='function'&&typeof window.kpDocMaster==='function';}
   // подпись клиента с диска → картинка внутри документа (чтобы она попала в PDF)

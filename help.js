@@ -119,7 +119,7 @@
     var host=document.querySelector('.page.active');if(!host||host.id==='page-about'){if(old)old.remove();return;}
     if(old&&old.parentNode===host)return;
     if(old)old.remove();
-    host.insertAdjacentHTML('afterbegin','<div class="ob-banner" id="helpBanner"><span>Как работать в КП Мастер — 1 минута</span><span class="lead-btns" style="margin:0"><button class="btn btn-primary btn-sm" onclick="kpHelpOpen()">Посмотреть</button><button class="btn btn-ghost btn-sm" onclick="kpHelpDismiss()" aria-label="Больше не показывать">✕</button></span></div>');
+    host.insertAdjacentHTML('afterbegin','<div class="ob-banner ob-help" id="helpBanner"><span class="ob-help-t">Как работать в КП Мастер — 1 минута</span><button class="btn btn-primary btn-sm ob-help-go" onclick="kpHelpOpen()">Посмотреть</button><button class="fin-x ob-help-x" type="button" onclick="kpHelpDismiss()" aria-label="Больше не показывать" title="Больше не показывать">×</button></div>');
   }
   function dismiss(){try{localStorage.setItem(seenKey(),'1');}catch(e){}var b=document.getElementById('helpBanner');if(b)b.remove();}
   function openHelp(){dismiss();if(typeof navTo==='function')navTo('about');setTimeout(function(){render();var s=document.getElementById('helpSection');if(s)s.scrollIntoView({block:'start'});},200);}

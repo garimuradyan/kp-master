@@ -253,6 +253,23 @@
   }
   function masterTax(ctx){ return (ctx.master.legalForm==='self') ? '<div>Плательщик налога на профессиональный доход</div>' : ''; }
 
+  // скидка КП одна на всё; акт и договор поставки получают свою долю пропорционально суммам
+  function docDiscount(ctx){
+    var t = ctx.totals || {};
+    var w = Math.max(0, parseFloat(t.worksSubtotal) || 0), e = Math.max(0, parseFloat(t.equipmentSubtotal) || 0);
+    var d = Math.round(Math.max(0, parseFloat(t.discount) || 0));
+    if(!d || !(w + e)) return {works:0, eq:0};
+    d = Math.min(d, w + e);
+    var dw = Math.min(w, Math.round(d * w / (w + e)));
+    return {works:dw, eq:Math.min(e, d - dw)};
+  }
+  function docTotals(ctx, sum, disc, label){
+    if(!disc) return '<div class="doc-total"><span>'+label+':</span><b>'+docMoney(ctx,sum)+'</b></div>';
+    return '<div class="doc-total doc-total-sub"><span>Сумма без скидки:</span><b>'+docMoney(ctx,sum)+'</b></div>'+
+      '<div class="doc-total doc-total-sub"><span>Скидка:</span><b>−'+docMoney(ctx,disc)+'</b></div>'+
+      '<div class="doc-total"><span>'+label+':</span><b>'+docMoney(ctx,sum-disc)+'</b></div>';
+  }
+
   function docMoney(ctx, value){
     var text = ctx.fmt ? ctx.fmt(value) : String(value || 0) + ' ₽';
     text = String(text || '0 ₽').replace(/\s+/g,' ').trim();
@@ -293,11 +310,23 @@
       var c = ctx.client;
       var m = ctx.master;
       var t = ctx.totals;
-      var worksTotal = (t && typeof t.worksSubtotal !== 'undefined') ? t.worksSubtotal : ctx.services.reduce(function(sum,s){return sum+(parseFloat(s.price)||0)*(parseFloat(s.qty)||1);},0);
-      var rows = ctx.services.map(function(s,i){
+      var worksTotal = (t && typeof t.worksSubtotal !== 'undefined') ? t.worksSubtotal : 0;
+      var stages = (Array.isArray(ctx.extraStages) ? ctx.extraStages : []).filter(function(st){return st && Array.isArray(st.items) && st.items.length;});
+      var groups = [{title:stages.length ? 'Этап 1' : '', items:ctx.services || []}].concat(stages.map(function(st){
+        var n = (ctx.extraStages || []).indexOf(st) + 2;
+        return {title:'Этап '+n+(st.title ? ' — '+st.title : ''), items:st.items};
+      }));
+      if(!t || typeof t.worksSubtotal === 'undefined') worksTotal = groups.reduce(function(a,g){return a+g.items.reduce(function(sum,s){return sum+(parseFloat(s.price)||0)*(parseFloat(s.qty)||1);},0);},0);
+      var rowNo = 0;
+      var rows = groups.map(function(g){
+        if(!g.items.length) return '';
+        return (g.title ? '<tr class="doc-stage-row"><td colspan="6"><b>'+ctx.esc(g.title)+'</b></td></tr>' : '') + g.items.map(function(s){
+        var i = rowNo++;
         var unit = (typeof normalizeUnit === 'function') ? normalizeUnit(s.unit) : String(s.unit || 'шт.').trim() || 'шт.';
         return '<tr><td>'+(i+1)+'</td><td>'+ctx.esc(s.name)+'</td><td class="doc-money-cell">'+docMoney(ctx,s.price)+'</td><td>'+ctx.esc(unit)+'</td><td>'+ctx.esc(s.qty)+'</td><td class="doc-money-cell">'+docMoney(ctx,(parseFloat(s.price)||0)*(parseFloat(s.qty)||1))+'</td></tr>';
+        }).join('');
       }).join('');
+      var actDisc = docDiscount(ctx).works;
 
       return ''+
         '<section class="doc-page doc-act">'+
@@ -307,7 +336,7 @@
         '<p>'+clientIntro(ctx,'Заказчик')+', с одной стороны, и '+masterIntro(ctx,'Подрядчик')+', с другой стороны, составили настоящий акт о нижеследующем:</p>'+
         '<p>Подрядчик выполнил, а Заказчик принял работы на объекте по адресу: '+ctx.esc(c.addr || '____________________________')+'.</p>'+
         '<table><thead><tr><th>№</th><th>Наименование работ</th><th>Цена</th><th>Ед.</th><th>Кол.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-        '<div class="doc-total"><span>Итого по акту:</span><b>'+docMoney(ctx,worksTotal)+'</b></div>'+
+        docTotals(ctx,worksTotal,actDisc,'Итого по акту')+
         '<p>Работы выполнены в полном объёме. Заказчик результат работ принял. Претензий по объёму и качеству выполненных работ на момент подписания акта стороны не имеют.</p>'+
         '<div class="doc-sign-grid compact">'+
           '<div><b>ПОДРЯДЧИК:</b><br>'+ctx.esc(m.company || '')+'<div class="doc-sign-title">Подпись Подрядчика:</div>'+signatureBlock(ctx)+'</div>'+
@@ -338,7 +367,7 @@
         '<p>'+masterIntro(ctx,'Поставщик')+', с одной стороны, и '+clientIntro(ctx,'Покупатель')+', с другой стороны, далее совместно именуемые «Стороны», заключили настоящий Договор о нижеследующем:</p>'+
         '<h2>Перечень поставляемого оборудования</h2>'+'<p>Перечень поставляемого оборудования, его количество, цена и итоговая стоимость указаны в таблице ниже. Указанный перечень является согласованной Сторонами спецификацией к настоящему Договору.</p>'+
         '<table><thead><tr><th>№</th><th>Наименование оборудования</th><th>Цена</th><th>Ед.</th><th>Кол.</th><th>Сумма</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-        '<div class="doc-total"><span>Итого по оборудованию:</span><b>'+docMoney(ctx,equipmentTotal)+'</b></div>'+
+        docTotals(ctx,equipmentTotal,docDiscount(ctx).eq,'Итого по оборудованию')+
         '<div class="doc-contract-body">'+ctx.esc(supplyBody)+'</div>'+
         '<h2>Реквизиты и подписи сторон</h2>'+
         '<div class="doc-sign-grid compact">'+

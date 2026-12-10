@@ -5917,6 +5917,11 @@ td>.c1-tag{position:absolute;right:12px;top:50%;transform:translateY(-50%);margi
 .ob-item span{min-width:0}
 .ob-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
 .ob-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:13px}
+.ob-help{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+.ob-help-t{min-width:0;overflow-wrap:anywhere}
+.ob-help-x{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;padding:0}
+.ob-help-x:hover{background:var(--surface2,rgba(0,0,0,.05));color:var(--text)}
+@media(max-width:600px){.ob-help{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}.ob-help-x{grid-column:2;grid-row:1}.ob-help-go{grid-column:1/-1;grid-row:2;justify-self:start}}
 @media (max-width:600px){.ob-item{flex-wrap:wrap}.ob-foot .btn{flex:1 1 auto}}
 /* ── Шаг 9: «Как работать» ── */
 .help-head{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
@@ -6446,6 +6451,8 @@ label>span:first-child+:is(input,select,textarea){margin-top:auto}
 @media(max-width:767px){.deals-tbl td{white-space:normal!important}}
 .dp-header>*,.dp-row>*{min-width:0}
 .dp-header>button,.dp-close{flex-shrink:0;min-width:28px}
+.dp-close{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--text3);font-size:22px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:background .15s,color .15s}
+.dp-close:hover{background:var(--surface2,rgba(0,0,0,.05));color:var(--text)}
 .dp-row>span:first-child{max-width:45%}
 .lead-pre{white-space:pre-wrap!important;overflow-wrap:anywhere}
 @media(min-width:768px){.srv-tbl td:nth-child(2),.srv-tbl td:nth-child(3),.srv-tbl td:nth-child(4){white-space:nowrap}}
@@ -6720,3 +6727,18 @@ div.pc-f>span:first-child{font-size:11px;font-weight:700;text-transform:uppercas
 .btn .kp-ico,.fin-link .kp-ico{vertical-align:-2px}
 .empty-icon .kp-ico{vertical-align:middle;color:var(--text3)}
 .bnav-icon svg{display:block;margin:0 auto}
+
+/* ТЕЛЕФОН: поля ввода не меньше 16px — иначе iPhone увеличивает экран при нажатии на поле.
+   Селектор тот же, что у общего правила 13px («Form inputs»), и стоит позже — поэтому побеждает. */
+@media (max-width:768px){
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.key-login-input-v58):not(.global-search-input),
+  select, textarea, input.global-search-input, input.key-login-input-v58{font-size:16px !important}
+}
+
+/* Вход сохранён: пока он проверяется, вместо экрана входа — загрузка (класс kp-restoring, app.js) */
+html.kp-restoring #authWrap,html.kp-restoring #publicAboutWrap{visibility:hidden!important}
+html.kp-restoring body::after{content:"";position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:kpRestoreSpin .8s linear infinite;z-index:9999}
+@keyframes kpRestoreSpin{to{transform:rotate(360deg)}}
+
+/* Окно выезда: списки «Оборудование» и «Работы» без кнопки — во всю ширину, как соседние поля */
+#scheduleModal .schedule-price-picker{grid-template-columns:minmax(0,1fr)!important;display:grid!important}

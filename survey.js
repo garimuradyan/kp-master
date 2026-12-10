@@ -243,7 +243,7 @@
         return {name: x.name, price: clampMoneyValue(p ? p.price : 0), qty: clampQtyValue(x.qty), unit: normalizeUnit((p && p.unit) || x.unit), locked: false};
       });
       equipment = []; extraStages = []; quotePhotos = [];
-      window._kpEditSourceId = null; window._kpEditBaseLog = null; window._kpFromSurvey = String(j.id);
+      window._kpEditSourceId = null; window._kpEditBaseLog = null; window._kpLastSaved = null; window._kpDraftNum = null; window._kpFromSurvey = String(j.id);
       if (typeof hideUpdateKpBtn === 'function') hideUpdateKpBtn();
       if (typeof renderPhotos === 'function') renderPhotos();
       showPage('new', null); jumpStep(2); renderEquipment(); renderServices();

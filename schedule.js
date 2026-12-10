@@ -97,7 +97,7 @@
   };
 
   function _openStagePicker(extraStages){
-    var fmt = function(n){if(!n)return'0 ₽';if(n>=1000000)return(n/1000000).toFixed(1)+'М ₽';if(n>=1000)return Math.round(n/1000)+'К ₽';return Math.round(n).toLocaleString('ru-RU')+' ₽';};
+    var fmt = function(n){return Math.round(Number(n)||0).toLocaleString('ru-RU')+' ₽';};
     var allStages = [];
     var s1sum = (window.services||[]).reduce(function(s,x){return s+(parseFloat(x.price)||0)*(parseFloat(x.qty)||1);},0);
     var s1cnt = (window.services||[]).length;
@@ -136,7 +136,7 @@
   };
 
   function _updateStagePickerTotal(){
-    var fmt = function(n){if(!n)return'0 ₽';if(n>=1000000)return(n/1000000).toFixed(1)+'М ₽';if(n>=1000)return Math.round(n/1000)+'К ₽';return Math.round(n).toLocaleString('ru-RU')+' ₽';};
+    var fmt = function(n){return Math.round(Number(n)||0).toLocaleString('ru-RU')+' ₽';};
     var total = 0;
     var data = window.__stagePickerData || [];
     document.querySelectorAll('#stagePickerList input[type=checkbox]').forEach(function(cb){
@@ -223,8 +223,9 @@
   window.addScheduleItemFromSelect = function(){
     if(scheduleModalLockedByQuote) return;
     var sel=document.getElementById('schPriceSelect');
-    if(!sel || !sel.value){toast('Выберите услугу из списка','error');return;}
+    if(!sel || !sel.value) return;
     var p=(window.priceItems||[])[parseInt(sel.value,10)];
+    sel.value='';
     if(!p){toast('Услуга не найдена','error');return;}
     scheduleModalItems.push({name:p.name||'',price:parseFloat(p.price)||0,qty:1,unit:p.unit||'шт'});
     renderScheduleEditors();
@@ -233,8 +234,9 @@
   window.addScheduleEquipmentFromSelect = function(){
     if(scheduleModalLockedByQuote) return;
     var sel=document.getElementById('schEquipmentSelect');
-    if(!sel || !sel.value){toast('Выберите оборудование из списка','error');return;}
+    if(!sel || !sel.value) return;
     var p=(window.equipmentItems||[])[parseInt(sel.value,10)];
+    sel.value='';
     if(!p){toast('Оборудование не найдено','error');return;}
     scheduleModalEquipment.push({name:p.name||'',price:parseFloat(p.price)||0,qty:1,unit:p.unit||'шт'});
     renderScheduleEditors();
@@ -303,7 +305,12 @@
     if(!job.date){toast('Выберите дату','error');return;}
     if(!job.clientName){toast('Введите данные клиента','error');return;}
     // гарантийный выезд — без работ: что делать, мастер решит на месте
-    if(!items.length && !eq.length && !(job.visitType==='warranty' && ((old && old.warranty) || window.__pendingWarranty))){toast('Добавьте работы или оборудование','error');return;}
+    // осмотр — работы отметит мастер на месте; гарантия — что делать, решит мастер
+    if(!items.length && !eq.length && job.visitType!=='inspection' && !(job.visitType==='warranty' && ((old && old.warranty) || window.__pendingWarranty))){
+      toast('Выезд не сохранён: добавьте хотя бы одну работу или оборудование — выберите в списке «Работы»','error');
+      var ps=document.getElementById('schPriceSelect');if(ps){ps.scrollIntoView({block:'center',behavior:'smooth'});ps.focus();}
+      return;
+    }
 
     var svcOf = (old && old.serviceOf) || (!old && window.__pendingServiceOf) || '';
     var war = (old && old.warranty) || (!old && window.__pendingWarranty) || null;
@@ -447,7 +454,7 @@
     if(!sel)return;
     var items=window.priceItems||[];
     if(!items.length){sel.innerHTML='<option value="">Прайс-лист работ пуст</option>';return;}
-    sel.innerHTML=items.map(function(p,i){return '<option value="'+i+'">'+esc(p.name)+' — '+fmt(parseFloat(p.price)||0)+'</option>';}).join('');
+    sel.innerHTML='<option value="">+ Добавить работу из прайса…</option>'+items.map(function(p,i){return '<option value="'+i+'">'+esc(p.name)+' — '+fmt(parseFloat(p.price)||0)+'</option>';}).join('');
   }
 
   function renderEquipmentSelect(){
@@ -455,7 +462,7 @@
     if(!sel)return;
     var items=window.equipmentItems||[];
     if(!items.length){sel.innerHTML='<option value="">Список оборудования пуст</option>';return;}
-    sel.innerHTML=items.map(function(p,i){return '<option value="'+i+'">'+esc(p.name)+' — '+fmt(parseFloat(p.price)||0)+'</option>';}).join('');
+    sel.innerHTML='<option value="">+ Добавить оборудование…</option>'+items.map(function(p,i){return '<option value="'+i+'">'+esc(p.name)+' — '+fmt(parseFloat(p.price)||0)+'</option>';}).join('');
   }
 
   function renderScheduleEditors(){

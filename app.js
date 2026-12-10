@@ -130,13 +130,19 @@ window.addEventListener('DOMContentLoaded',function(){
     var contractBodyB2B=document.getElementById('s-contract-body-b2b');
     if(contractBodyB2B && window.KP_DEFAULT_CONTRACT_BODY_B2B) contractBodyB2B.value=window.KP_DEFAULT_CONTRACT_BODY_B2B;
     if(typeof initPhoneMasks==='function') initPhoneMasks();
+    window._kpBooted=true;
+    if(!empId&&!(localStorage.getItem('kp_access_key')&&localStorage.getItem('kp_key_id')))kpRestoringOff();
   }catch(e){
+    kpRestoringOff();
     console.error('Init error',e);
     setAuthMsg('Ошибка загрузки приложения. Обновите страницу.');
   }
 });
 
 
+// вход сохранён — пока проверяем его, вместо экрана входа крутится загрузка (класс ставит index.html)
+function kpRestoringOff(){document.documentElement.classList.remove('kp-restoring');}
+setTimeout(kpRestoringOff,15000);
 function isLoggedIn(){
   return !!(currentKeyId && currentKeyData && currentKeyData.id);
 }
@@ -147,6 +153,7 @@ function showPublicLanding(){
   if(a)a.style.display='flex';
   if(p)p.style.display='block';
   if(app)app.style.display='none';
+  if(window._kpBooted)kpRestoringOff();
 }
 function hidePublicLanding(){
   var p=document.getElementById('publicAboutWrap');
@@ -179,10 +186,10 @@ async function doLogin(){
 }
 
 async function verifyKey(key,keyId,silent){
-  if(!sb){if(!silent)setAuthMsg('Ошибка соединения. Обновите страницу.');return;}
+  if(!sb){kpRestoringOff();if(!silent)setAuthMsg('Ошибка соединения. Обновите страницу.');return;}
   var res;
   try{res=await sb.rpc('kp_verify',{p_key:key,p_key_id:keyId,p_device_id:getDeviceId()});}
-  catch(e){console.error('Verify error',e);if(!silent)setAuthMsg('Ошибка проверки ключа');return;}
+  catch(e){console.error('Verify error',e);kpRestoringOff();if(!silent)setAuthMsg('Ошибка проверки ключа');return;}
   if(res.error||rpcFailed(res)){
     showPublicLanding();
     if(res.error&&!(res.status>0))setAuthMsg('Нет связи с сервером. Проверьте интернет и обновите страницу.');
@@ -195,6 +202,7 @@ async function verifyKey(key,keyId,silent){
 }
 
 function setAuthMsg(msg,color){
+  kpRestoringOff();
   var el=document.getElementById('authMsg');
   el.textContent=msg;el.style.color=color||'var(--danger)';
 }
@@ -222,6 +230,7 @@ function doLogout(){
 var demoTimer = null;
 
 function showApp(){
+  kpRestoringOff();
   hidePublicLanding();
   document.getElementById('authWrap').style.display='none';
   document.getElementById('appWrap').style.display='block';
@@ -1082,7 +1091,7 @@ function loadPhotoFromFile(e){
 function buildPreview(){
   normalizeLineItems();
   var c=getClientData(),t=getTotals();
-  var today=new Date().toLocaleDateString('ru-RU'),num=generateQuoteNumber(),color=settings.color||'#0066ff';
+  var today=new Date().toLocaleDateString('ru-RU'),num=kpDocNum(),color=settings.color||'#0066ff';
   var workRows=services.map(function(s){var total=(parseFloat(s.price)||0)*(parseFloat(s.qty)||1);return'<tr><td class="qp-name">'+esc(s.name)+'</td><td class="qp-money">'+moneyHtml(s.price)+'</td><td class="qp-unit">'+esc(normalizeUnit(s.unit))+'</td><td class="qp-qty">'+s.qty+'</td><td class="qp-money qp-total">'+moneyHtml(total)+'</td></tr>';}).join('');
   var eqRows=equipment.map(function(s){var total=(parseFloat(s.price)||0)*(parseFloat(s.qty)||1);return'<tr><td class="qp-name">'+esc(s.name)+'</td><td class="qp-money">'+moneyHtml(s.price)+'</td><td class="qp-unit">'+esc(normalizeUnit(s.unit))+'</td><td class="qp-qty">'+s.qty+'</td><td class="qp-money qp-total">'+moneyHtml(total)+'</td></tr>';}).join('');
   var tableHead='<table class="quote-preview-table" style="table-layout:fixed;width:100%"><colgroup><col><col style="width:82px"><col style="width:38px"><col style="width:38px"><col style="width:106px"></colgroup><thead style="background:'+color+'"><tr><th style="color:#fff;padding:7px">Наименование</th><th style="color:#fff;padding:7px;text-align:right">Цена</th><th style="color:#fff;padding:7px;text-align:center">Ед.</th><th style="color:#fff;padding:7px;text-align:center">Кол.</th><th style="color:#fff;padding:7px;text-align:right">Сумма</th></tr></thead><tbody>';
@@ -1131,7 +1140,7 @@ function printPDF(){
 
   normalizeLineItems();
   var c=getClientData(),t=getTotals();
-  var today=new Date().toLocaleDateString('ru-RU'),num=generateQuoteNumber(),color=settings.color||'#0066ff';
+  var today=new Date().toLocaleDateString('ru-RU'),num=kpDocNum(),color=settings.color||'#0066ff';
   var sRows=services.map(function(s,i){var total=(parseFloat(s.price)||0)*(parseFloat(s.qty)||1);
     return'<tr style="background:'+(i%2===0?'#fff':'#f8fafc')+'">'+
     '<td class="num-td">'+(i+1)+'</td><td class="name-td"><span class="clip-name">'+esc(s.name)+'</span></td>'+ 
@@ -1230,7 +1239,7 @@ async function saveToHistory(){
   if(!isLoggedIn()){showPublicLanding();toast('Введите ключ доступа','error');return;}
 
   if(!validateClient()){nextStep(1);return;}
-  var c=getClientData(),t=getTotals(),num=generateQuoteNumber();
+  var c=getClientData(),t=getTotals(),num=kpDraftNumFree()||generateQuoteNumber();
   var respName=currentEmployeeData?currentEmployeeData.name:(currentKeyData?(currentKeyData.master_name||''):'');
   var existingStatus = 'new';
   if(window._kpEditSourceId){
@@ -1248,7 +1257,7 @@ async function saveToHistory(){
   var args=Object.assign(rpcAuthParams(),{p_client_name:c.name,p_client_phone:c.phone,p_total:t.grand,p_data:entry});
   var res=await sb.rpc('kp_save_quote',args);
   if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка сохранения'),'error');return;}
-  entry.id=res.data.id;if(res.data.num)entry.num=res.data.num;historyData.unshift(entry);window._kpLastSaved={num:entry.num,phone:c.phone||''};updateHistoryBadge();hideUpdateKpBtn();toast('КП сохранено ✓','success');
+  entry.id=res.data.id;if(res.data.num)entry.num=res.data.num;historyData.unshift(entry);window._kpLastSaved={num:entry.num,phone:c.phone||''};window._kpDraftNum=null;updateHistoryBadge();hideUpdateKpBtn();toast('КП сохранено ✓','success');
 }
 
 async function updateToHistory(){
@@ -1287,6 +1296,18 @@ async function updateToHistory(){
 }
 
 // номер КП, которое сейчас открыто в редакторе (для привязки монтажа к сделке)
+// номер для предпросмотра, PDF и документов: у открытого на правку КП — его номер,
+// у только что сохранённого — сохранённый, у нового — один черновой номер до сохранения
+function kpDocNum(){
+  var c=typeof getClientData==='function'?getClientData():{};
+  var n=kpCurrentQuoteNum(c);if(n)return n;
+  if(!kpDraftNumFree())window._kpDraftNum=generateQuoteNumber();
+  return window._kpDraftNum;
+}
+function kpDraftNumFree(){
+  var d=window._kpDraftNum;if(!d)return '';
+  return (historyData||[]).some(function(h){return h&&String(h.num)===String(d);})?'':d;
+}
 function kpCurrentQuoteNum(c){
   if(window._kpEditSourceId){var h=(historyData||[]).find(function(x){return x.id===window._kpEditSourceId;});if(h&&h.num)return String(h.num);}
   var l=window._kpLastSaved,d=function(p){return String(p||'').replace(/\D/g,'').slice(-10);};
@@ -1638,7 +1659,7 @@ function openHistoryPreview(id){
 function loadFromHistory(id){
   var h=historyData.find(function(x){return x.id===id;});if(!h)return;
   window._kpEditSourceId=id;
-  window._kpEditBaseLog=h.edit_log||[];
+  window._kpEditBaseLog=h.edit_log||[];window._kpLastSaved=null;window._kpDraftNum=null;
   document.getElementById('c-name').value=h.client.name||'';
   document.getElementById('c-phone').value=stripDialCodeForInput(h.client.phone||'');
   document.getElementById('c-email').value=h.client.email||'';
@@ -1656,7 +1677,7 @@ function loadFromHistory(id){
 function copyFromHistory(id){
   var h=historyData.find(function(x){return x.id===id;});if(!h)return;
   // Reset edit tracking — this is a fresh copy, not an edit
-  window._kpEditSourceId=null;window._kpEditBaseLog=null;
+  window._kpEditSourceId=null;window._kpEditBaseLog=null;window._kpLastSaved=null;window._kpDraftNum=null;
   document.getElementById('c-name').value=h.client.name||'';
   document.getElementById('c-phone').value=stripDialCodeForInput(h.client.phone||'');
   document.getElementById('c-email').value=h.client.email||'';
@@ -1695,7 +1716,7 @@ function resetForm(){
     document.getElementById('discountVal').value='';
     if(document.getElementById('prepayVal'))document.getElementById('prepayVal').value='';
     services=[];equipment=[];extraStages=[];quotePhotos=[];renderPhotos();jumpStep(1);renderEquipment();renderServices();
-    window._kpEditSourceId=null;window._kpEditBaseLog=null;hideUpdateKpBtn();
+    window._kpEditSourceId=null;window._kpEditBaseLog=null;window._kpLastSaved=null;window._kpDraftNum=null;hideUpdateKpBtn();
   });
 }
 
@@ -2575,12 +2596,12 @@ async function doEmployeeLogin(){
 }
 
 async function verifyEmployeeSession(empId,silent){
-  if(!sb){if(!silent)setAuthMsg('Ошибка соединения.');return;}
+  if(!sb){kpRestoringOff();if(!silent)setAuthMsg('Ошибка соединения.');return;}
   var tok=localStorage.getItem('kp_access_key')||'',kid=parseInt(localStorage.getItem('kp_key_id')||'0',10);
   var res=null;
   if(tok.indexOf('S-')===0&&kid){
     try{res=await sb.rpc('kp_verify_session',{p_key_id:kid,p_key:tok,p_device_id:getDeviceId()});}
-    catch(e){if(!silent)setAuthMsg('Ошибка проверки');return;}
+    catch(e){kpRestoringOff();if(!silent)setAuthMsg('Ошибка проверки');return;}
   }
   if(res&&res.error&&!(res.status>0)){   // нет связи — вход не сбрасываем, просто просим повторить
     showPublicLanding();setAuthMsg('Нет связи с сервером. Проверьте интернет и обновите страницу.');return;
@@ -2840,11 +2861,10 @@ async function resetEmpDevices(empId){
 // ================================================================
 var _dealsFilter='all',_dealsSearch='',_dealsActiveDeal=null;
 
+// суммы в сделках — всегда точные, до рубля (без «1К ₽»)
 function _fmtShort(n){
   if(!n&&n!==0)return'—';
-  if(n>=1000000)return(n/1000000).toFixed(1).replace('.0','')+'М ₽';
-  if(n>=1000)return Math.round(n/1000)+'К ₽';
-  return n.toLocaleString('ru-RU')+' ₽';
+  return fmt(n);
 }
 
 function _plural(n,one,few,many){
@@ -2957,7 +2977,7 @@ var _masterFilter='all';
 
 function renderMasterPage(){
   var data=historyData||[];
-  var fmtK=function(n){if(!n)return'0 ₽';if(n>=1000000)return(n/1000000).toFixed(1).replace('.0','')+'М ₽';if(n>=1000)return Math.round(n/1000)+'К ₽';return n.toLocaleString('ru-RU')+' ₽';};
+  var fmtK=function(n){return fmt(n||0);};
   var now=new Date();
   var thisM=now.getMonth(),thisY=now.getFullYear();
   var mn=['Январе','Феврале','Марте','Апреле','Мае','Июне','Июле','Августе','Сентябре','Октябре','Ноябре','Декабре'];
@@ -3050,7 +3070,7 @@ function exportSalaryReport(){toast('Экспорт отчёта — в разр
 // ================================================================
 var _whFilter='all',_whItems=null,_whOpType='in';
 
-function _fmtWh(n){if(!n&&n!==0)return'—';if(n>=1000000)return(n/1000000).toFixed(1).replace('.0','')+'М ₽';if(n>=1000)return Math.round(n/1000)+'К ₽';return n.toLocaleString('ru-RU')+' ₽';}
+function _fmtWh(n){if(!n&&n!==0)return'—';return fmt(n);}
 
 function renderWarehousePage(){
   if(!_whItems){
@@ -3367,7 +3387,7 @@ function renderAnalyticsPage(){
     var d=_quoteDate(h);return !isNaN(d)&&d>=prevStart&&d<prevEnd&&(!respFilter||h.responsible_name===respFilter);
   }) : [];
 
-  function fmtMoney(n){if(!n)return'0 ₽';if(n>=1000000)return(n/1000000).toFixed(1).replace('.0','')+'М ₽';if(n>=1000)return Math.round(n/1000)+'К ₽';return Math.round(n).toLocaleString('ru-RU')+' ₽';}
+  function fmtMoney(n){return fmt(n||0);}
   function fmtShortNum(n){if(n>=1000000)return(n/1000000).toFixed(1)+'М';if(n>=1000)return Math.round(n/1000)+'К';return String(n);}
   function delta(cur,prev){if(!prev)return'';var d=cur-prev;var sign=d>0?'+':'';var pct=prev?Math.round(Math.abs(d)/prev*100):0;return'<span class="an-delta '+(d>=0?'pos':'neg')+'">'+sign+pct+'% к пред. периоду</span>';}
 
@@ -3659,7 +3679,7 @@ function renderKanbanPage(){
   if(!board) return;
   delete board.dataset.rendered;
 
-  function fmtMoney(n){if(!n)return'';if(n>=1000000)return(n/1000000).toFixed(1).replace('.0','')+'М ₽';if(n>=1000)return Math.round(n/1000)+'К ₽';return Math.round(n).toLocaleString('ru-RU')+' ₽';}
+  function fmtMoney(n){return n?fmt(n):'';}
 
   var colCards = {};
   KB_COLS.forEach(function(c){colCards[c.id]=[];});

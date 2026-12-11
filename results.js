@@ -117,16 +117,18 @@
     var pprof=prev.reduce(function(s,c){return s+c.profit;},0);
     var diff=pprof?Math.round((prof-pprof)/Math.abs(pprof)*100):null;
     var noMont=allDeals().filter(function(c){return c.hasFin&&!c.month;}).length;
+    var F0=kpFin.all(),drN=allDeals().filter(function(c){return c.closed&&kpFin.drift&&kpFin.drift(c.q,F0[c.num]);}).length;
     var html='<div class="res-tiles">'+tile('Выручка',money(rev),'',ds.length+' '+plural(ds.length,'сделка','сделки','сделок'))+tile('Получено',money(paid))+
       tile('Долги клиентов',money(debt),debt>0?'res-neg':'')+tile('Прибыль сделок',money(prof),prof>=0?'res-pos':'res-neg',diff==null?'':(diff>=0?'+':'')+diff+'% к '+mLabel(prevMonth(month)).toLowerCase())+'</div>';
     html+='<div class="res-note">Финансы закрыты: <b>'+closed+'</b> из '+ds.length+(ds.length-closed?' · <button class="fin-link" onclick="resOnlyOpen()">'+(onlyOpen?'показать все':'показать незакрытые ('+(ds.length-closed)+')')+'</button>':'')+
+      (drN?' · <span class="res-warn">'+drN+' '+plural(drN,'закрытая сделка изменилась','закрытые сделки изменились','закрытых сделок изменились')+' после закрытия — откройте, чтобы пересчитать или оставить</span>':'')+
       (noMont?' · <span class="res-warn">'+noMont+' '+plural(noMont,'сделка','сделки','сделок')+' с финансами без монтажа — в итоги не входят</span>':'')+'</div>';
     var list=(onlyOpen?ds.filter(function(c){return !c.closed;}):ds).sort(function(a,b){return String(b.montageDate).localeCompare(String(a.montageDate));});
     html+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl res-tbl"><thead><tr><th>КП</th><th>Клиент</th><th>Монтаж</th><th>Менеджер</th><th class="ta-r">Сумма</th><th class="ta-r">Долг</th><th class="ta-r">Прибыль</th><th></th></tr></thead><tbody>'+
       (list.length?list.map(function(c){
         return '<tr class="wh-row res-click" onclick="openDealFinance(\''+E(c.num)+'\')"><td>'+E(c.num)+'</td><td>'+E(c.q.clientName||'')+'</td><td>'+fmt(c.montageDate)+'</td><td>'+E(c.manager||'—')+'</td>'+
           '<td class="ta-r">'+money(c.revenue)+'</td><td class="ta-r '+(c.debt>0.5?'res-neg':'')+'">'+(c.debt>0.5?money(c.debt):'—')+'</td><td class="ta-r '+(c.profit>=0?'':'res-neg')+'">'+money(c.profit)+'</td>'+
-          '<td>'+(c.closed?'<span class="res-badge res-badge-ok">закрыто</span>':'<span class="res-badge">открыто</span>')+'</td></tr>';
+          '<td>'+(c.closed&&kpFin.drift&&kpFin.drift(c.q,F0[c.num])?'<span class="res-badge res-badge-warn">изменилось</span>':c.closed?'<span class="res-badge res-badge-ok">закрыто</span>':'<span class="res-badge">открыто</span>')+'</td></tr>';
       }).join(''):'<tr><td colspan="8" class="wh-empty">В этом месяце монтажей по сделкам нет</td></tr>')+'</tbody></table></div></div>';
 
     // по менеджерам
@@ -226,13 +228,9 @@
     return rows.sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
   }
   function payMonths(){var s={};s[curMonth()]=1;payRows('').forEach(function(r){if(/^\d{4}-\d{2}/.test(r.date))s[r.date.slice(0,7)]=1;});return Object.keys(s).sort().reverse();}
-  // кто должен: сделка в работе или монтаж уже был, а оплачено меньше суммы
+  // кто должен: сделка выполнена, в работе или монтаж уже был, а оплачено меньше суммы (kpFin.owes)
   function debtors(){
-    var t=today();
-    return allDeals().filter(function(c){
-      var st=(c.q&&c.q.status)||'';
-      return c.debt>0.5&&(st==='prog'||st==='done'||(c.montageDate&&c.montageDate<=t)||c.paid>0);
-    }).sort(function(a,b){return b.debt-a.debt;});
+    return allDeals().filter(function(c){return kpFin.owes(c.q,c);}).sort(function(a,b){return b.debt-a.debt;});
   }
   function methodPct(){var pm={};(window.kpFin&&kpFin.payMethods?kpFin.payMethods():[]).forEach(function(m){pm[m.name]=N(m.pct);});return pm;}
   function drawMoney(){

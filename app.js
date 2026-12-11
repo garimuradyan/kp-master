@@ -132,6 +132,8 @@ window.addEventListener('DOMContentLoaded',function(){
     if(typeof initPhoneMasks==='function') initPhoneMasks();
     window._kpBooted=true;
     if(!empId&&!(localStorage.getItem('kp_access_key')&&localStorage.getItem('kp_key_id')))kpRestoringOff();
+    // сообщение, оставленное перед перезагрузкой при выходе («Вход закрыт или истёк…»)
+    try{var am=sessionStorage.getItem('kp_auth_msg');if(am){sessionStorage.removeItem('kp_auth_msg');setAuthMsg(am,'var(--text2)');}}catch(e){}
   }catch(e){
     kpRestoringOff();
     console.error('Init error',e);
@@ -207,9 +209,12 @@ function setAuthMsg(msg,color){
   el.textContent=msg;el.style.color=color||'var(--danger)';
 }
 
-function doLogout(){
-  try{sessionStorage.removeItem('kp_page');}catch(e){}
-  if(currentEmployeeData&&sb){try{sb.rpc('kp_logout_session',rpcAuthParams()).then(function(){},function(){});}catch(e){}}
+// Выход. В конце страница перезагружается: все разделы (оплаты, каталог, склад, чаты, закупки…) гарантированно
+// забывают данные прошлого входа — следующий пользователь на этом устройстве увидит только своё.
+function doLogout(msg){
+  try{sessionStorage.removeItem('kp_page');if(msg)sessionStorage.setItem('kp_auth_msg',msg);}catch(e){}
+  var bye=null;
+  if(currentEmployeeData&&sb){try{bye=sb.rpc('kp_logout_session',rpcAuthParams());}catch(e){}}
   if(demoTimer){clearInterval(demoTimer);demoTimer=null;}
   localStorage.removeItem('kp_access_key');localStorage.removeItem('kp_key_id');
   localStorage.removeItem('kp_employee_id');localStorage.removeItem('kp_crm_role');
@@ -225,6 +230,8 @@ function doLogout(){
   setAuthMsg('');
   toggleAuthMode('key');
   window.scrollTo({top:0,left:0,behavior:'instant'});
+  var go=function(){location.reload();},t=setTimeout(go,2000);
+  if(bye&&bye.then)bye.then(function(){clearTimeout(t);go();},function(){clearTimeout(t);go();});else{clearTimeout(t);go();}
 }
 
 var demoTimer = null;
@@ -341,7 +348,7 @@ async function loadUserData(){
     // Сервер ответил отказом (сессия закрыта, доступ отозван, нет прав) — копию не показываем
     if(res.status>0||rpcFailed(res)){
       var alive=await _kpSessionAlive();
-      if(alive===false){doLogout();setAuthMsg('Вход закрыт или истёк. Войдите заново.','var(--text2)');return;}
+      if(alive===false){doLogout('Вход закрыт или истёк. Войдите заново.');return;}
       toast(rpcMsg(res,'Ошибка загрузки данных'),'error');
       return;
     }
@@ -2783,6 +2790,7 @@ function openEmployeeForm(emp){
   var hint=document.getElementById('empPassHint');
   if(hint)hint.textContent=emp?'(оставьте пустым — не менять)':'(обязательно при создании)';
   document.getElementById('empFormMsg').textContent='';
+  kpEmpRules();
   document.getElementById('employeeModal').style.display='flex';
   // sync radio -> select on change
   document.querySelectorAll('input[name="empRoleRadio"]').forEach(function(r){
@@ -2791,6 +2799,15 @@ function openEmployeeForm(emp){
 }
 
 function kpEmpMoneyShow(role){var w=document.getElementById('empMoneyWrap');if(w)w.style.display=role==='manager'?'':'none';}
+
+// Правила логина и пароля — подсказка под полем краснеет, пока правило не выполнено
+function kpEmpRules(){
+  var l=(document.getElementById('empLogin')||{}).value||'',p=(document.getElementById('empPass')||{}).value||'';
+  var lr=document.getElementById('empLoginRule'),pr=document.getElementById('empPassRule');
+  if(lr){var lb=l!==''&&(l.length<3||!/^[a-zA-Z0-9_\-]+$/.test(l));lr.classList.toggle('is-bad',lb);
+    lr.textContent=l&&/[а-яё]/i.test(l)?'Только латинские буквы (английская раскладка), цифры, _ и -.':l&&/\s/.test(l)?'Логин пишется без пробелов.':l&&!/^[a-zA-Z0-9_\-]*$/.test(l)?'Только латинские буквы, цифры, _ и -.':'3–16 символов: латинские буквы, цифры, _ и -. Без пробелов и русских букв.';}
+  if(pr){pr.classList.toggle('is-bad',p!==''&&p.length<6);pr.textContent=p&&p.length<6?'Минимум 6 символов.':'6–16 символов, любые буквы, цифры и знаки. Большие и маленькие буквы различаются.';}
+}
 
 function closeEmployeeForm(){
   document.getElementById('employeeModal').style.display='none';
@@ -3094,6 +3111,12 @@ var _whFilter='all',_whItems=null,_whOpType='in';
 
 function _fmtWh(n){if(!n&&n!==0)return'—';return fmt(n);}
 
+// Партии склада (migration_54): w.lots = [{q, p, at, o, d}] — сумма по партиям; цены разных партий — строкой под ценой
+function kpWhSum(w){var l=Array.isArray(w&&w.lots)?w.lots:null;if(!l||!l.length)return (Number(w&&w.price)||0)*(Number(w&&w.q)||0);return l.reduce(function(s,x){return s+(Number(x.q)||0)*(Number(x.p)||0);},0);}
+function kpWhLotsHtml(w){var l=Array.isArray(w&&w.lots)?w.lots.filter(function(x){return Number(x.q)>0;}):[];
+  var diff=l.some(function(x){return (Number(x.p)||0)!==(Number(w.price)||0);})||l.some(function(x){return x.d;});if(l.length<2&&!diff)return '';
+  return '<div class="wh-lots">'+l.map(function(x){return esc(String(Number(x.q)))+' × '+_fmtWh(Number(x.p)||0)+(x.d?' · под '+esc(String(x.d)):'');}).join('<br>')+'</div>';}
+window.kpWhSum=kpWhSum;
 function renderWarehousePage(){
   if(!_whItems){
     // склад этой компании ещё не загружен — ничего прежнего не показываем
@@ -3104,7 +3127,7 @@ function renderWarehousePage(){
     return;
   }
   var low=_whItems.filter(function(w){return w.st==='low'||w.st==='out';}).length;
-  var totalSum=_whItems.reduce(function(s,w){return s+(w.price*w.q);},0);
+  var totalSum=_whItems.reduce(function(s,w){return s+kpWhSum(w);},0);
   var setEl=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
   setEl('wh-stat-count',_whItems.length);
   setEl('wh-stat-sum',_fmtWh(totalSum));
@@ -3127,7 +3150,7 @@ function _renderWhTable(){
   });
   var tbody=document.getElementById('whBody');
   if(!tbody)return;
-  var totalFilt=items.reduce(function(s,w){return s+(w.price*w.q);},0);
+  var totalFilt=items.reduce(function(s,w){return s+kpWhSum(w);},0);
   var foot=document.getElementById('wh-foot-total');
   if(foot)foot.textContent=_fmtWh(totalFilt);
   if(!items.length){tbody.innerHTML='<tr><td colspan="6" class="wh-empty">'+(_whItems.length?'Позиций не найдено':'Склад пуст. Нажмите «+ Приход», чтобы добавить товар')+'</td></tr>';return;}
@@ -3138,8 +3161,8 @@ function _renderWhTable(){
       '<td><span class="wh-cat-badge">'+esc(w.cat)+'</span></td>'+
       '<td><div class="wh-qty-wrap"><div class="wh-qty-bar"><div class="wh-qty-fill" style="width:'+pct+'%;background:'+(w.st==='ok'?'#16a34a':w.st==='low'?'#ea580c':'#dc2626')+'"></div></div><span class="wh-qty-num">'+w.q+'</span></div></td>'+
       '<td>'+_whStatus(w.st)+'</td>'+
-      '<td class="ta-r wh-price">'+_fmtWh(w.price)+'</td>'+
-      '<td class="ta-r wh-price">'+_fmtWh(w.price*w.q)+'</td>'+
+      '<td class="ta-r wh-price">'+_fmtWh(w.price)+kpWhLotsHtml(w)+'</td>'+
+      '<td class="ta-r wh-price">'+_fmtWh(kpWhSum(w))+'</td>'+
     '</tr>';
   }).join('');
 }

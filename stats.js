@@ -44,6 +44,8 @@
     if(h.source==='call')return 'Звонки';
     if(h.source==='lead'){var L=h.lead||{};if(L.test)return '';var s=String(L.source||'');
       if(s.indexOf('chat_')===0)return CHAT[s.slice(5)]||'Чаты';return 'Сайт';}
+    // КП составлено вручную, но клиент до этого писал, звонил или оставлял заявку (migration_49)
+    var o=h.origin;if(o&&o.kind==='call')return 'Звонки';if(o&&o.kind==='chat')return CHAT[o.ch]||'Чаты';if(o&&o.kind==='site')return 'Сайт';
     return 'Вручную';
   }
   function scoped(h){ // что показывать на «Главной»: директору — всё, менеджеру — своё и свободные заявки
@@ -91,7 +93,7 @@
     var t=th(),o=baseOpts(t,fmt);o.indexAxis='y';o.plugins.kpShadow={color:hexA(c2,.3),blur:10,y:5};
     o.scales={x:{grid:{color:t.grid},border:{display:false},beginAtZero:true,ticks:{color:t.muted,font:{size:11},maxTicksLimit:5,callback:function(v){return fmt?(fmt===dur?dur(v):short(v)):v;}}},
               y:{grid:{display:false},border:{display:false},ticks:{color:t.text,font:{size:12}}}};
-    draw(id,{type:'bar',plugins:[shadow],data:{labels:labels,datasets:[{data:data,backgroundColor:hgrad(c1,c2),borderRadius:8,borderSkipped:false,barThickness:18}]},options:o});
+    draw(id,{type:'bar',plugins:[shadow],data:{labels:labels,datasets:[{data:data,backgroundColor:hgrad(c1,c2),borderRadius:8,borderSkipped:false,barThickness:18,minBarLength:4}]},options:o});
   }
   function vbars(id,labels,data,c1,c2,fmt,extra){
     var t=th(),o=baseOpts(t,fmt);o.plugins.kpShadow={color:hexA(c2,.3),blur:12,y:6};
@@ -132,12 +134,12 @@
   function sumPay(list,from,to){return list.reduce(function(s,p){return s+(p.date>=from&&p.date<to?p.amount:0);},0);}
   function debtList(filter){
     if(!window.kpFin)return [];
-    var F=fins(),t=dk(new Date()),out=[];
+    var F=fins(),out=[];
     quotes().forEach(function(q){
       if(filter&&!filter(q))return;var st=status(q);if(st==='lost')return;
       var f=F[String(q.num)];if(!f&&st!=='done'&&st!=='prog')return;
       var c=kpFin.compute(q,f);
-      if(c.debt>0.5&&(st==='prog'||st==='done'||(c.montageDate&&c.montageDate<=t)||c.paid>0))out.push({q:q,debt:c.debt});
+      if(kpFin.owes?kpFin.owes(q,c):(c.debt>0.5&&(st==='prog'||st==='done')))out.push({q:q,debt:c.debt});
     });
     return out.sort(function(a,b){return b.debt-a.debt;});
   }
@@ -162,14 +164,14 @@
     }
     if(canMoney()&&window.kpFin){
       var debts=debtList(scoped),sum=debts.reduce(function(s,x){return s+x.debt;},0);
-      res.push({k:'debts',ic:'cash',col:'#f59e0b',n:sum?short(sum)+' ₽':'0',l:'Клиенты должны',s:debts.length?debts.length+' '+plural(debts.length,'сделка','сделки','сделок'):'долгов нет',
+      res.push({k:'debts',ic:'cash',col:'#f59e0b',n:sum?money(sum):'0',l:'Клиенты должны',s:debts.length?debts.length+' '+plural(debts.length,'сделка','сделки','сделок'):'долгов нет',
         items:debts.slice(0,12).map(function(x){return {id:x.q.id,a:x.q.clientName||'Клиент',b:'№ '+(x.q.num||'')+(x.q.responsible_name?' · '+x.q.responsible_name:''),c:money(x.debt)};})});
     }
     if(r!=='accountant'){
       var lim=Date.now()-3*864e5,hang=Q.filter(function(h){return status(h)==='sent';}).map(function(h){return {h:h,d:stAt(h,'sent')||created(h)};})
         .filter(function(x){return x.d&&x.d.getTime()<lim;}).sort(function(a,b){return a.d-b.d;});
       res.push({k:'hang',ic:'hourglass',col:'#7c3aed',n:hang.length,l:'КП без ответа > 3 дней',s:hang.length?'пора перезвонить':'все на связи',
-        items:hang.slice(0,12).map(function(x){return {id:x.h.id,a:x.h.clientName||'Клиент',b:'№ '+(x.h.num||'')+' · '+short(x.h.total||0)+' ₽',c:ago(x.d)};})});
+        items:hang.slice(0,12).map(function(x){return {id:x.h.id,a:x.h.clientName||'Клиент',b:'№ '+(x.h.num||'')+' · '+money(x.h.total||0),c:ago(x.d)};})});
     }
     return res;
   }
@@ -193,7 +195,7 @@
     var now=new Date(),M=[],pays=canMoney()?payments(filter):[],Q=quotes().filter(filter);
     for(var i=6;i>=0;i--){var a=new Date(now.getFullYear(),now.getMonth()-i,1),b=new Date(now.getFullYear(),now.getMonth()-i+1,1);M.push({a:a,b:b,l:MN[a.getMonth()],rev:sumPay(pays,a,b),done:0,doneSum:0,made:0,adv:0});}
     Q.forEach(function(h){var c=created(h),st=status(h);
-      M.forEach(function(m){if(c&&c>=m.a&&c<m.b){m.made++;if(RANK[st]>=2)m.adv++;}});
+      M.forEach(function(m){if(c&&c>=m.a&&c<m.b&&hasKP(h)){m.made++;if(won(h))m.adv++;}});
       if(st==='done'){var d=doneDate(h);M.forEach(function(m){if(d&&d>=m.a&&d<m.b){m.done++;m.doneSum+=N(h.total);}});}});
     return M;
   }
@@ -220,7 +222,7 @@
   }
   function rangeStats(filter,a,b,pays){
     var r={rev:sumPay(pays,a,b),done:0,doneSum:0,made:0,adv:0};
-    quotes().filter(filter).forEach(function(h){var c=created(h);if(inP(c,a,b)){r.made++;if(maxRank(h)>=2)r.adv++;}
+    quotes().filter(filter).forEach(function(h){var c=created(h);if(inP(c,a,b)&&hasKP(h)){r.made++;if(won(h))r.adv++;}
       if(status(h)==='done'&&inP(doneDate(h),a,b)){r.done++;r.doneSum+=N(h.total);}});
     return r;
   }
@@ -258,25 +260,25 @@
       kpis='<div class="st-kpis">'
         +(showMoney?kpiCard('stsp1','money','#2563eb','Поступило за месяц',money(c.rev),delta(c.rev,p.rev,lab)):'')
         +kpiCard('stsp2','check','#16a34a','Сделок выполнено',String(c.done),delta(c.done,p.done,lab))
-        +kpiCard('stsp3','pct','#ea580c','КП → договор',(c.made?Math.round(c.adv/c.made*100):0)+'%',delta(c.made?c.adv/c.made:0,p.made?p.adv/p.made:0,lab))
+        +kpiCard('stsp3','pct','#ea580c','КП → в работу',(c.made?Math.round(c.adv/c.made*100):0)+'%',delta(c.made?c.adv/c.made:0,p.made?p.adv/p.made:0,lab))
         +kpiCard('stsp4','receipt','#7c3aed','Средний чек',money(c.done?c.doneSum/c.done:0),delta(c.done?c.doneSum/c.done:0,p.done?p.doneSum/p.done:0,lab))
         +'</div>';
     }
-    var recent=quotes().filter(scoped).slice().sort(function(a,b){return (created(b)||0)-(created(a)||0);}).slice(0,6);
+    var recent=quotes().filter(scoped).slice().sort(function(a,b){return (created(b)||0)-(created(a)||0)||(+b.id||0)-(+a.id||0);}).slice(0,6);
     var stL={};ST.forEach(function(s){stL[s[0]]=s;});
     var recHtml=recent.length?recent.map(function(h){var s=stL[status(h)]||ST[0],d=created(h);
       return '<div class="st-rec" onclick="kpOpenDealById('+(+h.id||0)+')"><div><b>'+E(h.clientName||'Клиент')+'</b><span>№ '+E(h.num||'')+(d?' · '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'')+'</span></div>'
-        +'<div class="st-rec-r"><i style="background:'+s[2]+'"></i>'+E(s[1])+'<b>'+(h.total?short(h.total)+' ₽':'')+'</b></div></div>';}).join(''):'<div class="st-empty">Сделок пока нет</div>';
+        +'<div class="st-rec-r"><i style="background:'+s[2]+'"></i>'+E(s[1])+'<b>'+(h.total?money(h.total):'')+'</b></div></div>';}).join(''):'<div class="st-empty">Сделок пока нет</div>';
     // сделки в работе сейчас: незакрытые по стадиям (менеджеру — только свои)
     var PIPE=ST.slice(0,4),pc={},ps={},pTot=0,pSum=0;PIPE.forEach(function(x){pc[x[0]]=0;ps[x[0]]=0;});
     quotes().filter(ownOnly).forEach(function(h){var k=status(h);if(pc[k]==null)return;pc[k]++;ps[k]+=N(h.total);pTot++;pSum+=N(h.total);});
     var pipeHtml=pTot?'<div class="st-ch" style="height:190px"><canvas id="stDashPipe" role="img" aria-label="Сделки в работе по стадиям"></canvas></div>'
-      +'<div class="st-pipe">'+PIPE.map(function(x){return '<div class="st-pipe-row" onclick="kpStatStage(\''+x[0]+'\')"><i style="background:'+x[2]+'"></i><span>'+E(x[1])+'</span><b>'+pc[x[0]]+'</b><em>'+(ps[x[0]]?short(ps[x[0]])+' ₽':'—')+'</em></div>';}).join('')+'</div>'
+      +'<div class="st-pipe">'+PIPE.map(function(x){return '<div class="st-pipe-row" onclick="kpStatStage(\''+x[0]+'\')"><i style="background:'+x[2]+'"></i><span>'+E(x[1])+'</span><b>'+pc[x[0]]+'</b><em>'+(ps[x[0]]?money(ps[x[0]]):'—')+'</em></div>';}).join('')+'</div>'
       :'<div class="st-empty">Открытых сделок нет</div>';
     box.innerHTML='<div class="st-sec-t">Что горит сегодня</div>'+hotHtml+listHtml+kpis
       +'<div class="st-grid2 st-wide">'
         +'<div class="st-card"><div class="st-card-t">'+(showMoney?'Поступления по месяцам':'Выполненные сделки по месяцам')+'</div><div class="st-ch" style="height:250px"><canvas id="stDashRev" role="img" aria-label="График по месяцам"></canvas></div></div>'
-        +'<div class="st-card"><div class="st-card-t">Сделки в работе сейчас<span>'+pTot+' '+plural(pTot,'сделка','сделки','сделок')+'</span></div>'+pipeHtml+'</div>'
+        +'<div class="st-card"><div class="st-card-t">Сделки в работе сейчас<span class="st-card-sum">'+(pSum?money(pSum):'')+'</span></div>'+pipeHtml+'</div>'
       +'</div>'
       +'<div class="st-card"><div class="st-card-t">Последние сделки</div>'+recHtml+'</div>';
     loadChart().then(function(ok){
@@ -285,7 +287,7 @@
       spark('stsp2',M.map(function(m){return m.done;}),'#16a34a');
       spark('stsp3',M.map(function(m){return m.made?Math.round(m.adv/m.made*100):0;}),'#ea580c');
       spark('stsp4',M.map(function(m){return m.done?m.doneSum/m.done:0;}),'#7c3aed');
-      if(pTot)donut('stDashPipe',PIPE.map(function(x){return x[1];}),PIPE.map(function(x){return pc[x[0]];}),PIPE.map(function(x){return x[2];}),pSum?short(pSum)+' ₽':String(pTot),pSum?'в работе':plural(pTot,'сделка','сделки','сделок'),
+      if(pTot)donut('stDashPipe',PIPE.map(function(x){return x[1];}),PIPE.map(function(x){return pc[x[0]];}),PIPE.map(function(x){return x[2];}),String(pTot),plural(pTot,'сделка','сделки','сделок'),
         {tip:function(i){var k=PIPE[i.dataIndex][0];return ' '+i.label+': '+pc[k]+' · '+money(ps[k]);},click:function(ix){kpStatStage(PIPE[ix][0]);}});
       if(showMoney)area('stDashRev',M.map(function(m){return m.l;}),M.map(function(m){return m.rev;}),'#2563eb',function(v){return money(v);});
       else vbars('stDashRev',M.map(function(m){return m.l;}),M.map(function(m){return m.done;}),'#4ade80','#16a34a',null);
@@ -311,8 +313,25 @@
     return {a:a||new Date(2000,0,1),b:b,pa:pa,pb:pb,all:!a,lab:a?spanLabel(pa,pb):''};
   }
   function inP(d,a,b){return !!d&&d>=a&&d<b;}
+  function hasKP(h){return N(h.total)>0||maxRank(h)>=1;}   // КП составлено (как во второй ступени воронки)
+  function won(h){return maxRank(h)>=3;}                    // клиент согласился: сделка дошла до «В работе»
   function maxRank(h){var st=status(h);if(st!=='lost')return RANK[st]||0;var m=0;Object.keys(h.st_at||{}).forEach(function(k){if(RANK[k]>m)m=RANK[k];});return m;}
 
+  // скорость ответа в чатах считает база по переписке (kp_chat_speed, migration_50); ответ держим минуту
+  var chatSp={key:'',at:0,data:null,want:''};
+  function chatSpeed(P,rf){
+    var r=role();if(r!=='director'&&r!=='admin'&&r!=='manager')return {ok:false};
+    var key=P.a.getTime()+'|'+P.b.getTime()+'|'+rf;
+    if(chatSp.key===key&&Date.now()-chatSp.at<60000)return chatSp.data;
+    if(chatSp.want!==key&&window.sb&&typeof rpcAuthParams==='function'){
+      chatSp.want=key;
+      sb.rpc('kp_chat_speed',Object.assign(rpcAuthParams(),{p_from:P.a.toISOString(),p_to:P.b.toISOString(),p_resp:rf})).then(function(res){
+        if(chatSp.want!==key)return;chatSp.want='';chatSp.key=key;chatSp.at=Date.now();
+        chatSp.data=res&&!res.error&&res.data&&res.data.ok?res.data:{ok:false};renderIfOpen();
+      },function(){if(chatSp.want===key)chatSp.want='';});
+    }
+    return chatSp.key===key?chatSp.data:null;
+  }
   function renderAnalyticsPage(){
     var page=document.getElementById('page-analytics');if(!page)return;
     var respSel=document.getElementById('anRespFilter');
@@ -333,7 +352,7 @@
     var rev=sumPay(pays,P.a,P.b),revP=P.pa?sumPay(pays,P.pa,P.pb):0;
     var doneSum=done.reduce(function(s,h){return s+N(h.total);},0),doneSumP=doneP.reduce(function(s,h){return s+N(h.total);},0);
     var avg=done.length?doneSum/done.length:0,avgP=doneP.length?doneSumP/doneP.length:0;
-    var conv=function(L){return L.length?Math.round(L.filter(function(h){return maxRank(h)>=2;}).length/L.length*100):0;};
+    var conv=function(L){L=L.filter(hasKP);return L.length?Math.round(L.filter(won).length/L.length*100):0;};
     var cv=conv(made),cvP=conv(madeP);
     var contacts=window.contactsData||[],nc=contacts.filter(function(c){return inP(D(c.created_at),P.a,P.b);}).length,ncP=P.pa?contacts.filter(function(c){return inP(D(c.created_at),P.pa,P.pb);}).length:0;
     var dl=function(c,p){return P.all?'<span class="st-d">за всё время</span>':delta(c,p,P.lab);};
@@ -341,8 +360,8 @@
     // по месяцам: 12 последних
     var now=new Date(),MS=[];
     for(var i=11;i>=0;i--){var a=new Date(now.getFullYear(),now.getMonth()-i,1),b=new Date(now.getFullYear(),now.getMonth()-i+1,1);
-      MS.push({a:a,b:b,l:MN[a.getMonth()]+(a.getMonth()===0||i===11?" '"+String(a.getFullYear()).slice(2):''),rev:sumPay(pays,a,b),made:0,adv:0,done:0,doneSum:0});}
-    Q.forEach(function(h){var c=created(h),d=status(h)==='done'?doneDate(h):null,adv=maxRank(h)>=2;MS.forEach(function(m){if(inP(c,m.a,m.b)){m.made++;if(adv)m.adv++;}if(inP(d,m.a,m.b)){m.done++;m.doneSum+=N(h.total);}});});
+      MS.push({a:a,b:b,l:MN[a.getMonth()]+(a.getMonth()===0||i===11?" '"+String(a.getFullYear()).slice(2):''),rev:sumPay(pays,a,b),made:0,kp:0,adv:0,done:0,doneSum:0});}
+    Q.forEach(function(h){var c=created(h),d=status(h)==='done'?doneDate(h):null,kp=hasKP(h),adv=kp&&won(h);MS.forEach(function(m){if(inP(c,m.a,m.b)){m.made++;if(kp)m.kp++;if(adv)m.adv++;}if(inP(d,m.a,m.b)){m.done++;m.doneSum+=N(h.total);}});});
 
     // воронка (по сделкам, созданным в периоде)
     var F=fins(),steps=[['Обращения',made.length],['КП составлено',made.filter(function(h){return N(h.total)>0||maxRank(h)>=1;}).length],
@@ -361,12 +380,16 @@
     var src={};made.forEach(function(h){var s=sourceOf(h);if(s)src[s]=(src[s]||0)+1;});
     var srcK=Object.keys(src).sort(function(x,y){return src[y]-src[x];});
     // скорость ответа
-    var sp={};Q.forEach(function(h){if(h.source!=='lead'&&h.source!=='call')return;var L=h.lead||{};if(L.test)return;
+    // только заявки с сайта: у них точно известно, когда пришла заявка. У сделки из звонка нет времени обращения,
+    // а сделку из чата менеджер создаёт сам, уже переписываясь с клиентом, — время её создания не время обращения.
+    // Заявки без ответа не выбрасываем молча: их число показывается рядом.
+    var sp={},spWait=0;Q.forEach(function(h){if(h.source!=='lead')return;var L=h.lead||{};if(L.test||L.chatId||String(L.source||'').indexOf('chat_')===0)return;
       var got=D(L.receivedAt)||created(h);if(!inP(got,P.a,P.b))return;
       var ans=[D(L.taken_at)].concat(Object.keys(h.st_at||{}).filter(function(k){return k!=='new';}).map(function(k){return stAt(h,k);})).filter(Boolean).sort(function(x,y){return x-y;})[0];
-      if(!ans||ans<got)return;var r=respOf(h)||'Без ответственного';(sp[r]=sp[r]||[]).push((ans-got)/60000);});
+      if(!ans){if(status(h)==='new')spWait++;return;}if(ans<got)return;var r=respOf(h)||'Без ответственного';(sp[r]=sp[r]||[]).push((ans-got)/60000);});
     var spK=Object.keys(sp).map(function(k){var a=sp[k].slice().sort(function(x,y){return x-y;});return {n:k,v:a[Math.floor(a.length/2)],c:a.length};}).sort(function(x,y){return x.v-y.v;});
     var spAll=[];Object.keys(sp).forEach(function(k){spAll=spAll.concat(sp[k]);});spAll.sort(function(x,y){return x-y;});
+    var cs=chatSpeed(P,rf),csR=cs&&cs.ok?(cs.rows||[]):[];
     // отказы
     var lost=Q.filter(function(h){return status(h)==='lost'&&inP(lostDate(h),P.a,P.b);}),lr={};
     lost.forEach(function(h){var r=(h.lost&&h.lost.reason)||'Не указана';lr[r]=(lr[r]||0)+1;});
@@ -379,38 +402,43 @@
     done.forEach(function(h){var n=respOf(h)||'Не указан';rm[n]=rm[n]||{c:0,d:0,s:0};rm[n].d++;rm[n].s+=N(h.total);});
     var rmK=Object.keys(rm).sort(function(x,y){return rm[y].s-rm[x].s||rm[y].c-rm[x].c;}).slice(0,12);
     // топ клиентов
-    var cm={};made.forEach(function(h){var k=(h.clientName||'—')+'|'+(h.clientPhone||'');cm[k]=cm[k]||{n:h.clientName||'—',p:h.clientPhone||'',c:0,s:0};cm[k].c++;cm[k].s+=N(h.total);});
+    var cm={};made.forEach(function(h){if(status(h)==='lost'||!(N(h.total)>0))return;var ph=String(h.clientPhone||'').replace(/\D/g,'').slice(-10),k=ph.length===10?'p'+ph:'n'+String(h.clientName||'—').trim().toLowerCase();
+      cm[k]=cm[k]||{n:h.clientName||'—',p:h.clientPhone||'',c:0,s:0};cm[k].c++;cm[k].s+=N(h.total);});
     var tc=Object.keys(cm).map(function(k){return cm[k];}).sort(function(x,y){return y.s-x.s;}).slice(0,8);
 
     var stCols=ST.map(function(s){return s[2];}),stData=ST.map(function(s){return stc[s[0]];});
     var srcCols=['#2563eb','#16a34a','#f59e0b','#7c3aed','#ec4899','#06b6d4','#ea580c','#64748b','#0d9488'];
     box.innerHTML='<div class="st-kpis st-kpis6">'
-        +kpiCard('ansp1','file','#6366f1','КП создано',String(made.length),dl(made.length,madeP.length))
+        +kpiCard('ansp1','file','#6366f1','Обращений',String(made.length),dl(made.length,madeP.length))
         +(showMoney?kpiCard('ansp2','money','#2563eb','Поступило денег',money(rev),dl(rev,revP)):'')
         +kpiCard('ansp3','receipt','#7c3aed','Средний чек',money(avg),dl(avg,avgP))
-        +kpiCard('ansp4','check','#16a34a','Монтажей сделано',String(done.length),dl(done.length,doneP.length))
-        +kpiCard('ansp5','pct','#ea580c','КП → договор',cv+'%',dl(cv,cvP))
+        +kpiCard('ansp4','check','#16a34a','Сделок выполнено',String(done.length),dl(done.length,doneP.length))
+        +kpiCard('ansp5','pct','#ea580c','КП → в работу',cv+'%',dl(cv,cvP))
         +kpiCard('ansp6','user','#ec4899','Новых клиентов',String(nc),dl(nc,ncP))
       +'</div>'
       +'<div class="st-grid2 st-wide">'
-        +'<div class="st-card"><div class="st-card-t">'+(showMoney?'Поступления по месяцам':'Выполненные сделки по месяцам')+'<span>наведите на точку — там и число КП</span></div><div class="st-ch" style="height:250px"><canvas id="anRev" role="img" aria-label="Выручка по месяцам"></canvas></div></div>'
+        +'<div class="st-card"><div class="st-card-t">'+(showMoney?'Поступления по месяцам':'Выполненные сделки по месяцам')+'<span>наведите на точку — там и число обращений</span></div><div class="st-ch" style="height:250px"><canvas id="anRev" role="img" aria-label="Выручка по месяцам"></canvas></div></div>'
         +'<div class="st-card"><div class="st-card-t">Воронка продаж<span>сделки, созданные за период</span></div>'+(made.length?funnel:'<div class="st-empty">Нет сделок за период</div>')+'</div>'
       +'</div>'
-      +'<div class="st-grid3">'
+      +'<div class="st-grid2">'
         +'<div class="st-card"><div class="st-card-t">Сделки по стадиям</div>'+(made.length?'<div class="st-ch" style="height:190px"><canvas id="anSt" role="img" aria-label="Сделки по стадиям"></canvas></div>'+legend(ST.map(function(s){return s[1];}),stData,stCols):'<div class="st-empty">Нет данных</div>')+'</div>'
         +'<div class="st-card"><div class="st-card-t">Откуда клиенты</div>'+(srcK.length?'<div class="st-ch" style="height:190px"><canvas id="anSrc" role="img" aria-label="Источники клиентов"></canvas></div>'+legend(srcK,srcK.map(function(k){return src[k];}),srcCols):'<div class="st-empty">Нет данных</div>')+'</div>'
-        +'<div class="st-card"><div class="st-card-t">Скорость ответа на заявку'+(spAll.length?'<span>обычно — '+dur(spAll[Math.floor(spAll.length/2)])+'</span>':'')+'</div>'
-          +(spK.length?'<div class="st-ch" style="height:'+Math.max(150,spK.length*34+40)+'px"><canvas id="anSpeed" role="img" aria-label="Скорость ответа по менеджерам"></canvas></div>':'<div class="st-empty">Появится, когда менеджеры начнут брать заявки в работу</div>')+'</div>'
       +'</div>'
       +'<div class="st-grid2">'
-        +'<div class="st-card"><div class="st-card-t">Причины отказов'+(lost.length?'<span>'+lost.length+' '+plural(lost.length,'сделка','сделки','сделок')+(lostSum?' на '+short(lostSum)+' ₽':'')+'</span>':'')+'</div>'
+        +'<div class="st-card"><div class="st-card-t">Скорость ответа на заявки с сайта'+(spAll.length||spWait?'<span>'+(spAll.length?'обычно — '+dur(spAll[Math.floor(spAll.length/2)]):'')+(spAll.length&&spWait?' · ':'')+(spWait?'без ответа — '+spWait:'')+'</span>':'')+'</div>'
+          +(spK.length?'<div class="st-ch" style="height:'+Math.max(150,spK.length*34+40)+'px"><canvas id="anSpeed" role="img" aria-label="Скорость ответа по менеджерам"></canvas></div>':'<div class="st-empty">Появится, когда менеджеры начнут брать заявки в работу</div>')+'</div>'
+        +(cs&&!cs.ok?'':'<div class="st-card"><div class="st-card-t">Скорость ответа в чатах'+(cs&&(cs.n||cs.wait)?'<span>'+(cs.n?'обычно — '+dur(N(cs.med)):'')+(cs.n&&cs.wait?' · ':'')+(cs.wait?'без ответа — '+cs.wait:'')+'</span>':'')+'</div>'
+          +(!cs?'<div class="st-empty">Считаем…</div>':csR.length?'<div class="st-ch" style="height:'+Math.max(150,csR.length*34+40)+'px"><canvas id="anChatSpeed" role="img" aria-label="Скорость ответа в чатах по сотрудникам"></canvas></div>':'<div class="st-empty">Появится, когда клиенты напишут в подключённые чаты и вы ответите</div>')+'</div>')
+      +'</div>'
+      +'<div class="st-grid2">'
+        +'<div class="st-card"><div class="st-card-t">Причины отказов'+(lost.length?'<span>'+lost.length+' '+plural(lost.length,'сделка','сделки','сделок')+(lostSum?' на '+money(lostSum):'')+'</span>':'')+'</div>'
           +(lrK.length?'<div class="st-ch" style="height:'+Math.max(150,lrK.length*34+40)+'px"><canvas id="anLost" role="img" aria-label="Причины отказов"></canvas></div>':'<div class="st-empty">Отказов нет. Когда сделку переводят в «Отказ», программа спросит причину</div>')+'</div>'
         +'<div class="st-card"><div class="st-card-t">Сезонность<span><i class="st-dot" style="background:#2563eb"></i>'+y+' <i class="st-dot st-dash"></i>'+(y-1)+'</span></div><div class="st-ch" style="height:'+Math.max(190,lrK.length*34+40)+'px"><canvas id="anSea" role="img" aria-label="Этот год и прошлый по месяцам"></canvas></div></div>'
       +'</div>'
       +'<div class="st-grid2">'
         +'<div class="st-card"><div class="st-card-t">По менеджерам<span>сумма выполненных сделок</span></div>'+(rmK.length?'<div class="st-ch" style="height:240px"><canvas id="anMgr" role="img" aria-label="Выполненные сделки по менеджерам"></canvas></div>':'<div class="st-empty">Нет данных</div>')+'</div>'
-        +'<div class="st-card"><div class="st-card-t">Топ клиентов по сумме КП</div>'+(tc.length?'<table class="an-clients-table wh-tbl"><thead><tr><th>#</th><th>Клиент</th><th>Телефон</th><th>КП</th><th>Сумма</th></tr></thead><tbody>'
-          +tc.map(function(c,i){return '<tr><td class="an-ct-num">'+(i+1)+'</td><td>'+E(c.n)+'</td><td style="color:var(--text3);font-size:12px">'+E(c.p)+'</td><td class="an-ct-cnt">'+c.c+'</td><td class="an-ct-rev">'+money(c.s)+'</td></tr>';}).join('')+'</tbody></table>':'<div class="st-empty">Нет данных за период</div>')+'</div>'
+        +'<div class="st-card"><div class="st-card-t">Топ клиентов<span>сумма сделок без отказов</span></div>'+(tc.length?'<table class="an-clients-table wh-tbl"><thead><tr><th>#</th><th>Клиент</th><th>Телефон</th><th>Сделок</th><th>Сумма</th></tr></thead><tbody>'
+          +tc.map(function(c,i){return '<tr><td class="an-ct-num">'+(i+1)+'</td><td>'+E(c.n)+'</td><td class="an-ct-ph">'+E(c.p)+'</td><td class="an-ct-cnt">'+c.c+'</td><td class="an-ct-rev">'+money(c.s)+'</td></tr>';}).join('')+'</tbody></table>':'<div class="st-empty">Нет данных за период</div>')+'</div>'
       +'</div>';
 
     loadChart().then(function(ok){
@@ -420,13 +448,14 @@
       spark('ansp1',MS.slice(-7).map(function(m){return m.made;}),'#6366f1');
       spark('ansp3',MS.slice(-7).map(function(m){return m.done?m.doneSum/m.done:0;}),'#7c3aed');
       spark('ansp4',MS.slice(-7).map(function(m){return m.done;}),'#16a34a');
-      spark('ansp5',MS.slice(-7).map(function(m){return m.made?Math.round(m.adv/m.made*100):0;}),'#ea580c');
+      spark('ansp5',MS.slice(-7).map(function(m){return m.kp?Math.round(m.adv/m.kp*100):0;}),'#ea580c');
       spark('ansp6',MS.slice(-7).map(function(m){var a=m.a,b=m.b;return contacts.filter(function(c){return inP(D(c.created_at),a,b);}).length;}),'#ec4899');
       var labs=MS.map(function(m){return m.l;});
-      if(showMoney)area('anRev',labs,MS.map(function(m){return m.rev;}),'#2563eb',function(v){return money(v);},function(i){var m=MS[i.dataIndex];return 'КП создано: '+m.made+' · выполнено: '+m.done;});
-      else vbars('anRev',labs,MS.map(function(m){return m.done;}),'#4ade80','#16a34a',null,function(i){return 'КП создано: '+MS[i.dataIndex].made;});
+      if(showMoney)area('anRev',labs,MS.map(function(m){return m.rev;}),'#2563eb',function(v){return money(v);},function(i){var m=MS[i.dataIndex];return 'Обращений: '+m.made+' · выполнено: '+m.done;});
+      else vbars('anRev',labs,MS.map(function(m){return m.done;}),'#4ade80','#16a34a',null,function(i){return 'Обращений: '+MS[i.dataIndex].made;});
       if(made.length)donut('anSt',ST.map(function(s){return s[1];}),stData,stCols,String(made.length),plural(made.length,'сделка','сделки','сделок'));
-      if(srcK.length)donut('anSrc',srcK,srcK.map(function(k){return src[k];}),srcCols.slice(0,srcK.length),String(made.length),'обращений');
+      if(srcK.length){var srcN=srcK.reduce(function(t,k){return t+src[k];},0);donut('anSrc',srcK,srcK.map(function(k){return src[k];}),srcCols.slice(0,srcK.length),String(srcN),plural(srcN,'обращение','обращения','обращений'));}
+      if(csR.length)hbars('anChatSpeed',csR.map(function(x){return x.n;}),csR.map(function(x){return Math.round(N(x.v));}),'#a5b4fc','#4f46e5',dur);
       if(spK.length)hbars('anSpeed',spK.map(function(x){return x.n;}),spK.map(function(x){return Math.round(x.v);}),'#93c5fd','#2563eb',dur);
       if(lrK.length)hbars('anLost',lrK,lrK.map(function(k){return lr[k];}),'#cbd5e1','#64748b',null);
       var so=baseOpts(t,showMoney?function(v){return money(v);}:function(v){return money(v);});
@@ -435,7 +464,7 @@
       draw('anSea',{type:'line',plugins:[shadow],data:{labels:MN,datasets:[
         {data:sea[0].map(function(v,i){return i>now.getMonth()?null:v;}),borderColor:'#2563eb',borderWidth:3,tension:.42,fill:true,backgroundColor:vgrad('#2563eb',.28,0),pointRadius:3,pointBackgroundColor:t.surface,pointBorderColor:'#2563eb',pointBorderWidth:2},
         {data:sea[1],borderColor:'#a78bfa',borderWidth:2,borderDash:[6,5],tension:.42,fill:false,pointRadius:0}]},options:so});
-      if(rmK.length)vbars('anMgr',rmK,rmK.map(function(k){return rm[k].s;}),'#60a5fa','#1d4ed8',function(v){return money(v);},function(i){var x=rm[rmK[i.dataIndex]];return 'КП создано: '+x.c+' · выполнено: '+x.d;});
+      if(rmK.length)vbars('anMgr',rmK,rmK.map(function(k){return rm[k].s;}),'#60a5fa','#1d4ed8',function(v){return money(v);},function(i){var x=rm[rmK[i.dataIndex]];return 'Обращений: '+x.c+' · выполнено: '+x.d;});
     });
   }
 

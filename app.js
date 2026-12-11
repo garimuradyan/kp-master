@@ -1252,9 +1252,9 @@ async function saveToHistory(){
     editLog=prev.concat([{name:respName,at:new Date().toISOString()}]);
     window._kpEditSourceId=null;window._kpEditBaseLog=null;
   }
-  var entry={num:num,date:new Date().toLocaleDateString('ru-RU'),clientName:c.name,clientPhone:c.phone,total:t.grand,servicesCount:services.length,services:JSON.parse(JSON.stringify(services)),equipment:JSON.parse(JSON.stringify(equipment)),extraStages:JSON.parse(JSON.stringify(extraStages)),client:Object.assign({},c),discount:{val:parseFloat(document.getElementById('discountVal').value)||0,type:document.getElementById('discountType').value},responsible_name:respName,status:existingStatus};
+  var entry={num:num,date:new Date().toLocaleDateString('ru-RU'),clientName:c.name,clientPhone:c.phone,total:t.total,prepay:t.prepay,servicesCount:services.length,services:JSON.parse(JSON.stringify(services)),equipment:JSON.parse(JSON.stringify(equipment)),extraStages:JSON.parse(JSON.stringify(extraStages)),client:Object.assign({},c),discount:{val:parseFloat(document.getElementById('discountVal').value)||0,type:document.getElementById('discountType').value},responsible_name:respName,status:existingStatus};
   if(editLog.length)entry.edit_log=editLog;
-  var args=Object.assign(rpcAuthParams(),{p_client_name:c.name,p_client_phone:c.phone,p_total:t.grand,p_data:entry});
+  var args=Object.assign(rpcAuthParams(),{p_client_name:c.name,p_client_phone:c.phone,p_total:t.total,p_data:entry});
   var res=await sb.rpc('kp_save_quote',args);
   if(res.error||rpcFailed(res)){toast(rpcMsg(res,'Ошибка сохранения'),'error');return;}
   entry.id=res.data.id;if(res.data.num)entry.num=res.data.num;historyData.unshift(entry);window._kpLastSaved={num:entry.num,phone:c.phone||''};window._kpDraftNum=null;updateHistoryBadge();hideUpdateKpBtn();toast('КП сохранено ✓','success');
@@ -1274,7 +1274,7 @@ async function updateToHistory(){
   var entry=Object.assign({},existingH,{
     date:new Date().toLocaleDateString('ru-RU'),
     clientName:c.name,clientPhone:c.phone,
-    total:t.grand,servicesCount:services.length,
+    total:t.total,prepay:t.prepay,servicesCount:services.length,
     services:JSON.parse(JSON.stringify(services)),
     equipment:JSON.parse(JSON.stringify(equipment)),
     extraStages:JSON.parse(JSON.stringify(extraStages)),
@@ -1285,7 +1285,7 @@ async function updateToHistory(){
   });
   var oldId=window._kpEditSourceId;
   // правим ту же сделку (номер, связи с чатами, выездами и 1С остаются)
-  var saveArgs=Object.assign(rpcAuthParams(),{p_quote_id:oldId,p_client_name:c.name,p_client_phone:c.phone,p_total:t.grand,p_data:entry});
+  var saveArgs=Object.assign(rpcAuthParams(),{p_quote_id:oldId,p_client_name:c.name,p_client_phone:c.phone,p_total:t.total,p_data:entry});
   var saveRes=await sb.rpc('kp_replace_quote',saveArgs);
   if(saveRes.error||rpcFailed(saveRes)){toast(rpcMsg(saveRes,'Ошибка сохранения'),'error');return;}
   entry.id=saveRes.data.id;if(saveRes.data.num)entry.num=saveRes.data.num;
@@ -1670,6 +1670,7 @@ function loadFromHistory(id){
   equipment=JSON.parse(JSON.stringify(h.equipment||[]));
   extraStages=JSON.parse(JSON.stringify(h.extraStages||[]));
   if(h.discount){document.getElementById('discountVal').value=h.discount.val||'';document.getElementById('discountType').value=h.discount.type||'percent';}
+  if(document.getElementById('prepayVal'))document.getElementById('prepayVal').value=h.prepay>0?h.prepay:'';
   showPage('new',null);
   jumpStep(2);renderEquipment();renderServices();showUpdateKpBtn();toast('КП загружено ✓','success');
 }
@@ -1688,6 +1689,7 @@ function copyFromHistory(id){
   equipment=JSON.parse(JSON.stringify(h.equipment||[]));
   extraStages=JSON.parse(JSON.stringify(h.extraStages||[]));
   if(h.discount){document.getElementById('discountVal').value=h.discount.val||'';document.getElementById('discountType').value=h.discount.type||'percent';}
+  if(document.getElementById('prepayVal'))document.getElementById('prepayVal').value=h.prepay>0?h.prepay:'';
   showPage('new',null);
   jumpStep(2);renderEquipment();renderServices();hideUpdateKpBtn();toast('Копия КП создана ✓','success');
 }
@@ -1881,7 +1883,7 @@ function normalizeLineItems(){
   extraStages=(Array.isArray(extraStages)?extraStages:[]).map(function(st){return{title:String((st&&st.title)||'').slice(0,60),items:(Array.isArray(st&&st.items)?st.items:[]).map(function(x){return{name:String((x&&x.name)||'').slice(0,120),price:clampMoneyValue(x&&x.price),qty:clampQtyValue(x&&x.qty),unit:normalizeUnit(x&&x.unit),locked:!!(x&&x.locked)};})};});
 }
 function getClientData(){return{name:document.getElementById('c-name').value.trim(),phone:getPhoneWithDialCode('c-phone'),email:document.getElementById('c-email').value.trim(),city:document.getElementById('c-city').value.trim(),addr:document.getElementById('c-addr').value.trim(),notes:document.getElementById('c-notes').value.trim()};}
-function getTotals(){normalizeLineItems();var worksSub=services.reduce(function(s,x){return s+clampMoneyValue(x.price)*clampQtyValue(x.qty);},0);extraStages.forEach(function(stage){stage.items.forEach(function(x){worksSub+=clampMoneyValue(x.price)*clampQtyValue(x.qty);});});var equipmentSub=equipment.reduce(function(s,x){return s+clampMoneyValue(x.price)*clampQtyValue(x.qty);},0);var sub=worksSub+equipmentSub;var dv=clampMoneyValue(document.getElementById('discountVal').value)||0;var dt=document.getElementById('discountType').value;var disc=dv>0?(dt==='percent'?sub*Math.min(dv,100)/100:Math.min(dv,sub)):0;var prepay=Math.min(clampMoneyValue(document.getElementById('prepayVal')?document.getElementById('prepayVal').value:0)||0,sub);return{worksSubtotal:worksSub,equipmentSubtotal:equipmentSub,subtotal:sub,discount:disc,prepay:prepay,grand:Math.max(0,sub-disc-prepay)};}
+function getTotals(){normalizeLineItems();var worksSub=services.reduce(function(s,x){return s+clampMoneyValue(x.price)*clampQtyValue(x.qty);},0);extraStages.forEach(function(stage){stage.items.forEach(function(x){worksSub+=clampMoneyValue(x.price)*clampQtyValue(x.qty);});});var equipmentSub=equipment.reduce(function(s,x){return s+clampMoneyValue(x.price)*clampQtyValue(x.qty);},0);var sub=worksSub+equipmentSub;var dv=clampMoneyValue(document.getElementById('discountVal').value)||0;var dt=document.getElementById('discountType').value;var disc=dv>0?(dt==='percent'?sub*Math.min(dv,100)/100:Math.min(dv,sub)):0;var prepay=Math.min(clampMoneyValue(document.getElementById('prepayVal')?document.getElementById('prepayVal').value:0)||0,sub);return{worksSubtotal:worksSub,equipmentSubtotal:equipmentSub,subtotal:sub,discount:disc,prepay:prepay,total:Math.max(0,sub-disc),grand:Math.max(0,sub-disc-prepay)};}
 var MONEY_LIMIT=99999999;
 var QTY_LIMIT=9999;
 var MONEY_DIGITS=8;
@@ -2935,6 +2937,24 @@ function filterDeals(type,btn){
 
 function filterDealsSearch(val){_dealsSearch=val;_dealsShown=100;renderDealsPage();}
 
+// Блоки разделов в карточке сделки (выезды, гарантия, склад, 1С, чаты, история, заявка).
+// Раздел подключает свой блок один раз: kpDealBlock('имя', порядок, function(h, slot){…}).
+// При каждом открытии карточка создаёт каждому блоку своё место в постоянном порядке,
+// блок пишет только в него (позже — через kpDealSlot('имя')). Имя — ключ, поэтому блок не может повториться.
+// Порядок меньше 0 — над строками сделки.
+var _kpDealBlocks={};
+function kpDealBlock(name,order,fn){_kpDealBlocks[name]={order:order,fn:fn};}
+function kpDealSlot(name){return document.querySelector('#dpBody > .dp-slot[data-block="'+name+'"]');}
+function _kpDealBlocksRun(h,body){
+  if(!body||!h)return;
+  var full=(window.historyData||[]).find(function(x){return String(x.id)===String(h.id);})||h,first=body.firstChild;
+  Object.keys(_kpDealBlocks).sort(function(a,b){return _kpDealBlocks[a].order-_kpDealBlocks[b].order;}).forEach(function(k){
+    var slot=document.createElement('div');slot.className='dp-slot';slot.setAttribute('data-block',k);
+    if(_kpDealBlocks[k].order<0)body.insertBefore(slot,first);else body.appendChild(slot);
+    try{_kpDealBlocks[k].fn(full,slot);}catch(e){console.error('Блок карточки сделки «'+k+'»:',e);}
+  });
+}
+
 function openDealPanel(hJson){
   var h;
   try{h=typeof hJson==='string'?JSON.parse(hJson):hJson;}catch(e){return;}
@@ -2949,9 +2969,11 @@ function openDealPanel(hJson){
   if(body)body.innerHTML='<div class="dp-row"><span>Телефон:</span><span>'+esc(h.clientPhone||'—')+'</span></div>'+
     '<div class="dp-row"><span>Адрес:</span><span>'+esc((h.client&&h.client.addr)||h.clientAddress||'—')+'</span></div>'+
     '<div class="dp-row"><span>Сумма:</span><span>'+_fmtShort(h.total||0)+'</span></div>'+
+    (h.prepay>0?'<div class="dp-row"><span>Предоплата по КП:</span><span>'+_fmtShort(h.prepay)+'</span></div>':'')+
     '<div class="dp-row"><span>КП №:</span><span>'+esc(h.num||'—')+'</span></div>'+
     (h.responsible_name?'<div class="dp-row"><span>Ответственный:</span><span class="dp-resp">'+esc(h.responsible_name)+'</span></div>':'')+
     editInfo;
+  _kpDealBlocksRun(h,body);
   var dp=document.getElementById('dealPanel');if(dp)dp.classList.add('open');
 }
 

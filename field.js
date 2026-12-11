@@ -425,35 +425,25 @@
   }
 
   /* ── в карточке сделки: что поменялось на выездах (было по КП → стало по факту) ── */
-  setTimeout(function hookDeal(){
-    if(typeof window.openDealPanel!=='function'){setTimeout(hookDeal,500);return;}
-    if(window.openDealPanel.__kpFact)return;
-    var orig=window.openDealPanel;
-    window.openDealPanel=function(hJson){
-      var r=orig.apply(this,arguments);
+  kpDealBlock('field', 10, function(h,slot){
       try{
-        var h=typeof hJson==='string'?JSON.parse(hJson):hJson;
-        if(h&&h.id){var full=(window.historyData||[]).find(function(x){return String(x.id)===String(h.id);});if(full)h=full;}
-        var ch=(h&&h.fieldChanges)||[],body=document.getElementById('dpBody');
-        var acts=[];(window.getScheduleJobs?getScheduleJobs():[]).forEach(function(j){
-          var f=j.field||{};if(!(f.acts&&f.acts.length))return;
-          if(String(f.dealId||'')===String(h.id)||(j.quoteSnapshot&&String(j.quoteSnapshot.quoteNum||'')===String(h.num||'')&&h.num))
-            actsOf(j).forEach(function(a){acts.push(a);});
-        });
-        if(body&&acts.length)body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Акты на диске компании</div>'+acts.map(function(a){
-          return '<button class="fin-link" style="text-align:left" onclick="kpDisk.open(\''+q(a.path)+'\')">' + kpIco('file') + ' '+(a.kind==='corrected'?'Исправленный (без подписи клиента)':'Подписанный клиентом')+' · '+dt(a.at)+'</button>';}).join('')+'</div>');
-        if(body&&ch.length){
-          var orig0=h.kpOriginal&&h.kpOriginal.total!=null?Number(h.kpOriginal.total):null;
-          body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Изменения на выезде</div>'+ch.map(function(c){
-            return '<div class="dp-fact-row"><div>'+E(c.lines||'')+'</div><div class="fin-muted fin-small">'+E(c.by||c.master||'')+' · '+dt(c.at)+' · '+
-              (Number(c.diff)>=0?'+':'−')+fmtR(Math.abs(Number(c.diff)||0))+'</div></div>';
-          }).join('')+(orig0!=null?'<div class="fin-muted fin-small">По КП было: '+fmtR(orig0)+' · сейчас: '+fmtR(Number(h.total)||0)+'</div>':'')+'</div>');
-        }
-      }catch(e){}
-      return r;
-    };
-    window.openDealPanel.__kpFact=true;
-  },400);
+      var ch=(h&&h.fieldChanges)||[],body=slot;
+      var acts=[];(window.getScheduleJobs?getScheduleJobs():[]).forEach(function(j){
+        var f=j.field||{};if(!(f.acts&&f.acts.length))return;
+        if(String(f.dealId||'')===String(h.id)||(j.quoteSnapshot&&String(j.quoteSnapshot.quoteNum||'')===String(h.num||'')&&h.num))
+          actsOf(j).forEach(function(a){acts.push(a);});
+      });
+      if(body&&acts.length)body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Акты на диске компании</div>'+acts.map(function(a){
+        return '<button class="fin-link" style="text-align:left" onclick="kpDisk.open(\''+q(a.path)+'\')">' + kpIco('file') + ' '+(a.kind==='corrected'?'Исправленный (без подписи клиента)':'Подписанный клиентом')+' · '+dt(a.at)+'</button>';}).join('')+'</div>');
+      if(body&&ch.length){
+        var orig0=h.kpOriginal&&h.kpOriginal.total!=null?Number(h.kpOriginal.total):null;
+        body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Изменения на выезде</div>'+ch.map(function(c){
+          return '<div class="dp-fact-row"><div>'+E(c.lines||'')+'</div><div class="fin-muted fin-small">'+E(c.by||c.master||'')+' · '+dt(c.at)+' · '+
+            (Number(c.diff)>=0?'+':'−')+fmtR(Math.abs(Number(c.diff)||0))+'</div></div>';
+        }).join('')+(orig0!=null?'<div class="fin-muted fin-small">По КП было: '+fmtR(orig0)+' · сейчас: '+fmtR(Number(h.total)||0)+'</div>':'')+'</div>');
+      }
+    }catch(e){}
+  });
 
   /* ── ссылка из Telegram: …/#job-123 открывает выезд ── */
   var pendingJob=(location.hash.match(/^#job-(\d+)$/)||[])[1]||null;

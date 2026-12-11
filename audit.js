@@ -65,10 +65,9 @@
   /* ── Сделка → «История» ── */
   var shown=null;
   function dealBlock(id){
-    var body=document.getElementById('dpBody');
-    var old=document.getElementById('dpAudit');if(old)old.remove();
+    var body=kpDealSlot('audit');
     if(!body||!canDeals()||shown!==id)return;
-    body.insertAdjacentHTML('beforeend','<div class="dp-fact au-deal" id="dpAudit"><button class="au-toggle" onclick="kpAuditDeal('+(+id)+')" aria-expanded="false">История сделки <span aria-hidden="true">›</span></button><div id="dpAuditList"></div></div>');
+    body.innerHTML=('<div class="dp-fact au-deal" id="dpAudit"><button class="au-toggle" onclick="kpAuditDeal('+(+id)+')" aria-expanded="false">История сделки <span aria-hidden="true">›</span></button><div id="dpAuditList"></div></div>');
   }
   async function dealLoad(id){
     var box=document.getElementById('dpAuditList'),btn=document.querySelector('#dpAudit .au-toggle');
@@ -82,18 +81,7 @@
     box.innerHTML=items.length?'<div class="au-list">'+items.map(function(i){return row(i,false);}).join('')+'</div>'
       :'<div class="fin-muted fin-small">Действий пока нет</div>';
   }
-  setTimeout(function hook(){
-    if(typeof window.openDealPanel!=='function'){setTimeout(hook,500);return;}
-    if(window.openDealPanel.__kpAudit)return;
-    var orig=window.openDealPanel;
-    window.openDealPanel=function(hJson){
-      var r=orig.apply(this,arguments);
-      try{var h=typeof hJson==='string'?JSON.parse(hJson):hJson;shown=h&&h.id||null;if(shown)setTimeout(function(){dealBlock(shown);},60);}catch(e){}
-      return r;
-    };
-    Object.keys(orig).forEach(function(k){window.openDealPanel[k]=orig[k];});
-    window.openDealPanel.__kpAudit=true;
-  },1100);
+  kpDealBlock('audit', 60, function(h){shown=h&&h.id||null;if(shown)dealBlock(shown);});
 
   Object.assign(window,{kpAuditRenderCard:renderCard,kpAuditFilter:filter,kpAuditRestore:restore,kpAuditDeal:dealLoad});
 })();

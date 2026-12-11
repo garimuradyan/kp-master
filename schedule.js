@@ -690,7 +690,7 @@
   function storageKey(){return 'kp_schedule_'+(window.currentKeyId || localStorage.getItem('kp_key_id') || 'guest');}
   function normalizeWorksFromQuoteSnapshot(q){return JSON.parse(JSON.stringify((q && q.services) || []));}
   function normalizeEquipmentFromQuoteSnapshot(q){return JSON.parse(JSON.stringify((q && q.equipment) || []));}
-  function quoteTotal(q){return (q && q.totals && parseFloat(q.totals.grand)) || (calcItemsTotal(normalizeWorksFromQuoteSnapshot(q))+calcItemsTotal(normalizeEquipmentFromQuoteSnapshot(q)));}
+  function quoteTotal(q){return (q && q.totals && (parseFloat(q.totals.total) || parseFloat(q.totals.grand))) || (calcItemsTotal(normalizeWorksFromQuoteSnapshot(q))+calcItemsTotal(normalizeEquipmentFromQuoteSnapshot(q)));}
   function normalizeItemsFromJob(job){
     if(job && Array.isArray(job.items) && job.items.length) return JSON.parse(JSON.stringify(job.items));
     if(job && job.quoteSnapshot) return normalizeWorksFromQuoteSnapshot(job.quoteSnapshot);

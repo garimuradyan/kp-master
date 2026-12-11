@@ -296,19 +296,7 @@
   }
 
   // встраиваемся в карточку сделки, не переписывая её
-  setTimeout(function hook(){
-    if(typeof window.openDealPanel!=='function'){setTimeout(hook,500);return;}
-    if(window.openDealPanel.__kpLead)return;
-    var orig=window.openDealPanel;
-    window.openDealPanel=function(hJson){
-      orig.apply(this,arguments);
-      var h;try{h=typeof hJson==='string'?JSON.parse(hJson):hJson;}catch(e){return;}
-      if(h&&h.id){var full=(window.historyData||[]).find(function(x){return String(x.id)===String(h.id);});if(full)h=full;}
-      var body=document.getElementById('dpBody');
-      if(body&&h&&h.source==='lead')body.insertAdjacentHTML('afterbegin',dealBlock(h));
-    };
-    window.openDealPanel.__kpLead=true;
-  },300);
+  kpDealBlock('lead', -10, function(h,slot){if(h&&h.source==='lead')slot.innerHTML=dealBlock(h);});
 
   setTimeout(function wait(){if(window.currentKeyId&&document.body.dataset.crmRole&&window.sb)startLive();else setTimeout(wait,1500);},2000);
 

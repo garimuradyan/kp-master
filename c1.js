@@ -432,8 +432,7 @@
   function stLine(okv,text,wait){return '<div class="c1-step"><span class="c1-dot '+(okv?'c1-dot-ok':wait?'c1-dot-wait':'')+'">'+(okv?'✓':wait?'…':'')+'</span><span>'+text+'</span></div>';}
   async function dealBlock(id){
     var c=await loadConf();
-    var body=document.getElementById('dpBody');
-    var old=document.getElementById('dpC1');if(old)old.remove();
+    var body=kpDealSlot('c1');if(body)body.innerHTML='';
     if(!c||!c.enabled||!body||dealShown!==id)return;
     var h=findDeal(id);if(!h)return;
     var s=S(),x=h.c1,orgs=(c.meta&&c.meta.orgs)||[],html='';
@@ -462,7 +461,7 @@
         +'<button class="btn btn-ghost btn-sm" id="c1StBtn" onclick="kpC1Status('+Number(h.id)+')">Обновить статус</button></div>'
         +(x.checkedAt?'<div class="c1-small fin-muted">проверено '+esc(dt(x.checkedAt))+'</div>':'');
     }
-    body.insertAdjacentHTML('beforeend','<div class="dp-fact c1-deal" id="dpC1"><div class="dp-fact-h">1С</div>'+html+'</div>');
+    body.innerHTML=('<div class="dp-fact c1-deal" id="dpC1"><div class="dp-fact-h">1С</div>'+html+'</div>');
   }
   function refreshDeal(){var dp=document.getElementById('dealPanel');if(dp&&dp.classList.contains('open')&&dealShown)dealBlock(dealShown);}
   function applyDeal(id,r){
@@ -526,18 +525,7 @@
     applyDeal(id,r);
     if(r.status){var st=STAGES.find(function(x){return x[0]===r.status;});if(st)toast('Сделка перешла на этап «'+st[1]+'»','success');}
   }
-  setTimeout(function hookDeal(){
-    if(typeof window.openDealPanel!=='function'){setTimeout(hookDeal,500);return;}
-    if(window.openDealPanel.__kpC1)return;
-    var orig=window.openDealPanel;
-    window.openDealPanel=function(hJson){
-      var r=orig.apply(this,arguments);
-      try{var h=typeof hJson==='string'?JSON.parse(hJson):hJson;dealShown=h&&h.id||null;if(dealShown&&canSend()){pending={};dealBlock(dealShown);}}catch(e){}
-      return r;
-    };
-    Object.keys(orig).forEach(function(k){window.openDealPanel[k]=orig[k];});
-    window.openDealPanel.__kpC1=true;
-  },900);
+  kpDealBlock('c1', 40, function(h){dealShown=h&&h.id||null;if(dealShown&&canSend()){pending={};dealBlock(dealShown);}});
   setTimeout(function wait(){
     if(!(window.currentKeyId&&document.body.dataset.crmRole&&window.sb)){setTimeout(wait,1500);return;}
     if(canSend())loadConf();

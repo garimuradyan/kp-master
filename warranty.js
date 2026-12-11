@@ -166,27 +166,17 @@
 
   /* ── кнопка в карточке сделки ── */
   function wrapDeal() {
-    if (typeof window.openDealPanel !== 'function') return false;
-    if (window.openDealPanel.__war) return true;
-    var orig = window.openDealPanel;
-    window.openDealPanel = function (hJson) {
-      var r = orig.apply(this, arguments);
-      try {
-        var h = typeof hJson === 'string' ? JSON.parse(hJson) : hJson;
-        var body = document.getElementById('dpBody');
-        if (body && h && h.id && h.num && isStaff()) {
-          var past = warJobs(h.num);
-          body.insertAdjacentHTML('beforeend', '<div class="dp-fact wr-dp">' +
-            (past.length ? '<div class="dp-fact-h">Гарантийные обращения</div>' + past.map(function (j) {
-              var res = j.field && j.field.warranty;
-              return '<div class="fin-row"><span>' + d2(j.date) + ' · ' + E(((j.warranty || {}).complaint || []).join(', ') || 'обращение') + '</span><span>' + E(res ? RL[res.reason] : 'итога нет') + '</span></div>';
-            }).join('') : '') +
-            (typeof kpCanEditKP === 'function' && kpCanEditKP() ? '<button class="btn btn-ghost btn-sm" data-wr-case="' + E(h.id) + '">' + kpIco('shield') + ' Гарантийное обращение</button>' : '') + '</div>');
-        }
-      } catch (e) {}
-      return r;
-    };
-    window.openDealPanel.__war = true;
+    if (typeof window.kpDealBlock !== 'function') return false;
+    kpDealBlock('warranty', 20, function (h, slot) {
+      if (!(h && h.id && h.num && isStaff())) return;
+      var past = warJobs(h.num);
+      slot.innerHTML = '<div class="dp-fact wr-dp">' +
+          (past.length ? '<div class="dp-fact-h">Гарантийные обращения</div>' + past.map(function (j) {
+        var res = j.field && j.field.warranty;
+        return '<div class="fin-row"><span>' + d2(j.date) + ' · ' + E(((j.warranty || {}).complaint || []).join(', ') || 'обращение') + '</span><span>' + E(res ? RL[res.reason] : 'итога нет') + '</span></div>';
+          }).join('') : '') +
+          (typeof kpCanEditKP === 'function' && kpCanEditKP() ? '<button class="btn btn-ghost btn-sm" data-wr-case="' + E(h.id) + '">' + kpIco('shield') + ' Гарантийное обращение</button>' : '') + '</div>';
+    });
     return true;
   }
 

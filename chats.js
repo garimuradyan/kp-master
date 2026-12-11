@@ -675,27 +675,16 @@
   async function dealBlock(id){
     dealShown=id;
     var r=await rpc('kp_chat_list',{p_quote_id:id});
-    var body=document.getElementById('dpBody');
+    var body=kpDealSlot('chats');
     if(!ok(r)||!body||dealShown!==id||!window._dealsActiveDeal||String(_dealsActiveDeal.id)!==String(id))return;
-    var old=document.getElementById('dpChats');if(old)old.remove();
     var items=r.data.items||[];
-    body.insertAdjacentHTML('beforeend','<div class="dp-fact dp-chats" id="dpChats"><div class="dp-fact-h">Переписка с клиентом</div>'
+    body.innerHTML=('<div class="dp-fact dp-chats" id="dpChats"><div class="dp-fact-h">Переписка с клиентом</div>'
       +(items.length?items.map(function(c){return '<button class="dp-chat" onclick="kpChatFromDeal('+Number(c.id)+')">'+chIcon(c.channel)+'<span><b>'+esc((CH[c.channel]||CH.test).n)+'</b> · '+when(c.lastAt)
         +(c.unread?' <span class="ch-unread">'+c.unread+'</span>':'')+'<br><small>'+esc(c.lastText||'')+'</small></span></button>';}).join('')
         :'<span class="fin-muted fin-small">Чатов с этой сделкой нет. Чат привязывается в разделе «Чаты» → «Привязать».</span>')+'</div>');
   }
   function dealBlockRefresh(){var dp=document.getElementById('dealPanel');if(dp&&dp.classList.contains('open')&&dealShown)dealBlock(dealShown);}
-  setTimeout(function hookDeal(){
-    if(typeof window.openDealPanel!=='function'){setTimeout(hookDeal,500);return;}
-    if(window.openDealPanel.__kpChat)return;
-    var orig=window.openDealPanel;
-    window.openDealPanel=function(hJson){
-      var r=orig.apply(this,arguments);
-      try{var h=typeof hJson==='string'?JSON.parse(hJson):hJson;if(h&&h.id&&canSee())dealBlock(h.id);}catch(e){}
-      return r;
-    };
-    window.openDealPanel.__kpChat=true;
-  },700);
+  kpDealBlock('chats', 50, function(h){if(h&&h.id&&canSee())dealBlock(h.id);});
 
   /* ── Ссылка #chat-123 ── */
   var pending=(location.hash.match(/^#chat-(\d+)$/)||[])[1]||null,ready=false;

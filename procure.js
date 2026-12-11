@@ -453,23 +453,13 @@
     msg('Резерв снят'); await load(true); render();
   }
   function wrapDeal() {
-    if (typeof window.openDealPanel !== 'function') return false;
-    if (window.openDealPanel.__pc) return true;
-    var orig = window.openDealPanel;
-    window.openDealPanel = function (hJson) {
-      var r = orig.apply(this, arguments);
-      try {
-        var h = typeof hJson === 'string' ? JSON.parse(hJson) : hJson;
-        var body = document.getElementById('dpBody'), rl = role();
-        if (body && h && h.num && (rl === 'director' || rl === 'admin' || rl === 'manager')) {
-          var full = dealById(h.id) || h;
-          body.insertAdjacentHTML('beforeend', '<div class="dp-fact pc-dp" id="pcDeal"><div class="dp-fact-h">Склад и закупки</div><div class="fin-muted fin-small">Проверяю склад…</div></div>');
-          dealBlock(full);
-        }
-      } catch (e) {}
-      return r;
-    };
-    window.openDealPanel.__pc = true;
+    if (typeof window.kpDealBlock !== 'function') return false;
+    kpDealBlock('procure', 30, function (h, slot) {
+      var rl = role();
+      if (!(h && h.num && (rl === 'director' || rl === 'admin' || rl === 'manager'))) return;
+      slot.innerHTML = '<div class="dp-fact pc-dp" id="pcDeal"><div class="dp-fact-h">Склад и закупки</div><div class="fin-muted fin-small">Проверяю склад…</div></div>';
+      dealBlock(dealById(h.id) || h);
+    });
     return true;
   }
 

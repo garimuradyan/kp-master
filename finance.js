@@ -32,7 +32,7 @@
   function findQuote(num){num=String(num);return quotes().filter(function(h){return String(h.num)===num;})[0]||null;}
 
   function lineSum(list){return (list||[]).reduce(function(s,x){return s+N(x.price)*(N(x.qty)||1);},0);}
-  // сумма КП без учёта предоплаты (в total предоплата уже вычтена)
+  // сумма КП: стоимость минус скидка, предоплату не вычитаем (с migration_48 так же хранится и total)
   function quoteRevenue(q){
     if(!q)return 0;
     var sub=lineSum(q.services)+lineSum(q.equipment);

@@ -88,37 +88,62 @@
   window.openScheduleModalFromQuote = function(){
     if(typeof validateClient === 'function' && !validateClient()) return;
     var extra = JSON.parse(JSON.stringify(window.extraStages || []));
-    // If KP has extra stages — show stage picker first
-    if(extra.length > 0){
-      _openStagePicker(extra);
+    // Есть доп. этапы или по этому КП уже есть выезды — сначала выбор этапов
+    var used = _stagesUsed(extra.length);
+    if(extra.length > 0 || used){
+      _openStagePicker(extra, used);
       return;
     }
     _openScheduleFromSelectedStages(null);
   };
 
-  function _openStagePicker(extraStages){
+  // Этапы этого КП, уже назначенные в выезды (кроме осмотра и гарантии): idx -> дата последнего выезда.
+  // Такие этапы в окне выбора по умолчанию без галочки — иначе работы и ЗП мастера посчитались бы второй раз.
+  function _stagesUsed(extraCnt){
+    var c = typeof getClientData === 'function' ? getClientData() : {};
+    var num = typeof window.kpCurrentQuoteNum === 'function' ? String(window.kpCurrentQuoteNum(c) || '') : '';
+    if(!num) return null;
+    var all = [0, -1], used = {}, any = false;
+    for(var i = 1; i <= extraCnt; i++) all.push(i);
+    scheduleJobs.forEach(function(j){
+      var qs = j.quoteSnapshot;
+      if(!qs || String(qs.quoteNum || '') !== num || j.visitType === 'inspection' || j.serviceOf) return;
+      any = true;
+      (Array.isArray(qs.selectedStages) ? qs.selectedStages : all).forEach(function(k){
+        var d = String(j.date || '');
+        if(!(k in used) || d > used[k]) used[k] = d;
+      });
+    });
+    return any ? used : null;
+  }
+
+  function _posN(n){var m=n%10,h=n%100;return n+' '+(m===1&&h!==11?'позиция':(m>=2&&m<=4&&(h<12||h>14)?'позиции':'позиций'));}
+
+  function _openStagePicker(extraStages, used){
+    used = used || {};
     var fmt = function(n){return Math.round(Number(n)||0).toLocaleString('ru-RU')+' ₽';};
     var allStages = [];
     var s1sum = (window.services||[]).reduce(function(s,x){return s+(parseFloat(x.price)||0)*(parseFloat(x.qty)||1);},0);
     var s1cnt = (window.services||[]).length;
-    allStages.push({idx:0, label:'Этап 1' + ((window.services||[]).length?'':' (пусто)'), subtitle:s1cnt+' позиций', sum:s1sum});
+    allStages.push({idx:0, label:'Этап 1' + ((window.services||[]).length?'':' (пусто)'), subtitle:_posN(s1cnt), sum:s1sum});
     extraStages.forEach(function(st,i){
       var sum=st.items.reduce(function(s,x){return s+(parseFloat(x.price)||0)*(parseFloat(x.qty)||1);},0);
-      allStages.push({idx:i+1, label:'Этап '+(i+2)+(st.title?' — '+st.title:''), subtitle:st.items.length+' позиций', sum:sum});
+      allStages.push({idx:i+1, label:'Этап '+(i+2)+(st.title?' — '+st.title:''), subtitle:_posN(st.items.length), sum:sum});
     });
     var eqSum = (window.equipment||[]).reduce(function(s,x){return s+(parseFloat(x.price)||0)*(parseFloat(x.qty)||1);},0);
     if((window.equipment||[]).length>0){
-      allStages.push({idx:-1, label:'Оборудование', subtitle:(window.equipment||[]).length+' позиций', sum:eqSum, alwaysOn:false});
+      allStages.push({idx:-1, label:'Оборудование', subtitle:_posN((window.equipment||[]).length), sum:eqSum, alwaysOn:false});
     }
     window.__stagePickerData = allStages;
     var list = document.getElementById('stagePickerList');
     if(!list) return;
+    var fmtD = function(d){var m = String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'.'+m[2]+'.'+m[1].slice(2) : '';};
     list.innerHTML = allStages.map(function(st){
-      var checked = st.alwaysOn !== false ? 'checked' : 'checked';
-      return '<label class="stage-picker-item selected" onclick="toggleStagePickerItem(this)">'
-        +'<input type="checkbox" checked data-idx="'+st.idx+'" onclick="event.stopPropagation()">'
-        +'<div class="stage-picker-item-info"><div class="stage-picker-item-name">'+st.label+'</div>'
-        +'<div class="stage-picker-item-count">'+st.subtitle+'</div></div>'
+      var was = (st.idx in used), on = !was;
+      return '<label class="stage-picker-item'+(on?' selected':'')+'" onclick="toggleStagePickerItem(this)">'
+        +'<input type="checkbox"'+(on?' checked':'')+' data-idx="'+st.idx+'" onclick="event.stopPropagation()">'
+        +'<div class="stage-picker-item-info"><div class="stage-picker-item-name">'+esc(st.label)+'</div>'
+        +'<div class="stage-picker-item-count">'+st.subtitle+(was?' · уже был выезд'+(used[st.idx]?' '+fmtD(used[st.idx]):''):'')+'</div></div>'
         +'<div class="stage-picker-item-sum">'+fmt(st.sum)+'</div>'
         +'</label>';
     }).join('');

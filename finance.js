@@ -44,14 +44,37 @@
 
   /* ── монтажи сделки ── */
   function jobNum(j){return j&&j.quoteSnapshot&&j.quoteSnapshot.quoteNum?String(j.quoteSnapshot.quoteNum):'';}
+  // Один выезд — одна сделка (то же правило в базе: kp_my_salary, kp_deal_snap, kp_save_deal_finance).
+  // Ручная привязка (jobIds сделки) главнее номера КП; по телефону — только если у клиента одно КП.
+  var ownCache=null;
+  function owners(){
+    if(ownCache)return ownCache;
+    var tk={},ph={};
+    Object.keys(fins).forEach(function(n){var ids=fins[n]&&fins[n].data&&fins[n].data.jobIds;if(Array.isArray(ids))ids.forEach(function(id){tk[String(id)]=n;});});
+    quotes().forEach(function(h){if(!h||h.spam||!h.num)return;var p=digits(h.clientPhone||(h.client&&h.client.phone));if(p.length<10)return;(ph[p]=ph[p]||{})[String(h.num)]=1;});
+    ownCache={tk:tk,ph:ph};setTimeout(function(){ownCache=null;},0);
+    return ownCache;
+  }
+  function phoneNums(p){var o=owners().ph[p];return o?Object.keys(o):[];}
+  function phoneJob(j){return !jobNum(j)&&!j.serviceOf;}
+  function qPhone(q){return digits(q.clientPhone||(q.client&&q.client.phone));}
+  // в какой сделке сейчас выезд ('' — ни в какой)
+  function jobOwner(j){
+    var o=owners(),n=o.tk[String(j.id)];if(n)return n;
+    n=jobNum(j);
+    if(n){var f=fins[n];return f&&f.data&&Array.isArray(f.data.jobIds)?'':n;}
+    if(j.serviceOf)return '';
+    var ns=phoneNums(digits(j.phone));return ns.length===1?ns[0]:'';
+  }
   function dealJobs(q,f){
     var all=jobsAll(),ids=f&&f.data&&Array.isArray(f.data.jobIds)?f.data.jobIds.map(String):null;
     if(ids)return all.filter(function(j){return ids.indexOf(String(j.id))>-1;});
-    var num=String(q.num),byNum=all.filter(function(j){return jobNum(j)===num;});
+    var num=String(q.num),tk=owners().tk,free=all.filter(function(j){var t=tk[String(j.id)];return !t||t===num;});
+    var byNum=free.filter(function(j){return jobNum(j)===num;});
     if(byNum.length)return byNum;
-    var ph=digits(q.clientPhone||(q.client&&q.client.phone));
-    if(ph.length<10)return [];
-    return all.filter(function(j){return !jobNum(j)&&!j.serviceOf&&digits(j.phone)===ph;});
+    var ph=qPhone(q);
+    if(ph.length<10||phoneNums(ph).length!==1)return [];
+    return free.filter(function(j){return phoneJob(j)&&digits(j.phone)===ph;});
   }
   function montageDate(jobs){
     // ТО и ремонт не сдвигают месяц монтажа, если в сделке есть монтажные выезды
@@ -161,6 +184,9 @@
       setStatus((res.data&&res.data.message)||'Не сохранено — проверьте интернет',true);
     }else{
       c.f.updated_at=new Date().toISOString();fins[c.num]=c.f;
+      var mv=(res.data&&res.data.moved)||[],my=Array.isArray(c.f.data.jobIds)?c.f.data.jobIds.map(String):[];
+      mv.forEach(function(n){var o=fins[String(n)];if(o&&o.data&&Array.isArray(o.data.jobIds))o.data.jobIds=o.data.jobIds.filter(function(x){return my.indexOf(String(x))<0;});});
+      ownCache=null;
       if(cur===c)setStatus('Сохранено');
       if(typeof window.kpResultsRefresh==='function')window.kpResultsRefresh();
     }
@@ -256,12 +282,19 @@
       return '<div class="fin-row"><span>'+fmtDate(j.date)+' · '+E(VISIT[j.visitType]||'Выезд')+' · '+E(j.assigned_master||'мастер не назначен')+'</span>'+
         (ro?'':'<button class="fin-link" onclick="finUnlink(\''+E(j.id)+'\')">отвязать</button>')+'</div>';
     }).join(''):'<div class="fin-warn">Монтажа нет — сделка не попадёт в «Итоги», пока не будет монтажа в графике.</div>';
-    var linkHtml='';
+    var linkHtml='',myIds=c.jobs.map(function(j){return String(j.id);}),phc=qPhone(q);
+    // выезды клиента без номера КП, когда КП у клиента несколько: сами никуда не попадают — менеджер выбирает сделку
+    var loose=(!ro&&phc.length>=10&&phoneNums(phc).length>1)?jobsAll().filter(function(j){
+      return phoneJob(j)&&digits(j.phone)===phc&&!owners().tk[String(j.id)]&&myIds.indexOf(String(j.id))<0;}):[];
+    if(loose.length)linkHtml+='<div class="fin-loose"><div class="fin-small">У клиента несколько сделок, а '+(loose.length>1?'эти выезды':'этот выезд')+' без номера КП — программа не знает, к какой сделке '+(loose.length>1?'они относятся':'он относится')+'. Если сюда — привяжите:</div>'+
+      loose.map(function(j){return '<div class="fin-row"><span>'+fmtDate(j.date)+' · '+E(VISIT[j.visitType]||'Выезд')+' · '+E(j.assigned_master||'мастер не назначен')+'</span><button class="fin-link" data-job-id="'+E(j.id)+'" onclick="finLinkJob(this.dataset.jobId)">привязать сюда</button></div>';}).join('')+'</div>';
     if(linkOpen&&!ro){
-      var ids=c.jobs.map(function(j){return String(j.id);});
-      var cand=jobsAll().filter(function(j){return ids.indexOf(String(j.id))<0;}).sort(function(a,b){return String(b.date).localeCompare(String(a.date));}).slice(0,60);
-      linkHtml='<div class="fin-picker">'+(cand.length?'<select class="fin-in" id="finJobSel">'+cand.map(function(j){return '<option value="'+E(j.id)+'">'+fmtDate(j.date)+' · '+E(j.clientName||'')+' · '+E(VISIT[j.visitType]||'')+'</option>';}).join('')+'</select><button class="btn btn-primary btn-sm" onclick="finLink()">Привязать</button>':'<span class="fin-muted">В графике нет других выездов</span>')+
-        '<button class="btn btn-ghost btn-sm" onclick="finLinkOpen(false)">Отмена</button></div>';
+      var cand=jobsAll().filter(function(j){return myIds.indexOf(String(j.id))<0;}).sort(function(a,b){
+        var ma=phc.length>=10&&digits(a.phone)===phc?1:0,mb=phc.length>=10&&digits(b.phone)===phc?1:0;
+        return (mb-ma)||String(b.date).localeCompare(String(a.date));}).slice(0,60);
+      linkHtml+='<div class="fin-picker">'+(cand.length?'<select class="fin-in" id="finJobSel" onchange="finLinkHint()">'+cand.map(function(j){var o=jobOwner(j);return '<option value="'+E(j.id)+'">'+fmtDate(j.date)+' · '+E(j.clientName||'')+' · '+E(VISIT[j.visitType]||'')+(o?' · в сделке '+E(o):'')+'</option>';}).join('')+'</select><button class="btn btn-primary btn-sm" id="finLinkBtn" onclick="finLink()">Привязать</button>':'<span class="fin-muted">В графике нет других выездов</span>')+
+        '<button class="btn btn-ghost btn-sm" onclick="finLinkOpen(false)">Отмена</button><div class="fin-wo-warn" id="finLinkWarn" hidden></div></div>';
+      setTimeout(finLinkHint,0);
     }
     var mastersHtml=c.masters.length?c.masters.map(function(m){
       var man=m.manual!=null;
@@ -459,8 +492,26 @@
   /* ── монтажи ── */
   function ensureJobIds(){var c=compute(cur.q,cur.f);if(!Array.isArray(cur.f.data.jobIds))cur.f.data.jobIds=c.jobs.map(function(j){return String(j.id);});}
   function finLinkOpen(on){linkOpen=!!on;render();}
-  function finLink(){var s=document.getElementById('finJobSel');if(!s||!cur)return;ensureJobIds();if(cur.f.data.jobIds.indexOf(s.value)<0)cur.f.data.jobIds.push(s.value);linkOpen=false;render();scheduleSave();}
-  function finUnlink(id){if(!cur)return;ensureJobIds();cur.f.data.jobIds=cur.f.data.jobIds.filter(function(x){return x!==String(id);});render();scheduleSave();}
+  function jobById(id){return jobsAll().filter(function(j){return String(j.id)===String(id);})[0]||null;}
+  // выезд уже в другой сделке — привязка переносит его сюда (база уберёт его из той сделки)
+  function finLinkHint(){
+    var s=document.getElementById('finJobSel'),w=document.getElementById('finLinkWarn'),b=document.getElementById('finLinkBtn');if(!s||!w||!cur)return;
+    var j=jobById(s.value),o=j?jobOwner(j):'';
+    if(o&&o!==cur.num){
+      var fo=fins[o];
+      w.textContent=fo&&fo.closed?'Этот выезд в сделке '+o+', финансы которой закрыты. Сначала откройте их там.':'Этот выезд сейчас в сделке '+o+'. Он перейдёт в эту сделку и уберётся из той — один выезд считается только в одной сделке.';
+      w.hidden=false;if(b)b.textContent='Перенести сюда';
+    }else{w.hidden=true;if(b)b.textContent='Привязать';}
+  }
+  function finLinkJob(id){
+    if(!cur||cur.f.closed)return;id=String(id);
+    var j=jobById(id),o=j?jobOwner(j):'';
+    if(o&&o!==cur.num&&fins[o]&&fins[o].closed){toast('Выезд в сделке '+o+', финансы которой закрыты','error');return;}
+    ensureJobIds();if(cur.f.data.jobIds.indexOf(id)<0)cur.f.data.jobIds.push(id);
+    ownCache=null;linkOpen=false;render();scheduleSave();
+  }
+  function finLink(){var s=document.getElementById('finJobSel');if(s)finLinkJob(s.value);}
+  function finUnlink(id){if(!cur)return;ensureJobIds();cur.f.data.jobIds=cur.f.data.jobIds.filter(function(x){return x!==String(id);});ownCache=null;render();scheduleSave();}
 
   function mName(m){if(!m)return 'без месяца';var M=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];return M[+m.slice(5,7)-1]+' '+m.slice(0,4);}
   async function finRecalc(){
@@ -511,5 +562,5 @@
   window.finRecalc=finRecalc;window.finKeep=finKeep;
   window.kpFin={load:loadFinances,compute:compute,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
   Object.assign(window,{openDealFinance:openDealFinance,closeDealFinance:closeDealFinance,finSet:finSet,finMaster:finMaster,finAdd:finAdd,finDel:finDel,
-    finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finUnlink:finUnlink,finClose:finClose,finWhLinkFill:finWhLinkFill});
+    finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finLinkJob:finLinkJob,finLinkHint:finLinkHint,finUnlink:finUnlink,finClose:finClose,finWhLinkFill:finWhLinkFill});
 })();

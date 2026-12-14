@@ -12,7 +12,7 @@
   function msg(res,def){return(res&&res.data&&res.data.message)||def;}
   function role(){return typeof getCrmRole==='function'?kpNormRole(getCrmRole()):'';}
   function canManage(){var r=role();return r==='director'||r==='admin';}
-  function canSend(){var r=role();return r==='director'||r==='admin'||r==='manager';}
+  function canSend(){var r=role();return r==='director'||r==='admin'||r==='manager'||r==='accountant';}   // бухгалтер отправляет в 1С (решение владельца 14.12.2026)
   function rpc(fn,args){return sb.rpc(fn,Object.assign(rpcAuthParams(),args||{}));}
   async function post(path,body){
     try{
@@ -36,12 +36,13 @@
   function m2(v){return Math.round(n0(v)*100)/100;}
   function lines(d){
     var L=[];
-    function add(x){var name=String(x&&x.name||'').trim();if(!name)return;var q=Math.max(0,n0(x.qty||1)),p=Math.max(0,n0(x.price));if(!q)return;L.push({name:name,qty:q,price:p});}
+    function add(x){var name=String(x&&x.name||'').trim();if(!name)return;var q=Math.max(0,n0(x.qty||1)),p=Math.max(0,n0(x.price));if(!q)return;L.push({name:name,qty:q,price:p,d:!!x.disc});}
     (d.services||[]).forEach(add);
     (d.extraStages||[]).forEach(function(s){(s&&s.items||[]).forEach(add);});
     (d.equipment||[]).forEach(add);
     var sub=L.reduce(function(s,l){return s+l.price*l.qty;},0),dv=n0(d.discount&&d.discount.val);
-    var disc=dv>0?(d.discount.type==='percent'?sub*Math.min(dv,100)/100:Math.min(dv,sub)):0;
+    var base=d.discount&&d.discount.scope==='sel'?L.reduce(function(s,l){return s+(l.d?l.price*l.qty:0);},0):sub;   // скидка на отмеченные позиции
+    var disc=dv>0?(d.discount.type==='percent'?base*Math.min(dv,100)/100:Math.min(dv,base)):0;
     return{lines:L,total:m2(sub-disc)};
   }
   function hash(d){

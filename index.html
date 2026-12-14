@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" integrity="sha384-HZZ/fukV+9G8gwTNjN7zQDG0Sp7MsZy5DDN6VfY3Be7V9dvQpEpR2jF2HlyFUUjU" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/js/intlTelInput.min.js" integrity="sha384-C0wxawpL8iEohCAOOjdbzxKwHHdHaSVXfk2BLzieSCAeRtwCEP4TLxvERBEzwD+V" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/css/intlTelInput.css" integrity="sha384-cdfJPdk8yymKfWslv84TgJCwYPF/zuI2UweX7LmdwgugXY5OQ45HPhZ2r0RoiLQe" crossorigin="anonymous"/>
-<link href="./styles.css?v=120" rel="stylesheet"/>
+<link href="./styles.css?v=121" rel="stylesheet"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"/></head>
 <body>
@@ -738,6 +738,7 @@
 <input id="discountVal" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>{clampMoneyInput(this);recalc()},0)" oninput="clampMoneyInput(this);recalc()" placeholder="0" style="width:80px">
 <select id="discountType" onchange="recalc()" style="width:80px"><option value="percent">%</option><option value="fixed">₽</option></select>
 </div>
+<div class="disc-scope" id="discScopeBox" hidden></div>
 <div class="totals-row" id="discountRow" style="display:none"><span>Скидка:</span><span id="discountDisplay" style="color:var(--danger)">0 ₽</span></div>
 <div class="discount-row">
 <label>Предоплата</label>
@@ -911,14 +912,14 @@
 <button class="btn btn-ghost btn-sm" onclick="clearLogo()" style="margin-top:8px">Удалить</button>
 </div>
 <div class="field">
-<label>Акцентный цвет</label>
-<div class="color-row">
+<div class="color-row" style="display:none">
 <div class="color-swatch"><input id="s-color" oninput="document.getElementById('colorHex').textContent=this.value" type="color" value="#0066ff"/></div>
 <span id="colorHex" style="font-size:13px;color:var(--text2)">#0066ff</span>
 </div>
-<div style="margin-top:12px"><label>Подпись</label><input id="s-signature" placeholder="С уважением, Иван Иванов" style="margin-top:6px" type="text"/></div>
+<label>Подпись</label><input id="s-signature" placeholder="С уважением, Иван Иванов" style="margin-top:6px" type="text"/>
 </div>
 </div>
+<div id="kpViewBox"></div>
 </div>
 <div class="card">
 <div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5a2.121 2.121 0 0 1 3 3L5.5 14H2v-3.5L11 2.5z"/></svg></span> Подпись и печать</div>
@@ -993,7 +994,7 @@
 <p class="settings-note">Способы оплаты, комиссия за каждый и облагается ли он налогом — например «Карта 2.5% · налог», «Счёт ООО 0% · налог», «Наличные 0% · без налога». Клиент может заплатить частями разными способами: комиссия и налог посчитаются по каждой части.</p>
 <div id="payMethodsList"></div>
 <button class="fin-link" onclick="addPayMethod()">+ Способ оплаты</button>
-<div class="field" style="margin-top:12px;max-width:220px"><label for="s-tax">Налог, % от суммы сделки</label><input id="s-tax" type="number" min="0" max="100" step="0.1" placeholder="Например, 6"/></div>
+<div class="tax-reg" id="taxRegBox"></div>
 <label class="res-check" style="margin-top:10px"><input type="checkbox" id="s-master-done"/> ЗП мастеру — только за выезды, которые мастер отметил «Готово»</label>
 </div>
 <div class="card" id="serviceCard">
@@ -1479,7 +1480,7 @@
         </div>
         <select id="empRole" style="display:none">
           <option value="manager">Менеджер</option>
-          <option value="accountant">Бухгалтер</option>
+          <option value="accountant">Бухгалтер (Beta — роль дорабатывается)</option>
           <option value="admin">Администратор</option>
           <option value="master">Мастер</option>
           <option value="warehouse">Складовщик</option>
@@ -2227,43 +2228,44 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
-<script defer="True" src="./icons.js?v=120"></script>
-<script defer="True" src="./app.js?v=120"></script>
-<script defer="True" src="./documentTemplates.js?v=120"></script>
-<script defer="True" src="./documents.js?v=120"></script>
-<script defer="True" src="./schedule.js?v=120"></script>
-<script defer="True" src="./catalog.js?v=120"></script>
-<script defer="True" src="./inventory.js?v=120"></script>
-<script defer="True" src="./finance.js?v=120"></script>
-<script defer="True" src="./results.js?v=120"></script>
-<script defer="True" src="./disk.js?v=120"></script>
-<script defer="True" src="./field.js?v=120"></script>
-<script defer="True" src="./cash.js?v=120"></script>
-<script defer="True" src="./survey.js?v=120"></script>
-<script defer="True" src="./warranty.js?v=120"></script>
-<script defer="True" src="./map.js?v=120"></script>
-<script defer="True" src="./load.js?v=120"></script>
-<script defer="True" src="./reviews.js?v=120"></script>
-<script defer="True" src="./procure.js?v=120"></script>
-<script defer="True" src="./salary.js?v=120"></script>
-<script defer="True" src="./service.js?v=120"></script>
-<script defer="True" src="./leads.js?v=120"></script>
-<script defer="True" src="./calls.js?v=120"></script>
-<script defer="True" src="./chats.js?v=120"></script>
-<script defer="True" src="./c1.js?v=120"></script>
-<script defer="True" src="./audit.js?v=120"></script>
-<script defer="True" src="./onboard.js?v=120"></script>
-<script defer="True" src="./help.js?v=120"></script>
-<script defer="True" src="./news.js?v=120"></script>
-<script defer="True" src="./billing.js?v=120"></script>
-<script defer="True" src="./support.js?v=120"></script>
-<script defer="True" src="./perms.js?v=120"></script>
-<script defer="True" src="./stats.js?v=120"></script>
-<script defer="True" src="./bg.js?v=120"></script>
-<script defer="True" src="./clientorg.js?v=120"></script>
-<script defer="True" src="./journal.js?v=120"></script>
-<script defer="True" src="./notify.js?v=120"></script>
-<script defer="True" src="./mobile.js?v=120"></script>
+<script defer="True" src="./icons.js?v=121"></script>
+<script defer="True" src="./app.js?v=121"></script>
+<script defer="True" src="./documentTemplates.js?v=121"></script>
+<script defer="True" src="./documents.js?v=121"></script>
+<script defer="True" src="./schedule.js?v=121"></script>
+<script defer="True" src="./catalog.js?v=121"></script>
+<script defer="True" src="./inventory.js?v=121"></script>
+<script defer="True" src="./finance.js?v=121"></script>
+<script defer="True" src="./results.js?v=121"></script>
+<script defer="True" src="./disk.js?v=121"></script>
+<script defer="True" src="./field.js?v=121"></script>
+<script defer="True" src="./cash.js?v=121"></script>
+<script defer="True" src="./survey.js?v=121"></script>
+<script defer="True" src="./warranty.js?v=121"></script>
+<script defer="True" src="./map.js?v=121"></script>
+<script defer="True" src="./load.js?v=121"></script>
+<script defer="True" src="./reviews.js?v=121"></script>
+<script defer="True" src="./procure.js?v=121"></script>
+<script defer="True" src="./salary.js?v=121"></script>
+<script defer="True" src="./service.js?v=121"></script>
+<script defer="True" src="./leads.js?v=121"></script>
+<script defer="True" src="./calls.js?v=121"></script>
+<script defer="True" src="./chats.js?v=121"></script>
+<script defer="True" src="./c1.js?v=121"></script>
+<script defer="True" src="./audit.js?v=121"></script>
+<script defer="True" src="./onboard.js?v=121"></script>
+<script defer="True" src="./help.js?v=121"></script>
+<script defer="True" src="./news.js?v=121"></script>
+<script defer="True" src="./billing.js?v=121"></script>
+<script defer="True" src="./support.js?v=121"></script>
+<script defer="True" src="./perms.js?v=121"></script>
+<script defer="True" src="./stats.js?v=121"></script>
+<script defer="True" src="./bg.js?v=121"></script>
+<script defer="True" src="./clientorg.js?v=121"></script>
+<script defer="True" src="./kpview.js?v=121"></script>
+<script defer="True" src="./journal.js?v=121"></script>
+<script defer="True" src="./notify.js?v=121"></script>
+<script defer="True" src="./mobile.js?v=121"></script>
 <script>
 (function(){
   var CARD_W=340,GAP=14,STEP=CARD_W+GAP,STIFFNESS=330,DAMPING=30;

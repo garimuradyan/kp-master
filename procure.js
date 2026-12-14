@@ -31,6 +31,46 @@
   function sup(id) { return ((D && D.suppliers) || []).filter(function (s) { return String(s.id) === String(id); })[0]; }
   function order(id) { return ((D && D.orders) || []).filter(function (o) { return String(o.id) === String(id); })[0]; }
   function sum(o) { return (o.items || []).reduce(function (s, it) { return s + N(it.qty) * N(it.price); }, 0); }
+  // оплата поставщику (migration_60): долг = пришло (got × цена) − оплачено; отменённый заказ — только оплаченное (аванс к возврату)
+  function gotSum(o) { return o.status === 'cancel' ? 0 : (o.items || []).reduce(function (s, it) { return s + N(it.got) * N(it.price); }, 0); }
+  function paidSum(o) { return (o.pays || []).reduce(function (s, p) { return s + N(p.amount); }, 0); }
+  function canPay() { return !!(D && D.can && D.can.pay); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function payRow(p) {
+    return '<div class="pc-pay"><input type="date" data-pp="date" value="' + E(p.date || today()) + '" aria-label="Дата оплаты">' +
+      '<input data-pp="method" maxlength="60" list="pcPayM" placeholder="Способ (счёт, наличные…)" value="' + E(p.method || '') + '" aria-label="Способ оплаты">' +
+      '<input data-pp="amount" type="number" min="0" step="0.01" placeholder="Сумма" value="' + (p.amount == null ? '' : E(p.amount)) + '" aria-label="Сумма">' +
+      '<button class="fin-x" data-pc-payrm aria-label="Удалить оплату">×</button></div>';
+  }
+  function payBlock(o) {
+    var got = gotSum(o), paid = paidSum(o), left = sum(o) - got, debt = got - paid;
+    var h = '<div class="pc-paybox"><div class="pc-h">Оплата поставщику</div>' +
+      '<div class="fin-row"><span>Сумма заказа</span><span>' + money(sum(o)) + '</span></div>' +
+      '<div class="fin-row"><span>Пришло товара на</span><span>' + money(got) + '</span></div>' +
+      '<div class="fin-row"><span>Оплачено</span><span>' + money(paid) + '</span></div>' +
+      '<div class="fin-row fin-strong"><span>' + (debt >= 0 ? 'Должны поставщику' : 'Аванс поставщику') + '</span><span class="' + (debt > 0.5 ? 'res-neg' : debt < -0.5 ? 'res-pos' : '') + '">' + money(Math.abs(debt)) + '</span></div>' +
+      (o.status !== 'cancel' && left > 0.5 ? '<div class="pc-sub">Ещё не пришло на ' + money(left) + '.</div>' : '');
+    if (canPay()) {
+      h += '<div id="pcPays">' + (o.pays || []).map(payRow).join('') + '</div><datalist id="pcPayM"><option value="Безналичный расчёт"><option value="Наличные"><option value="Карта"></datalist>' +
+        '<div class="pc-paybtn"><button class="fin-link" data-pc-payadd>+ Оплата поставщику</button><button class="btn btn-ghost btn-sm" data-pc-paysave>Сохранить оплаты</button></div>';
+    } else if ((o.pays || []).length) {
+      h += (o.pays || []).map(function (p) { return '<div class="fin-row fin-small"><span class="fin-muted">' + d2(p.date) + (p.method ? ' · ' + E(p.method) : '') + '</span><span>' + money(p.amount) + '</span></div>'; }).join('');
+    }
+    return h + '</div>';
+  }
+  async function savePays() {
+    if (busy || !cur || !cur.order) return;
+    var pays = [].map.call(document.querySelectorAll('#pcPays .pc-pay'), function (row) {
+      var g = function (k) { return (row.querySelector('[data-pp="' + k + '"]') || {}).value || ''; };
+      return {date: g('date'), method: g('method').trim(), amount: N(g('amount'))};
+    }).filter(function (p) { return p.amount || p.method; });
+    var bad = pays.filter(function (p) { return !(p.amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(p.date); })[0];
+    if (bad) { err(!(bad.amount > 0) ? 'Сумма оплаты — больше нуля' : 'Укажите дату оплаты'); return; }
+    busy = true; var r = await rpc('kp_order_pay', {p_id: +cur.order, p_pays: pays}); busy = false;
+    if (!r.ok) { err(r.message || 'Оплаты не сохранились'); return; }
+    msg('Оплаты поставщику сохранены'); var id = cur.order;
+    await load(true); render(); openOrder(id);
+  }
   async function rpc(fn, p) {
     var res = await sb.rpc(fn, Object.assign(rpcAuthParams(), p || {}));
     if (res.error) return {ok: false, message: 'Нет связи с сервером. Попробуйте ещё раз.'};
@@ -162,13 +202,20 @@
       '<button class="btn btn-ghost btn-sm" data-pc-exp>Экспорт</button><button class="btn btn-ghost btn-sm" data-pc-tpl>Скачать шаблон</button>' +
       (canOrder() ? '<button class="btn btn-primary btn-sm" data-pc-sup="">+ Добавить</button>' : '') + '</div></div>';
     if (!list.length) h += '<div class="pc-empty">Поставщиков ещё нет. Добавьте вручную или загрузите списком по шаблону.</div>';
-    else h += '<div class="pc-scroll"><table class="admin-table pc-tbl"><thead><tr><th>Поставщик</th><th>Менеджеры</th><th></th></tr></thead><tbody>' + list.map(function (s) {
-      var cs = s.contacts || [];
+    var bySup = {};   // пришло / оплачено / долг по поставщику (по его заказам)
+    (D.orders || []).forEach(function (o) { var b = bySup[o.supplierId] = bySup[o.supplierId] || {got: 0, paid: 0, last: ''}; b.got += gotSum(o); b.paid += paidSum(o);
+      (o.pays || []).forEach(function (p) { if (String(p.date) > b.last) b.last = String(p.date); }); });
+    var tot = Object.keys(bySup).reduce(function (s, k) { return s + Math.max(0, bySup[k].got - bySup[k].paid); }, 0);
+    if (list.length && tot > 0.5) h += '<div class="pc-debt">Всего должны поставщикам: <b class="res-neg">' + money(tot) + '</b></div>';
+    if (list.length) h += '<div class="pc-scroll"><table class="admin-table pc-tbl"><thead><tr><th>Поставщик</th><th>Менеджеры</th><th class="ta-r">Пришло</th><th class="ta-r">Оплачено</th><th class="ta-r">Долг</th><th></th></tr></thead><tbody>' + list.map(function (s) {
+      var cs = s.contacts || [], b = bySup[s.id] || {got: 0, paid: 0, last: ''}, dbt = b.got - b.paid;
       return '<tr><td><div class="pc-name">' + E(s.name) + '</div>' + (s.goods ? '<div class="pc-sub">' + E(s.goods) + '</div>' : '') + '</td>' +
         '<td>' + (cs.length ? cs.map(function (c, i) {
           return '<div class="pc-ct"><div class="pc-ct-t"><div class="pc-name">' + E(c.name || 'Менеджер') + '</div><div class="pc-sub">' + E([c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div>' +
             (c.email ? '<button class="btn btn-ghost btn-sm" data-pc-mailsup="' + s.id + ':' + i + '" aria-label="Написать ' + E(c.name || c.email) + '"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M2 4l6 5 6-5"/></svg></button>' : '') + '</div>';
         }).join('') : '<span class="pc-sub">—</span>') + '</td>' +
+        '<td class="ta-r pc-nw">' + money(b.got) + '</td><td class="ta-r pc-nw">' + money(b.paid) + (b.last ? '<div class="pc-sub">' + d2(b.last) + '</div>' : '') + '</td>' +
+        '<td class="ta-r pc-nw">' + (Math.abs(dbt) < 0.5 ? (b.got ? '<span class="res-badge res-badge-ok">оплачено</span>' : '—') : dbt > 0 ? '<span class="res-neg">' + money(dbt) + '</span>' : '<span class="res-pos">аванс ' + money(-dbt) + '</span>') + '</td>' +
         '<td class="ta-r pc-act">' + (canOrder() ? '<button class="btn btn-ghost btn-sm" data-pc-sup="' + s.id + '">Изменить</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>';
     return h + '<input type="file" id="pcImpFile" accept=".xlsx,.xls,.csv" hidden></div>';
@@ -298,6 +345,7 @@
       o.items.map(function (it, i) { return itemRow(it, i, edit); }).join('') + '</tbody></table></div>';
     if (edit) h += '<datalist id="pcNames">' + names().map(function (n) { return '<option value="' + E(n) + '">'; }).join('') + '</datalist><button class="btn btn-ghost btn-sm pc-add" data-pc-addrow>+ Позиция</button>';
     h += '<div class="pc-total">Итого: <b id="pcSum">' + money(sum(o)) + '</b></div>';
+    if (id && (o.status !== 'cancel' || (o.pays || []).length)) h += payBlock(o);
     h += edit ? '<label class="pc-f"><span>Комментарий для себя</span><input id="pcNote" maxlength="1000" value="' + E(o.note || '') + '"></label>' : (o.note ? '<div class="pc-sub">' + E(o.note) + '</div>' : '');
     h += '<div id="pcErr" class="pc-err" role="alert"></div><div class="pc-foot pc-foot-ord">';
     if (id) {
@@ -575,7 +623,7 @@
   window.kpPurchaseReset = function () { D = null; tab = 'wh'; filt = 'all'; window._whBase = null; close(); };
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('[data-pc-tab],[data-pc-filt],[data-pc-new],[data-pc-order],[data-pc-close],[data-pc-sup],[data-pc-supsave],[data-pc-supdel],[data-pc-mailsup],[data-pc-ctadd],[data-pc-ctrm],[data-pc-fromwh],[data-pc-whadd],[data-pc-imp],[data-pc-exp],[data-pc-tpl],[data-pc-addrow],[data-pc-rm],[data-pc-save],[data-pc-st],[data-pc-mail],[data-pc-copy],[data-pc-recv],[data-pc-recvsave],[data-pc-back],[data-pc-orderdeal],[data-pc-resdeal],[data-pc-unres],[data-pc-reload]');
+    var t = e.target.closest && e.target.closest('[data-pc-tab],[data-pc-filt],[data-pc-new],[data-pc-order],[data-pc-close],[data-pc-sup],[data-pc-supsave],[data-pc-supdel],[data-pc-mailsup],[data-pc-ctadd],[data-pc-ctrm],[data-pc-fromwh],[data-pc-whadd],[data-pc-imp],[data-pc-exp],[data-pc-tpl],[data-pc-addrow],[data-pc-rm],[data-pc-save],[data-pc-st],[data-pc-mail],[data-pc-copy],[data-pc-recv],[data-pc-payadd],[data-pc-payrm],[data-pc-paysave],[data-pc-recvsave],[data-pc-back],[data-pc-orderdeal],[data-pc-resdeal],[data-pc-unres],[data-pc-reload]');
     if (!t) return;
     var a = function (n) { return t.getAttribute(n); };
     if (t.hasAttribute('data-pc-tab')) { tab = a('data-pc-tab'); if (tab !== 'wh') load(true).then(render); render(); }
@@ -584,6 +632,9 @@
     else if (t.hasAttribute('data-pc-new')) openOrder('');
     else if (t.hasAttribute('data-pc-order')) openOrder(a('data-pc-order'));
     else if (t.hasAttribute('data-pc-close')) close();
+    else if (t.hasAttribute('data-pc-payadd')) { var pb = document.getElementById('pcPays'); if (pb) { pb.insertAdjacentHTML('beforeend', payRow({})); pb.lastElementChild.querySelector('[data-pp="amount"]').focus(); } }
+    else if (t.hasAttribute('data-pc-payrm')) { var pr0 = t.closest('.pc-pay'); if (pr0) pr0.remove(); }
+    else if (t.hasAttribute('data-pc-paysave')) savePays();
     else if (t.hasAttribute('data-pc-sup')) openSup(a('data-pc-sup'));
     else if (t.hasAttribute('data-pc-supsave')) saveSup();
     else if (t.hasAttribute('data-pc-supdel')) delSup(a('data-pc-supdel'));

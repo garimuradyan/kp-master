@@ -307,7 +307,7 @@
     return {
       client:{name:j.clientName||'',phone:j.phone||'',addr:j.address||'',email:(qs.client&&qs.client.email)||'',city:(qs.client&&qs.client.city)||''},
       master:kpDocMaster(),services:items,equipment:eq,
-      totals:{worksSubtotal:sumOf({items:items}),equipmentSubtotal:sumOf({equipment:eq}),discount:jobDiscount(j,sumOf({items:items,equipment:eq}))},
+      totals:{worksSubtotal:sumOf({items:items}),equipmentSubtotal:sumOf({equipment:eq}),discount:jobDiscount(j,sumOf({items:items,equipment:eq}),[].concat(items,eq)),discScope:((j.quoteSnapshot||{}).discount||{}).scope||'all'},
       today:day.toLocaleDateString('ru-RU'),
       num:qs.quoteNum||f.dealNum||((window.historyData||[]).filter(function(h){return f.dealId&&String(h.id)===String(f.dealId);})[0]||{}).num||String(j.id),
       color:(window.settings&&settings.color)||'#0066ff',
@@ -318,9 +318,20 @@
     };
   }
   // скидка КП на этот выезд: процент — от суммы выезда; рублями — доля по сумме выезда в сумме КП
-  function jobDiscount(j,sum){
+  // скидка только на отмеченные позиции КП (disc:true): позиции выезда узнаём по названию
+  function selDiscount(j,d,v,list){
+    var qs=j.quoteSnapshot||{},f=j.field||{};
+    var h=(window.historyData||[]).filter(function(x){return (f.dealId&&String(x.id)===String(f.dealId))||(qs.quoteNum&&String(x.num)===String(qs.quoteNum));})[0];
+    var all=[].concat((h||qs).services||qs.originalServices||[],(h||qs).equipment||qs.originalEquipment||[],[].concat.apply([],((h||qs).extraStages||qs.originalExtraStages||[]).map(function(st){return st.items||[];})));
+    var flag={},base=0;all.forEach(function(x){if(x&&x.disc){flag[String(x.name||'').trim().toLowerCase()]=1;base+=N(x.price)*qn(x.qty);}});
+    if(!(base>0))return 0;
+    var k=d.type==='percent'?Math.min(v,100)/100:Math.min(v,base)/base;
+    return Math.round(list.reduce(function(s,x){return s+(flag[String(x.name||'').trim().toLowerCase()]?N(x.price)*qn(x.qty)*k:0);},0));
+  }
+  function jobDiscount(j,sum,list){
     var qs=j.quoteSnapshot||{},d=qs.discount||{},v=N(d.val);
     if(!(v>0)||!(sum>0))return 0;
+    if(d.scope==='sel')return selDiscount(j,d,v,list||[]);
     if(d.type==='percent')return Math.round(sum*Math.min(v,100)/100);
     var base=N(qs.totals&&qs.totals.subtotal),f=j.field||{};
     if(!(base>0)){

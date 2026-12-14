@@ -8,6 +8,8 @@
   'use strict';
 
   var API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://api.kpmaster.online';
+  // подпись карты без флага (по умолчанию Leaflet 1.9 ставит флаг перед своим названием)
+  var LF_PREFIX = '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>';
   var LJS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', LJS_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
   var LCSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css', LCSS_SRI = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
   var COLORS = ['#2563eb', '#d9480f', '#0f9d58', '#9333ea', '#c2185b', '#0891b2', '#b45309', '#4b5563'];
@@ -140,6 +142,7 @@
     var el = document.getElementById('schMap'); if (!el) return;
     if (!map || map.getContainer() !== el) {
       map = L.map(el, {scrollWheelZoom: false});
+      map.attributionControl.setPrefix(LF_PREFIX);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
       layer = L.layerGroup().addTo(map);
     }
@@ -233,6 +236,7 @@
     var el = document.getElementById('mapPick'); if (!el) return;
     if (!pk.map) {
       pk.map = L.map(el, {scrollWheelZoom: true});
+      pk.map.attributionControl.setPrefix(LF_PREFIX);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(pk.map);
       pk.layer = L.layerGroup().addTo(pk.map);
     }

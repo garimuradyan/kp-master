@@ -260,13 +260,14 @@
     var d = Math.round(Math.max(0, parseFloat(t.discount) || 0));
     if(!d || !(w + e)) return {works:0, eq:0};
     d = Math.min(d, w + e);
+    if(t.discEq != null){ var de = Math.min(e, Math.round(parseFloat(t.discEq) || 0)); return {works:Math.min(w, d - de), eq:de}; }   // скидка на отмеченные позиции
     var dw = Math.min(w, Math.round(d * w / (w + e)));
     return {works:dw, eq:Math.min(e, d - dw)};
   }
   function docTotals(ctx, sum, disc, label){
     if(!disc) return '<div class="doc-total"><span>'+label+':</span><b>'+docMoney(ctx,sum)+'</b></div>';
     return '<div class="doc-total doc-total-sub"><span>Сумма без скидки:</span><b>'+docMoney(ctx,sum)+'</b></div>'+
-      '<div class="doc-total doc-total-sub"><span>Скидка:</span><b>−'+docMoney(ctx,disc)+'</b></div>'+
+      '<div class="doc-total doc-total-sub"><span>'+((ctx.totals||{}).discScope==='sel'?'Скидка на отмеченные позиции':'Скидка')+':</span><b>−'+docMoney(ctx,disc)+'</b></div>'+
       '<div class="doc-total"><span>'+label+':</span><b>'+docMoney(ctx,sum-disc)+'</b></div>';
   }
 

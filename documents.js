@@ -106,6 +106,50 @@
       '/*V73_KP_LIKE_DOCUMENT_MONEY*/table{width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;}th{padding:7px 5px!important;line-height:1.15!important;vertical-align:middle!important;}td{padding:7px 5px!important;line-height:1.22!important;vertical-align:top!important;}th:nth-child(1),td:nth-child(1){width:28px!important;text-align:center!important;}th:nth-child(2),td:nth-child(2){width:auto!important;overflow-wrap:anywhere!important;word-break:break-word!important;}th:nth-child(3),td:nth-child(3){width:96px!important;text-align:right!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;}th:nth-child(4),td:nth-child(4){width:36px!important;text-align:center!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;}th:nth-child(5),td:nth-child(5){width:42px!important;text-align:center!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;}th:nth-child(6),td:nth-child(6){width:128px!important;text-align:right!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;}.doc-money-cell{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;text-align:right!important;overflow:visible!important;text-decoration:none!important;}.doc-money-nowrap{display:inline-block!important;max-width:100%!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;line-height:1.05!important;font-weight:800!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.35px!important;text-decoration:none!important;color:inherit!important;}.doc-total{display:flex!important;justify-content:flex-end!important;gap:18px!important;align-items:baseline!important;white-space:nowrap!important;overflow:visible!important;}.doc-total b{white-space:nowrap!important;display:inline-block!important;overflow:visible!important;color:\'+color+\'!important;font-size:15px!important;}.doc-total b .doc-money-nowrap{font-size:15px!important;color:\'+color+\'!important;letter-spacing:-.35px!important;}a,a:visited,a:hover,a:active{color:inherit!important;text-decoration:none!important;}a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;font-size:inherit!important;font-family:inherit!important;font-weight:inherit!important;}@media(max-width:640px){body{padding:10px!important}.doc-page{padding:22px 14px!important}th,td{font-size:9px!important;padding:5px 3px!important}th:nth-child(1),td:nth-child(1){width:24px!important}th:nth-child(3),td:nth-child(3){width:66px!important}th:nth-child(4),td:nth-child(4){width:28px!important}th:nth-child(5),td:nth-child(5){width:30px!important}th:nth-child(6),td:nth-child(6){width:80px!important}td:nth-child(2){hyphens:auto!important;-webkit-hyphens:auto!important}.doc-money-nowrap{letter-spacing:-.55px!important}.doc-total b .doc-money-nowrap{font-size:13px!important}}</style>';
   }
 
+  /* ── Договор и акт из карточки сделки (решение владельца 14.12.2026: бухгалтер печатает, не открывая КП) ── */
+  function dealDocCtx(h){
+    var N = function(v){ var n = parseFloat(v); return isFinite(n) ? n : 0; };
+    var Q = function(x){ var n = parseFloat(x && x.qty); return isFinite(n) && n > 0 ? n : 1; };
+    var sum = function(l){ return (l || []).reduce(function(s, x){ return s + N(x && x.price) * Q(x); }, 0); };
+    var st = [].concat.apply([], (h.extraStages || []).map(function(s){ return s && s.items || []; }));
+    var w = sum(h.services) + sum(st), e = sum(h.equipment), sub = w + e;
+    var rows = window.kpFin && kpFin.itemNet ? kpFin.itemNet(h) : [];
+    var rev = rows.length ? rows.reduce(function(s, r){ return s + r.net; }, 0) : sub;
+    var sel = h.discount && h.discount.scope === 'sel';
+    var discEq = sel ? rows.filter(function(r){ return r.idx === -1; }).reduce(function(s, r){ return s + r.s - r.net; }, 0) : undefined;
+    var prepay = Math.min(N(h.prepay), rev);
+    var c = Object.assign({name: h.clientName || '', phone: h.clientPhone || ''}, h.client || {});
+    return {
+      client: c, master: kpDocMaster(),
+      services: JSON.parse(JSON.stringify(h.services || [])),
+      equipment: JSON.parse(JSON.stringify(h.equipment || [])),
+      extraStages: JSON.parse(JSON.stringify(h.extraStages || [])),
+      totals: {worksSubtotal: w, equipmentSubtotal: e, subtotal: sub, discount: Math.max(0, sub - rev), prepay: prepay,
+               total: rev, grand: Math.max(0, rev - prepay), discScope: sel ? 'sel' : 'all', discEq: discEq},
+      today: new Date().toLocaleDateString('ru-RU'), num: String(h.num || ''),
+      color: (window.settings && settings.color) || '#0066ff',
+      esc: typeof esc === 'function' ? esc : function(s){ return String(s || ''); },
+      fmt: typeof fmt === 'function' ? fmt : function(n){ return n + ' ₽'; }
+    };
+  }
+  function dealDocRole(){ var r = typeof getCrmRole === 'function' && typeof kpNormRole === 'function' ? kpNormRole(getCrmRole()) : ''; return r === 'director' || r === 'admin' || r === 'manager' || r === 'accountant'; }
+  if(typeof window.kpDealBlock === 'function') kpDealBlock('docs', 35, function(h, slot){
+    if(!(h && h.id && h.num && dealDocRole() && window.KP_DOCUMENT_TEMPLATES)) return;
+    var hasW = (h.services || []).length || (h.extraStages || []).some(function(s){ return s && (s.items || []).length; });
+    var hasE = (h.equipment || []).length;
+    if(!hasW && !hasE) return;
+    var b = function(t, l){ return '<button class="btn btn-ghost btn-sm" data-doc-deal="' + String(h.id).replace(/[^\w-]/g, '') + '" data-doc-type="' + t + '">' + l + '</button>'; };
+    slot.innerHTML = '<div class="dp-fact dp-docs"><div class="dp-fact-h">Документы</div><div class="dp-docs-b">' +
+      (hasW ? b('contract', 'Договор') : '') + (hasE ? b('supplyContract', 'Договор поставки') : '') + (hasW ? b('act', 'Акт') : '') + '</div></div>';
+  });
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest ? e.target.closest('[data-doc-deal]') : null; if(!el) return;
+    var h = (window.historyData || []).filter(function(x){ return String(x.id) === el.getAttribute('data-doc-deal'); })[0];
+    if(!h){ toast('Сделка не найдена — обновите страницу', 'error'); return; }
+    var t = {}; t[el.getAttribute('data-doc-type')] = true;
+    window.printDocumentsByTypes(dealDocCtx(h), t);
+  });
+
   window.addEventListener('DOMContentLoaded',function(){
     var modal = document.getElementById('documentsModal');
     if(modal) modal.addEventListener('click',function(e){if(e.target===modal)closeDocumentsModal();});

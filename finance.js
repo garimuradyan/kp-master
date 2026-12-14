@@ -28,19 +28,69 @@
   function st(){return window.settings||{};}
   function payMethods(){var m=st().paymentMethods;return Array.isArray(m)?m.filter(function(x){return x&&x.name;}):[];}
   function taxPct(){return N(st().taxPercent);}
+  // Режим налога компании (решение владельца 14.12.2026; ставки — с сайта ФНС, вписывает компания): settings.taxReg.
+  // Нет taxReg — старая настройка «Налог, % от суммы» = УСН «доходы» с этой ставкой. Та же формула — во вкладке «Налог» (results.js).
+  var TAX_MODES={usn6:'УСН «доходы»',usn15:'УСН «доходы минус расходы»',usnvat:'УСН с НДС 5% / 7%',osno:'ОСНО: НДС + налог на прибыль (НДФЛ)',npd:'Самозанятый (НПД)',psn:'Патент',none:'Без налога'};
+  function taxReg(src){
+    var r=src&&typeof src==='object'?src:null;
+    if(!r)return {mode:'usn6',usn:src==null?taxPct():N(src)};
+    return Object.assign({mode:'usn6'},r);
+  }
+  // o: {base — облагаемые поступления (с неоплаченным остатком), rev — сумма сделки, costs — расходы без налога, inCost — закуп и материалы, kind — клиент}
+  function taxCalc(reg,o){
+    var R=function(v,d){return v===''||v==null?d:N(v);},b=Math.max(0,o.base),out={tax:0,lines:[]};
+    var add=function(l,v){out.lines.push({l:l,v:v});out.tax+=v;};
+    switch(reg.mode){
+      case 'none':case 'psn':break;
+      case 'usn15':var pb=Math.max(0,o.rev-o.costs);add('УСН '+R(reg.usn,15)+'% с '+money(pb)+' (доходы − расходы)',pb*R(reg.usn,15)/100);break;
+      case 'usnvat':var v=R(reg.vat,5),nds=b*v/(100+v);add('НДС '+v+'% в поступлениях',nds);add('УСН '+R(reg.usn,6)+'% с '+money(b-nds),(b-nds)*R(reg.usn,6)/100);break;
+      case 'osno':
+        var vo=R(reg.vatOsno,22),vOut=b*vo/(100+vo),vIn=reg.inVat?Math.max(0,o.inCost)*vo/(100+vo):0;
+        add('НДС '+vo+'% к уплате'+(vIn?' (с продаж '+money(vOut)+' − входящий '+money(vIn)+')':''),Math.max(0,vOut-vIn));
+        var pr=Math.max(0,(o.rev-o.rev*vo/(100+vo))-(o.costs-vIn));add('Налог на прибыль / НДФЛ '+R(reg.profit,25)+'% с '+money(pr),pr*R(reg.profit,25)/100);break;
+      case 'npd':var fz=o.kind!=='ip'&&o.kind!=='org',np=fz?R(reg.npdFiz,4):R(reg.npdOrg,6);add('НПД '+np+'% ('+(fz?'частное лицо':'ИП / компания')+')',b*np/100);break;
+      default:add('УСН '+R(reg.usn,6)+'% с '+money(b),b*R(reg.usn,6)/100);
+    }
+    return out;
+  }
   function catalog(){return typeof window.kpCatalogData==='function'?window.kpCatalogData():{works:[],equipment:[],materials:[]};}
   function findQuote(num){num=String(num);return quotes().filter(function(h){return String(h.num)===num;})[0]||null;}
 
-  function lineSum(list){return (list||[]).reduce(function(s,x){return s+N(x.price)*(N(x.qty)||1);},0);}
+  // Позиции КП с суммой после скидки (net). Скидка — на весь КП или только на отмеченные позиции
+  // (discount.scope='sel', у позиции disc:true; рубли делятся по сумме отмеченных). То же в базе — kp_quote_items_net.
+  // idx — этап: 0 работы, -1 оборудование, 1..n доп. этапы (как в окне выбора этапов графика).
+  function itemNet(q){
+    var rows=[];function add(list,idx){(list||[]).forEach(function(x){if(x)rows.push({idx:idx,s:N(x.price)*(N(x.qty)||1),d:!!x.disc});});}
+    add(q.services,0);add(q.equipment,-1);(q.extraStages||[]).forEach(function(s,i){add(s&&s.items,i+1);});
+    var d=q.discount||{},sel=d.scope==='sel',dv=N(d.val),base=0;
+    rows.forEach(function(r){if(!sel||r.d)base+=r.s;});
+    var disc=dv>0?(d.type==='percent'?base*Math.min(dv,100)/100:Math.min(dv,base)):0,k=base?disc/base:0;
+    rows.forEach(function(r){r.net=r.s-((!sel||r.d)?r.s*k:0);});
+    return rows;
+  }
   // сумма КП: стоимость минус скидка, предоплату не вычитаем (с migration_48 так же хранится и total)
   function quoteRevenue(q){
     if(!q)return 0;
-    var sub=lineSum(q.services)+lineSum(q.equipment);
-    (q.extraStages||[]).forEach(function(s){sub+=lineSum(s.items);});
+    var rows=itemNet(q),sub=rows.reduce(function(s,r){return s+r.s;},0);
     if(!sub)return N(q.total);
-    var d=q.discount||{},dv=N(d.val),disc=dv>0?(d.type==='percent'?sub*Math.min(dv,100)/100:Math.min(dv,sub)):0;
-    return Math.max(0,sub-disc);
+    return Math.max(0,rows.reduce(function(s,r){return s+r.net;},0));
   }
+  // Части сделки (решение владельца 14.12.2026): у КП с доп. этапами каждый этап — своя часть: свой месяц, ЗП, закрытие.
+  // Без доп. этапов — одна часть «вся сделка», всё как раньше.
+  function partsOf(q){
+    var rows=itemNet(q),net={};rows.forEach(function(r){net[r.idx]=(net[r.idx]||0)+r.net;});
+    var ex=q.extraStages||[];
+    if(!ex.some(function(s){return s&&(s.items||[]).length;}))return [{key:'all',idx:null,name:'Вся сделка'}];
+    var out=[];
+    [0,-1].concat(ex.map(function(s,i){return i+1;})).forEach(function(i){
+      if(!(i in net))return;
+      var t=i>0?String((ex[i-1]||{}).title||'').trim():'';
+      out.push({key:String(i),idx:i,name:i===0?'Этап 1':i===-1?'Оборудование':'Этап '+(i+1)+(t?' — '+t:''),rev0:Math.max(0,net[i])});
+    });
+    return out;
+  }
+  function jobStages(j){var s=j&&j.quoteSnapshot&&j.quoteSnapshot.selectedStages;return Array.isArray(s)?s.map(Number):null;}
+  function jobDone(j){return !!(j&&j.field&&(j.field.signature||j.field.status==='done'));}
 
   /* ── монтажи сделки ── */
   function jobNum(j){return j&&j.quoteSnapshot&&j.quoteSnapshot.quoteNum?String(j.quoteSnapshot.quoteNum):'';}
@@ -84,20 +134,25 @@
     var n=String(name||'').trim().toLowerCase(),w=(catalog().works||[]).filter(function(x){return String(x.name||'').trim().toLowerCase()===n;})[0];
     return w?N(w.masterRate):0;
   }
+  // ЗП мастера за один выезд по ставкам каталога (null — выезд не в зарплату: нет мастера или «только после Готово»)
+  function jobPay(j){
+    var m=String(j.assigned_master||'').trim();if(!m)return null;
+    if(st().masterPayOnDone&&!(j.field&&j.field.status==='done'))return null;
+    // работы по факту — только когда они окончательные (клиент подписал или выезд «Готово»), как и сумма сделки
+    // (kp_job_fact_apply); до этого — по КП. Иначе ЗП выросла бы раньше суммы сделки.
+    var its=(jobDone(j)&&typeof window.kpFieldFact==='function'?window.kpFieldFact(j).items:j.items)||[];
+    var o={id:String(j.id),date:String(j.date||''),name:m,pay:0,lines:[]};
+    its.forEach(function(it){
+      var r=rateOf(it.name),q=String(it.qty)==='0'?0:(N(it.qty)||1);if(!q)return;
+      if(r){o.pay+=r*q;o.lines.push(it.name+(q!==1?' ×'+q:'')+' — '+Math.round(r*q).toLocaleString('ru-RU'));}
+    });
+    return o;
+  }
   function masterAuto(jobs){
     var by={},order=[];
-    jobs.forEach(function(j){
-      var m=String(j.assigned_master||'').trim();if(!m)return;
-      if(st().masterPayOnDone&&!(j.field&&j.field.status==='done'))return;
-      if(!by[m]){by[m]={name:m,auto:0,lines:[]};order.push(m);}
-      // работы по факту — только когда они окончательные (клиент подписал или выезд «Готово»), как и сумма сделки
-      // (kp_job_fact_apply); до этого — по КП. Иначе ЗП выросла бы раньше суммы сделки.
-      var fin=!!(j.field&&(j.field.signature||j.field.status==='done'));
-      var its=(fin&&typeof window.kpFieldFact==='function'?window.kpFieldFact(j).items:j.items)||[];
-      its.forEach(function(it){
-        var r=rateOf(it.name),q=String(it.qty)==='0'?0:(N(it.qty)||1);if(!q)return;
-        if(r){by[m].auto+=r*q;by[m].lines.push(it.name+(q!==1?' ×'+q:'')+' — '+Math.round(r*q).toLocaleString('ru-RU'));}
-      });
+    jobs.map(jobPay).filter(Boolean).forEach(function(o){
+      if(!by[o.name]){by[o.name]={name:o.name,auto:0,lines:[]};order.push(o.name);}
+      by[o.name].auto+=o.pay;by[o.name].lines=by[o.name].lines.concat(o.lines);
     });
     return order.map(function(k){return by[k];});
   }
@@ -124,7 +179,6 @@
     taxBase+=Math.max(0,revenue-paid); // неоплаченный остаток пока считаем облагаемым
     var purchase=(d.purchase||[]).reduce(function(s,x){return s+N(x.cost)*(N(x.qty)||0);},0);
     var materials=(d.materials||[]).reduce(function(s,x){return s+(x.sum!=null?N(x.sum):N(x.cost)*N(x.qty));},0); // sum — точно по партиям склада
-    var taxAuto=taxBase*(sn?N(sn.taxPct):taxPct())/100,tax=d.tax!=null&&d.tax!==''?N(d.tax):taxAuto;
     var other=(d.other||[]).reduce(function(s,x){return s+N(x.amount);},0);
     var transport=N(d.transport),delivery=N(d.delivery);
     var manual=d.masters||{};
@@ -132,11 +186,70 @@
     Object.keys(manual).forEach(function(n){if(!masters.some(function(m){return m.name===n;}))masters.push({name:n,auto:0,lines:[]});});
     masters.forEach(function(m){var v=manual[m.name];m.manual=v!=null&&v!==''?N(v):null;m.pay=m.manual!=null?m.manual:m.auto;});
     var masterTotal=masters.reduce(function(s,m){return s+m.pay;},0);
+    // налог — по режиму компании (закрытая сделка — по режиму и ставкам из снимка)
+    var reg=sn?taxReg(sn.taxReg||(sn.taxPct!=null?N(sn.taxPct):0)):taxReg(st().taxReg);
+    var tc=taxCalc(reg,{base:taxBase,rev:revenue,costs:commission+purchase+materials+other+transport+delivery+masterTotal,inCost:purchase+materials,kind:q.client&&q.client.kind});
+    var taxAuto=tc.tax,tax=d.tax!=null&&d.tax!==''?N(d.tax):taxAuto;
     var costs=commission+purchase+materials+tax+other+transport+delivery+masterTotal;
-    return {num:String(q.num),q:q,revenue:revenue,paid:paid,debt:revenue-paid,commission:commission,byMethod:order.map(function(k){return byMethod[k];}),taxBase:taxBase,purchase:purchase,materials:materials,
-      tax:tax,taxAuto:taxAuto,other:other,transport:transport,delivery:delivery,masters:masters,masterTotal:masterTotal,costs:costs,
+    var jp=payByJob(jobs,sn,masters,mDate);
+    var c={num:String(q.num),q:q,revenue:revenue,paid:paid,debt:revenue-paid,commission:commission,byMethod:order.map(function(k){return byMethod[k];}),taxBase:taxBase,purchase:purchase,materials:materials,
+      tax:tax,taxAuto:taxAuto,taxLines:tc.lines,taxMode:reg.mode,other:other,transport:transport,delivery:delivery,masters:masters,masterTotal:masterTotal,costs:costs,
       profit:revenue-costs,jobs:jobs,montageDate:mDate,month:mDate?mDate.slice(0,7):'',closed:!!(f&&f.closed),hasFin:!!f,
-      manager:String(q.responsible_name||'').trim(),fixed:!!sn};
+      manager:String(q.responsible_name||'').trim(),fixed:!!sn,jobPays:jp};
+    c.parts=dealParts(q,f,c,live);
+    return c;
+  }
+  // ЗП мастеров по выездам: в зарплату месяца, когда был выезд (решение владельца 14.12.2026).
+  // Ручная сумма директора по мастеру делится между его выездами по ставкам (или вся — на его последний выезд).
+  function payByJob(jobs,sn,masters,mDate){
+    var jp;
+    if(sn)jp=Array.isArray(sn.jobs)?sn.jobs.map(function(x){return {id:String(x.id),date:String(x.dt||''),name:String(x.m||''),pay:N(x.p)};}):null;
+    else jp=jobs.map(jobPay).filter(Boolean);
+    if(!jp)return masters.map(function(m){return {id:'',date:mDate,name:m.name,pay:m.pay};}); // старый снимок без выездов — весь в месяц монтажа
+    masters.forEach(function(m){
+      if(m.manual==null)return;
+      var mine=jp.filter(function(x){return x.name===m.name;}),auto=mine.reduce(function(s,x){return s+x.pay;},0);
+      if(auto>0)mine.forEach(function(x){x.pay=x.pay*m.manual/auto;});
+      else{mine.forEach(function(x){x.pay=0;});
+        var last=mine.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date));})[0];
+        if(last)last.pay=m.manual;else jp.push({id:'',date:mDate,name:m.name,pay:m.manual});}
+    });
+    return jp;
+  }
+  // Части сделки: сумма (позиции этапа после скидки), выезды, месяц, ЗП мастеров, доля расходов, оплачено, закрыта ли.
+  // Закуп оборудования — в часть «Оборудование», остальные расходы — по доле суммы. Оплаты закрывают части по порядку.
+  // Закрытый этап считается по снимку базы (f.snap.parts[ключ], kp_close_deal_finance с p_part).
+  function dealParts(q,f,c,live){
+    var ps=partsOf(q),single=ps.length===1&&ps[0].key==='all',sp=(!live&&f&&f.snap&&f.snap.parts)||{};
+    var mj=c.jobs.filter(function(j){return !NOT_MONTAGE[j.visitType];});
+    var byId={};c.jobs.forEach(function(j){byId[String(j.id)]=j;});
+    var revSum=0;
+    ps.forEach(function(p){
+      p.jobs=single?mj:mj.filter(function(j){var s=jobStages(j);return !s||s.indexOf(p.idx)>-1;});
+      p.done=p.jobs.some(jobDone);
+      p.date=single?c.montageDate:montageDate(p.jobs);
+      p.rev=single?c.revenue:p.rev0;revSum+=p.rev;
+      p.masterPay=0;p.masters={};
+    });
+    if(!single&&c.fixed&&revSum>0)ps.forEach(function(p){p.rev=p.rev*c.revenue/revSum;}); // вся сделка закрыта старым снимком
+    revSum=ps.reduce(function(s,p){return s+p.rev;},0);
+    c.jobPays.forEach(function(x){
+      var j=byId[x.id],s=j?jobStages(j):null,list=single||!s?ps:ps.filter(function(p){return s.indexOf(p.idx)>-1;});
+      if(!list.length)list=ps;
+      var t=list.reduce(function(a,p){return a+p.rev;},0);
+      list.forEach(function(p){var a=t>0?x.pay*p.rev/t:x.pay/list.length;p.masterPay+=a;p.masters[x.name]=(p.masters[x.name]||0)+a;});
+    });
+    var eq=ps.filter(function(p){return p.idx===-1;})[0],rest=c.costs-c.masterTotal-(eq?c.purchase:0);
+    ps.forEach(function(p){p.costs=(revSum>0?rest*p.rev/revSum:rest/ps.length)+(p===eq?c.purchase:0)+p.masterPay;});
+    // закрытые этапы — по снимку
+    ps.forEach(function(p){
+      var s=sp[p.key];p.closed=c.closed||!!s;p.closedAt=s&&s.at||'';p.closedBy=s&&s.by||'';
+      if(s){p.costs+=-p.masterPay+N(s.pay);p.rev=N(s.revenue);p.masterPay=N(s.pay);p.masters=s.masters||{};p.date=String(s.mdate||p.date||'');}
+      p.profit=p.rev-p.costs;p.month=p.date?String(p.date).slice(0,7):'';
+    });
+    var left=c.paid;
+    ps.slice().sort(function(a,b){return String(a.date||'9999').localeCompare(String(b.date||'9999'));}).forEach(function(p){p.paid=Math.max(0,Math.min(p.rev,left));left-=p.paid;});
+    return ps;
   }
   // Что изменилось после закрытия: null — ничего (или директор решил «оставить как было» при тех же цифрах)
   function drift(q,f){
@@ -150,6 +263,37 @@
     if(f.snap.keep&&f.snap.keep.sig===sig)return null;
     return {ch:ch,sig:sig};
   }
+
+  /* ── «Настройки» → «Оплата и налог»: режим налога и ставки ── */
+  // Ставки по умолчанию и подсказки — с сайта ФНС (nalog.gov.ru, npd.nalog.ru), проверено 14.12.2026. Компания вписывает свои (регион может снизить УСН).
+  var TAX_FIELDS={
+    usn6:[['usn','Ставка УСН, %',6,'6% — общая ставка; закон региона может снизить до 1%']],
+    usn15:[['usn','Ставка УСН, %',15,'15% — общая ставка; закон региона может установить от 5 до 15%'],['usnMin','Минимальный налог, % от доходов за год',1,'1% — если за год налог меньше, платится минимальный']],
+    usnvat:[['usn','Ставка УСН, %',6,'6% «доходы»'],['vat','Ставка НДС, %',5,'5% — доходы в 2026 от 20 до 272,5 млн ₽; 7% — от 272,5 до 490,5 млн ₽. Входящий НДС к вычету не принимается']],
+    osno:[['vatOsno','Ставка НДС, %',22,'22% — общая ставка (10% — льготные товары)'],['profit','Налог на прибыль (ООО) или НДФЛ (ИП), %',25,'Налог на прибыль — 25%. ИП: ставка НДФЛ по своей шкале'],['inVat','Закупаю оборудование и материалы у поставщиков с НДС (входящий НДС — к вычету)',null,'']],
+    npd:[['npdFiz','С частных лиц, %',4,'4% — с доходов от физических лиц'],['npdOrg','С ИП и компаний, %',6,'6% — с доходов от ИП и юрлиц'],['npdLimit','Лимит дохода за год, ₽',2400000,'2,4 млн ₽ — сверх лимита режим НПД применять нельзя']],
+    psn:[['patent','Стоимость патента за год, ₽','','Сумма из расчёта патента (6% от потенциального дохода по закону региона). В сделках налог 0'],['patentFrom','Патент действует с',null,''],['patentTo','по',null,'']],
+    none:[]
+  };
+  var _trMode='usn6',_trVals={};
+  function trRender(){
+    var box=document.getElementById('taxRegBox');if(!box)return;
+    var f=TAX_FIELDS[_trMode]||[];
+    box.innerHTML='<div class="tax-reg-h">Налог</div><div class="field"><label for="trMode">Режим налога</label><select id="trMode">'+
+      Object.keys(TAX_MODES).map(function(k){return '<option value="'+k+'"'+(k===_trMode?' selected':'')+'>'+E(TAX_MODES[k])+'</option>';}).join('')+'</select></div>'+
+      '<div class="tax-reg-f">'+f.map(function(x){
+        var v=_trVals[x[0]];
+        if(x[0]==='inVat')return '<label class="res-check tax-reg-wide"><input type="checkbox" data-tr="inVat"'+(v?' checked':'')+'/> '+E(x[1])+'</label>';
+        if(x[0]==='patentFrom'||x[0]==='patentTo')return '<div class="field"><label>'+E(x[1])+'</label><input type="date" data-tr="'+x[0]+'" value="'+E(v||'')+'"/></div>';
+        return '<div class="field"><label>'+E(x[1])+'</label><input type="number" min="0" step="'+(x[0]==='npdLimit'||x[0]==='patent'?'1':'0.1')+'" data-tr="'+x[0]+'" value="'+E(v==null?'':v)+'" placeholder="'+E(x[2]==null?'':x[2])+'"/>'+(x[3]?'<div class="tax-reg-hint">'+E(x[3])+'</div>':'')+'</div>';
+      }).join('')+'</div>'+
+      '<div class="settings-note tax-reg-note">Ставки по умолчанию — с сайта ФНС (проверено 14.12.2026). Пустое поле — берётся ставка по умолчанию. Режим и ставки, которые действуют у вас, уточните у бухгалтера. Закрытые сделки считаются по режиму на момент закрытия.</div>';
+    var s=document.getElementById('trMode');if(s)s.onchange=function(){trCollect();_trMode=this.value;trRender();};
+  }
+  function trCollect(){document.querySelectorAll('#taxRegBox [data-tr]').forEach(function(el){var k=el.getAttribute('data-tr');_trVals[k]=el.type==='checkbox'?el.checked:(el.type==='date'?el.value:(el.value===''?'':Math.max(0,N(el.value))));});}
+  window.kpTaxRegFill=function(s){var r=taxReg(s&&s.taxReg?s.taxReg:(s&&s.taxPercent!=null?N(s.taxPercent):0));_trMode=TAX_MODES[r.mode]?r.mode:'usn6';_trVals=Object.assign({},r);delete _trVals.mode;if(!(s&&s.taxReg)&&!N(s&&s.taxPercent))_trVals.usn='';trRender();};
+  window.kpTaxRegRead=function(){trCollect();var o={mode:_trMode};(TAX_FIELDS[_trMode]||[]).forEach(function(x){var v=_trVals[x[0]];if(v!==''&&v!=null)o[x[0]]=v;});return o;};
+  window.kpTaxRegPct=function(){var r=window.kpTaxRegRead();return r.mode==='usn6'||r.mode==='usn15'||r.mode==='usnvat'?(r.usn!=null?N(r.usn):(r.mode==='usn15'?15:6)):0;};
 
   /* ── сервер ── */
   var moneyAll=true;
@@ -312,9 +456,21 @@
       dr.ch.map(function(x){return '<div class="fin-row fin-small"><span>'+E(x.l)+'</span><span>'+(x.m?E(mName(x.a))+' → '+E(mName(x.b)):money(x.a)+' → '+money(x.b))+'</span></div>';}).join('')+
       (canReopen?'<div class="fin-drift-b"><button class="btn btn-primary btn-sm" onclick="finRecalc()">Пересчитать</button><button class="btn btn-ghost btn-sm" onclick="finKeep()">Оставить как было</button></div>'
         :'<div class="fin-muted fin-small">Пересчитать или оставить решает директор или администратор.</div>')+'</div>';
+    var partsHtml='';
+    if(c.parts.length>1){   // этапы сделки: у каждого свой месяц, ЗП и закрытие (решение владельца 14.12.2026)
+      partsHtml='<div class="fin-parts"><h4>Этапы сделки</h4><div class="res-table-wrap"><table class="wh-tbl fin-parts-tbl"><thead><tr><th>Этап</th><th class="ta-r">Сумма</th><th>Выезд</th><th class="ta-r">ЗП мастеров</th><th class="ta-r">Оплачено</th><th>Финансы</th><th></th></tr></thead><tbody>'+
+        c.parts.map(function(p){
+          var j=p.jobs.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date));})[0];
+          var jt=j?fmtDate(j.date)+(j.assigned_master?' · '+E(j.assigned_master):'')+(jobDone(j)?' ✓':''):'<span class="fin-muted">не назначен</span>';
+          var stt=p.closed?'<span class="res-badge res-badge-ok">закрыто</span>':p.done?'<span class="res-badge">выполнен</span>':'<span class="res-badge res-badge-warn">ждёт выезда</span>';
+          var btn=ro?'':p.closed?(canReopen?'<button class="fin-link" data-part="'+E(p.key)+'" onclick="finClosePart(this.dataset.part,false)">открыть заново</button>':'')
+            :'<button class="btn btn-primary btn-sm" data-part="'+E(p.key)+'" onclick="finClosePart(this.dataset.part,true)"'+(p.done?'':' disabled title="Сначала выезд по этому этапу с «Готово»"')+'>Закрыть этап</button>';
+          return '<tr><td>'+E(p.name)+'</td><td class="ta-r">'+money(p.rev)+'</td><td>'+jt+'</td><td class="ta-r">'+money(p.masterPay)+'</td><td class="ta-r">'+money(p.paid)+'</td><td>'+stt+'</td><td class="ta-r">'+btn+'</td></tr>';
+        }).join('')+'</tbody></table></div><div class="fin-muted fin-small">Каждый этап идёт в «Итоги» и зарплату своего месяца. Оплаты закрывают этапы по порядку. Закрытый этап больше не меняется; закрыты все — закрыта вся сделка.</div></div>';
+    }
     var noMethods=!methods.length?'<div class="fin-muted fin-small">Способы оплаты и комиссии задаются в «Настройках» → «Оплата и налог».</div>':'';
 
-    box.innerHTML=head+closedNote+
+    box.innerHTML=head+closedNote+partsHtml+
     '<div class="fin-grid">'+
       '<section class="fin-col"><h4>Деньги от клиента</h4>'+
         '<div class="fin-row fin-strong"><span>Сумма сделки</span><span>'+money(c.revenue)+'</span></div>'+
@@ -335,7 +491,8 @@
         '<div class="fin-sub">Прочее</div>'+
         '<div class="fin-line"><span class="fin-lbl2">Бензин и машина</span>'+money0('transport',d.transport)+'</div>'+
         '<div class="fin-line"><span class="fin-lbl2">Доставка</span>'+money0('delivery',d.delivery)+'</div>'+
-        '<div class="fin-line"><span class="fin-lbl2">Налог'+(taxPct()?' '+taxPct()+'% с '+money(c.taxBase):'')+'</span>'+money0('tax',d.tax,Math.round(c.taxAuto))+'</div>'+
+        '<div class="fin-line"><span class="fin-lbl2">Налог · '+E(TAX_MODES[c.taxMode]||'')+'</span>'+money0('tax',d.tax,Math.round(c.taxAuto))+'</div>'+
+        (c.taxLines.length?'<div class="fin-tax-lines">'+c.taxLines.map(function(x){return '<div class="fin-row fin-small"><span class="fin-muted">'+E(x.l)+'</span><span class="fin-muted">'+money(x.v)+'</span></div>';}).join('')+'</div>':'')+
         others+(ro?'':'<button class="fin-link fin-add" onclick="finAdd(\'other\')">+ Другой расход</button>')+
       '</section>'+
       '<section class="fin-col"><h4>Монтаж и зарплата мастеров</h4>'+jobsHtml+linkHtml+
@@ -552,6 +709,18 @@
     if(typeof window.kpResultsRefresh==='function')window.kpResultsRefresh();
   }
 
+  async function finClosePart(key,on){
+    var my=cur;if(!my)return;
+    if(saveTimer||!fins[my.num]){clearTimeout(saveTimer);saveTimer=null;await saveNow();}
+    var res=await sb.rpc('kp_close_deal_finance',Object.assign(rpcAuthParams(),{p_num:my.num,p_closed:!!on,p_part:String(key)}));
+    var d=res.data||{};
+    if(res.error||(typeof rpcFailed==='function'&&rpcFailed(res))||!d.ok){toast(d.message||'Не удалось — проверьте интернет','error');return;}
+    await loadFinances(true);
+    var f=fins[my.num];if(f){my.f=f;f.data=f.data||{};}
+    if(cur===my)render();toast(on?(f&&f.closed?'Этап закрыт — закрыты все этапы, финансы сделки закрыты':'Этап закрыт'):'Этап открыт заново','success');
+    if(typeof window.kpResultsRefresh==='function')window.kpResultsRefresh();
+  }
+
   // Должен ли клиент сейчас (одно правило для «Главной» и «Итогов»): работа выполнена, идёт или монтаж уже был.
   // Отказ — не долг; предоплата, ещё не внесённая до начала работ, — тоже не долг.
   function owes(q,c){
@@ -560,7 +729,7 @@
     return st==='done'||st==='prog'||!!(c.montageDate&&c.montageDate<=td);
   }
   window.finRecalc=finRecalc;window.finKeep=finKeep;
-  window.kpFin={load:loadFinances,compute:compute,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
+  window.kpFin={load:loadFinances,compute:compute,taxReg:taxReg,taxCalc:taxCalc,TAX_MODES:TAX_MODES,itemNet:itemNet,partsOf:partsOf,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
   Object.assign(window,{openDealFinance:openDealFinance,closeDealFinance:closeDealFinance,finSet:finSet,finMaster:finMaster,finAdd:finAdd,finDel:finDel,
-    finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finLinkJob:finLinkJob,finLinkHint:finLinkHint,finUnlink:finUnlink,finClose:finClose,finWhLinkFill:finWhLinkFill});
+    finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finLinkJob:finLinkJob,finLinkHint:finLinkHint,finUnlink:finUnlink,finClose:finClose,finClosePart:finClosePart,finWhLinkFill:finWhLinkFill});
 })();

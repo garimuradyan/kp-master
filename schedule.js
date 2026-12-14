@@ -220,7 +220,7 @@
       services:mergedItems,
       equipment:eq,
       totals:{grand:grand, worksSubtotal:worksSum, equipmentSubtotal:eqSum},
-      discount:{val:parseFloat(val('discountVal'))||0, type:val('discountType')||'percent'},
+      discount:{val:parseFloat(val('discountVal'))||0, type:val('discountType')||'percent', scope:window.kpDiscScope==='sel'?'sel':'all'},
       prepay:parseFloat(val('prepayVal'))||0,
       createdAt:new Date().toISOString(),
       quoteNum:(typeof window.kpCurrentQuoteNum==='function'?window.kpCurrentQuoteNum(c):''),
@@ -399,6 +399,7 @@
     window.equipment = JSON.parse(JSON.stringify(q.originalEquipment || q.equipment || []));
     window.extraStages = JSON.parse(JSON.stringify(q.originalExtraStages || []));
     if(q.discount){setIf('discountVal',q.discount.val||'');setIf('discountType',q.discount.type||'percent');}
+    window.kpDiscScope=q.discount&&q.discount.scope==='sel'?'sel':'all';
     if(q.prepay !== undefined) setIf('prepayVal',q.prepay||'');
     showPage('new',null);
     jumpStep(2);
@@ -613,7 +614,7 @@
       services:svc,
       equipment:eq,
       totals:Object.assign({},totals),
-      discount:{val:parseFloat(val('discountVal'))||0,type:val('discountType')||'percent'},
+      discount:{val:parseFloat(val('discountVal'))||0,type:val('discountType')||'percent',scope:window.kpDiscScope==='sel'?'sel':'all'},
       prepay:parseFloat(val('prepayVal'))||0,
       createdAt:new Date().toISOString(),
       originalServices:svc,

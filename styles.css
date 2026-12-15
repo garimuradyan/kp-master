@@ -5337,6 +5337,16 @@ body.kp-ro-kp .cat-edit-only,body.kp-ro-kp .cat-tbl .cat-del{display:none!import
 .fin-wo-warn{flex:1 1 100%;font-size:12.5px;line-height:1.4;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.12);color:var(--text);overflow-wrap:anywhere}
 .fin-wo-warn[hidden]{display:none}
 .dp-docs-b{display:flex;flex-wrap:wrap;gap:8px}
+.schedule-head-card{padding-top:14px!important;padding-bottom:14px!important}
+.schedule-head-card .schedule-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.schedule-head-card .sch-spacer{flex:1 1 auto;min-width:0}
+.sch-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:12.5px;color:var(--text2)}
+.sch-sum-total{margin-right:4px;overflow-wrap:anywhere}
+.sch-sum-total b{color:var(--text);font-weight:700}
+.sch-sum-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--text2);max-width:100%}
+.sch-sum-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sch-sum-chip b{color:var(--text);font-weight:700;flex:0 0 auto}
+@media(max-width:560px){.schedule-head-card .sch-spacer{display:none}}
 .kpv-set{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
 .kpv-set>*{max-width:820px}
 .kpv-t{font-size:14px;font-weight:600;color:var(--text)}
@@ -6839,3 +6849,51 @@ html.kp-restoring body::after{content:"";position:fixed;left:50%;top:50%;width:3
 
 /* Окно выезда: списки «Оборудование» и «Работы» без кнопки — во всю ширину, как соседние поля */
 #scheduleModal .schedule-price-picker{grid-template-columns:minmax(0,1fr)!important;display:grid!important}
+
+/* ── ПОДПИСИ ПОЛЕЙ (решение владельца 15.12.2026, макет «Оформление»): крупнее и обычными буквами, без ЗАГЛАВНЫХ ── */
+label{font-size:13px;font-weight:500;text-transform:none;letter-spacing:0}
+.field label,#contactModal .field label{font-size:13px!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important;color:var(--text2)!important}
+.emp-label{font-size:13px;font-weight:500;text-transform:none;letter-spacing:0}
+.steps .step{font-size:13px!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important}
+.services-header span{font-size:12px!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important}
+/* «Главная»: нулевые карточки бледные (решение владельца 15.12.2026) */
+.st-sec-t{text-transform:none!important;letter-spacing:0!important}
+.st-kpi.is-zero,.st-hot-tile:not(.is-on){box-shadow:none!important}
+.st-kpi.is-zero .st-kpi-v{color:var(--text3);font-weight:500}
+.st-kpi.is-zero .st-ico,.st-hot-tile:not(.is-on) .st-ico{filter:grayscale(1);opacity:.5}
+.st-hot-tile:not(.is-on) .st-hot-n{font-weight:500}
+/* Меню разделов группами (решение владельца 15.12.2026, navgroups.js) */
+.nav-grp{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:10px 0 2px;padding:6px 14px 4px;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:rgba(255,255,255,.45);cursor:pointer;text-align:left;border-radius:6px}
+.nav-grp:first-child{margin-top:0}
+.nav-grp span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-grp i{font-style:normal;font-size:11px;transition:transform .15s;flex:0 0 auto}
+.nav-grp.shut i{transform:rotate(-90deg)}
+.nav-grp:hover{color:rgba(255,255,255,.8)}
+.nav-grp[hidden]{display:none!important}
+.sidebar-nav-item.ng-shut{display:none!important}
+.st-card-sum{min-width:0;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+
+/* ── Строки КП на телефоне (просьба владельца 15.12.2026): название, под ним «Цена | Ед. | Кол-во» в рамках с подписями, внизу сумма и кнопки ── */
+.svc-ml{display:none}
+@media(max-width:640px){
+  #section-services .services-list .service-row{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr)!important;grid-template-areas:"name name name" "lp lu lq" "price unit qty" "total total act"!important;grid-template-rows:auto auto auto auto!important;gap:4px 8px!important;padding:10px 12px!important;align-items:center!important}
+  #section-services .services-list .service-row>.svc-name{grid-area:name!important;margin-bottom:6px!important;min-height:0!important}
+  #section-services .services-list .service-row>.svc-ml{display:block;font-size:12px;color:var(--text3);font-weight:500;line-height:1.2;margin:0;padding:0 2px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #section-services .services-list .service-row>.svc-ml-p{grid-area:lp}
+  #section-services .services-list .service-row>.svc-ml-u{grid-area:lu}
+  #section-services .services-list .service-row>.svc-ml-q{grid-area:lq}
+  #section-services .services-list .service-row>input:nth-of-type(1){grid-area:price!important;text-align:left!important}
+  #section-services .services-list .service-row>input:nth-of-type(2){grid-area:qty!important;text-align:left!important}
+  #section-services .services-list .service-row>.unit-select,#section-services .services-list .service-row>.svc-unit-locked{grid-area:unit!important;text-align:left!important}
+  #section-services .services-list .service-row>input,#section-services .services-list .service-row>.unit-select,#section-services .services-list .service-row>.svc-unit-locked{height:40px!important;min-height:40px!important;box-sizing:border-box!important;margin:0!important;padding:0 10px!important;font-size:15px!important;line-height:38px!important;background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:8px!important;width:100%!important;align-self:stretch!important;display:block!important}
+  #section-services .services-list .service-row>.svc-name{background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:8px!important;padding:8px 10px!important;font-size:15px!important;line-height:1.4!important}
+  #section-services .services-list .service-row>.unit-select,#section-services .services-list .service-row>.svc-unit-locked{font-weight:400!important;color:var(--text)!important}
+  #section-services .services-list .service-row>.svc-total::before{content:'Сумма: ';font-weight:500;color:var(--text3)}
+  #section-services .services-list .service-row>.svc-unit-locked{color:var(--text2)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #section-services .services-list .service-row>input:focus,#section-services .services-list .service-row>.unit-select:focus{border-color:var(--accent)!important}
+  #section-services .services-list .service-row>.svc-total{grid-area:total!important;text-align:left!important;font-size:15px!important;font-weight:700!important;padding:8px 2px 0!important;align-self:center!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #section-services .services-list .service-row>.row-actions{grid-area:act!important;display:flex!important;flex-direction:row!important;justify-content:flex-end!important;align-items:center!important;gap:4px!important;padding-top:8px!important}
+  #section-services .services-list .service-row>.row-actions .drag-handle,#section-services .services-list .service-row>.row-actions .delete-btn{width:36px!important;height:36px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important}
+}
+/* графики не касаются рамки карточки (15.12.2026) */
+.st-spark{margin:6px 0 8px!important}

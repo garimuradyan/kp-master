@@ -615,6 +615,14 @@ function addServiceRow(name,price,qty,unit,locked){services.push({name:name||'',
 function addEquipmentRow(name,price,qty,unit,locked){equipment.push({name:name||'',price:clampMoneyValue(price),qty:clampQtyValue(qty),unit:normalizeUnit(unit),locked:!!locked});renderEquipment();}
 function removeEquipment(i){equipment.splice(i,1);renderEquipment();}
 function removeService(i){services.splice(i,1);renderServices();}
+// поле «Наименование» растёт по тексту — длинное название не обрезается (15.12.2026)
+function kpSvcAutosize(root){
+  (root||document).querySelectorAll('#section-services textarea.svc-name').forEach(function(t){
+    if(!t.offsetParent)return;t.style.height='0px';t.style.height=(t.scrollHeight+2)+'px';
+  });
+}
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('svc-name')&&t.closest('#section-services')){t.style.height='0px';t.style.height=(t.scrollHeight+2)+'px';}});
+window.addEventListener('resize',function(){clearTimeout(window._kpSvcRs);window._kpSvcRs=setTimeout(function(){kpSvcAutosize();},150);});
 function renderServices(){
   var list=document.getElementById('servicesList');
   var titleEl=document.getElementById('worksCardTitleText');
@@ -623,14 +631,15 @@ function renderServices(){
   list.innerHTML=services.map(function(s,i){
     return'<div class="service-row" data-idx="'+i+'">'+
     '<textarea class="svc-name" rows="2" maxlength="120" placeholder="Наименование" oninput="services['+i+'].name=this.value">'+esc(s.name)+'</textarea>'+
-    '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);services['+i+'].price=parseFloat(this.value)||0;recalc()">'+
-    (s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'services['+i+'].unit=this.value;recalc()'))+
-    '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);services['+i+'].qty=parseFloat(this.value)||1;recalc()">'+
+    '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);services['+i+'].price=parseFloat(this.value)||0;recalc()">'+
+    '<span class="svc-ml svc-ml-u">Ед.</span>'+(s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'services['+i+'].unit=this.value;recalc()'))+
+    '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);services['+i+'].qty=parseFloat(this.value)||1;recalc()">'+
     '<div class="svc-total" id="svcTotal'+i+'" title="'+esc(fmt((parseFloat(s.price)||0)*(parseFloat(s.qty)||1)))+'">'+appMoneyHtml((parseFloat(s.price)||0)*(parseFloat(s.qty)||1))+'</div>'+
     '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" onclick="removeService('+i+')">✕</button></div></div>';
   }).join('');
   _initSortable('servicesList', services, renderServices);
   renderExtraStages();
+  setTimeout(function(){kpSvcAutosize();},0);
 }
 
 function renderEquipment(){
@@ -640,14 +649,15 @@ function renderEquipment(){
   list.innerHTML=equipment.map(function(s,i){
     return'<div class="service-row equipment-row" data-idx="'+i+'">'+
     '<textarea class="svc-name" rows="2" maxlength="140" placeholder="Оборудование" oninput="equipment['+i+'].name=this.value">'+esc(s.name)+'</textarea>'+
-    '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);equipment['+i+'].price=parseFloat(this.value)||0;recalc()">'+
-    (s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'equipment['+i+'].unit=this.value;recalc()'))+
-    '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);equipment['+i+'].qty=parseFloat(this.value)||1;recalc()">'+
+    '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);equipment['+i+'].price=parseFloat(this.value)||0;recalc()">'+
+    '<span class="svc-ml svc-ml-u">Ед.</span>'+(s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'equipment['+i+'].unit=this.value;recalc()'))+
+    '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);equipment['+i+'].qty=parseFloat(this.value)||1;recalc()">'+
     '<div class="svc-total" id="eqTotal'+i+'" title="'+esc(fmt((parseFloat(s.price)||0)*(parseFloat(s.qty)||1)))+'">'+appMoneyHtml((parseFloat(s.price)||0)*(parseFloat(s.qty)||1))+'</div>'+
     '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" onclick="removeEquipment('+i+')">✕</button></div></div>';
   }).join('');
   _initSortable('equipmentList', equipment, renderEquipment);
   recalc();
+  setTimeout(function(){kpSvcAutosize();},0);
 }
 
 
@@ -661,9 +671,9 @@ function renderExtraStages(){
       var v=(parseFloat(s.price)||0)*(parseFloat(s.qty)||1);
       return'<div class="service-row" data-idx="'+ri+'">'+
       '<textarea class="svc-name" rows="2" maxlength="120" placeholder="Наименование" oninput="extraStages['+si+'].items['+ri+'].name=this.value">'+esc(s.name)+'</textarea>'+
-      '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);extraStages['+si+'].items['+ri+'].price=parseFloat(this.value)||0;recalc()">'+
-      (s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'extraStages['+si+'].items['+ri+'].unit=this.value;recalc()'))+
-      '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);extraStages['+si+'].items['+ri+'].qty=parseFloat(this.value)||1;recalc()">'+
+      '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);extraStages['+si+'].items['+ri+'].price=parseFloat(this.value)||0;recalc()">'+
+      '<span class="svc-ml svc-ml-u">Ед.</span>'+(s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'extraStages['+si+'].items['+ri+'].unit=this.value;recalc()'))+
+      '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);extraStages['+si+'].items['+ri+'].qty=parseFloat(this.value)||1;recalc()">'+
       '<div class="svc-total" id="stg'+si+'r'+ri+'Total" title="'+esc(fmt(v))+'">'+appMoneyHtml(v)+'</div>'+
       '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" onclick="removeStageRow('+si+','+ri+')">✕</button></div></div>';
     }).join(''):'<div class="empty-state" style="padding:24px"><div class="empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><p>Добавьте услуги</p></div>';
@@ -692,6 +702,7 @@ function renderExtraStages(){
     }
   });
   recalc();
+  setTimeout(function(){kpSvcAutosize();},0);
 }
 function addExtraStage(){
   extraStages.push({title:'',items:[]});

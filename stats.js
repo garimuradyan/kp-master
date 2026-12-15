@@ -73,15 +73,16 @@
     charts[id]=new Chart(cv,cfg);
   }
   function baseOpts(t,fmt){
-    return {responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'},
+    // отступы: линии, точки и тень не касаются рамки карточки (просьба владельца 15.12.2026)
+    return {responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'},layout:{padding:{top:12,right:14,bottom:2,left:4}},
       plugins:{legend:{display:false},tooltip:{backgroundColor:dark()?'#262626':'#0f1f3d',padding:10,cornerRadius:10,displayColors:false,
         callbacks:{label:function(i){return fmt?fmt(i.raw,i):String(i.raw);}}}},
       scales:{x:{grid:{display:false},border:{display:false},ticks:{color:t.muted,font:{size:11}}},
-              y:{grid:{color:t.grid},border:{display:false},beginAtZero:true,ticks:{color:t.muted,font:{size:11},maxTicksLimit:5,callback:function(v){return fmt?short(v):v;}}}}};
+              y:{grid:{color:t.grid},border:{display:false},beginAtZero:true,grace:'8%',ticks:{color:t.muted,font:{size:11},maxTicksLimit:5,precision:0,callback:function(v){return fmt?short(v):v;}}}}};
   }
   function spark(id,data,col){
     draw(id,{type:'line',data:{labels:data.map(function(_,i){return i;}),datasets:[{data:data,borderColor:col,borderWidth:2,tension:.42,pointRadius:0,fill:true,backgroundColor:vgrad(col,.32,0)}]},
-      options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false,beginAtZero:true}},elements:{line:{capBezierPoints:true}}}});
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},layout:{padding:{top:6,right:3,bottom:3,left:3}},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false,beginAtZero:true,grace:'10%'}},elements:{line:{capBezierPoints:true}}}});
   }
   function area(id,labels,data,col,fmt,extra){
     var t=th(),o=baseOpts(t,fmt);o.plugins.kpShadow={color:hexA(col,.35)};
@@ -107,7 +108,7 @@
         x.font='12px system-ui,sans-serif';x.fillStyle=t.muted;x.fillText(sub,cx,cy+22);x.restore();}}],
       data:{labels:labels,datasets:[{data:data,backgroundColor:function(ctx){var cl=cols[ctx.dataIndex]||'#94a3b8',c=ctx.chart,a=c.chartArea;if(!a)return cl;var g=c.ctx.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,hexA(cl,.7));g.addColorStop(1,cl);return g;},
         borderWidth:3,borderColor:t.surface,borderRadius:6,hoverOffset:8}]},
-      options:{responsive:true,maintainAspectRatio:false,cutout:'66%',animation:{duration:700},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'66%',animation:{duration:700},layout:{padding:16},
         plugins:{kpShadow:{color:'rgba(15,31,61,.22)',blur:12,y:6},legend:{display:false},
           tooltip:{backgroundColor:dark()?'#262626':'#0f1f3d',padding:10,cornerRadius:10,callbacks:{label:opt.tip||function(i){return ' '+i.label+': '+i.raw;}}}},
         onClick:opt.click?function(e,el){if(el&&el.length)opt.click(el[0].index);}:undefined,
@@ -227,7 +228,10 @@
     return r;
   }
   function kpiCard(id,ic,col,label,val,dl){
-    return '<div class="st-kpi">'+'<div class="st-kpi-top">'+ico(ic,col)+'<span>'+E(label)+'</span></div>'
+    // ноль — бледная карточка (решение владельца 15.12.2026): глаз сразу видит, где есть цифры
+    var z=/^0(?:[\s\u00a0]*(?:₽|%))?$/.test(String(val).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').trim());
+    if(z&&/как и за/.test(dl))dl='<span class="st-d">пока нет</span>';
+    return '<div class="st-kpi'+(z?' is-zero':'')+'">'+'<div class="st-kpi-top">'+ico(ic,col)+'<span>'+E(label)+'</span></div>'
       +'<div class="st-kpi-v">'+val+'</div><div class="st-kpi-s">'+dl+'</div><div class="st-spark"><canvas id="'+id+'"></canvas></div></div>';
   }
 

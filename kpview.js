@@ -41,7 +41,8 @@
     '.d .cl{margin:26px 0 0;display:grid;grid-template-columns:110px minmax(0,1fr)}.d .cl span{padding:2px 0;color:#555;font-size:11.5px}.d .cl b{padding:2px 0;font-weight:400}' +
     '.d h3{font-size:13px;margin:24px 0 6px}.d th{font-size:11px;padding:6px;border-bottom:1px solid #111}.d td{padding:7px 6px;vertical-align:top}' +
     '.d .sub td{font-weight:700;border-top:1px solid #d9d9d6}' +
-    '.d .tot{width:300px;margin:18px 0 0 auto}.d .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}' +
+    '.tot div>span:first-child{min-width:0;overflow-wrap:anywhere}.tot div>span.nw{flex:0 0 auto}.tot div.it{font-weight:700;border-top:1px solid #d9d9d6;margin-top:4px;padding-top:6px}' +
+    '.d .tot{width:340px;max-width:100%;margin:18px 0 0 auto}.d .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}' +
     '.d .tot .f{border-top:1px solid #111;margin-top:6px;padding:8px 0 0;font-weight:700;font-size:15px}' +
     '.d .terms{margin-top:22px;font-size:12px}.d .terms ol{padding-left:18px}.d .terms li{margin-top:5px}' +
     '.d .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;font-size:12px;align-items:end}.d .sig .l{border-bottom:1px solid #111;height:26px;margin:6px 0 3px}.d .sig small{color:#666;font-size:10.5px}' +
@@ -53,7 +54,7 @@
     '.o h1{text-align:center;font-size:17px;font-weight:700;letter-spacing:1px;margin:30px 0 2px}.o .sub0{text-align:center;color:#555;font-size:12px}' +
     '.o p{margin-top:16px;text-indent:28px;font-size:13px;line-height:1.6}.o h3{font-size:12.5px;margin:20px 0 6px}' +
     '.o th{font-size:11px;padding:6px 5px;border-bottom:1px solid #111}.o td{padding:6px 5px;vertical-align:top}' +
-    '.o .tot{width:290px;margin:16px 0 0 auto}.o .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}' +
+    '.o .tot{width:340px;max-width:100%;margin:16px 0 0 auto}.o .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}' +
     '.o .tot .f{border-top:1px solid #111;margin-top:4px;padding-top:7px;font-weight:700;font-size:14px}' +
     '.o .terms div{margin-top:10px}.o .terms b{font-weight:700}' +
     '.o .sig{display:grid;grid-template-columns:1fr 160px 1fr;gap:16px;margin-top:40px;align-items:end;font-size:12.5px}' +
@@ -113,7 +114,8 @@
     G.forEach(function (g) { g.sum = g.rows.reduce(function (a, r) { return a + r.sum; }, 0); });
     var dv = parseFloat((document.getElementById('discountVal') || {}).value) || 0, dt = (document.getElementById('discountType') || {}).value;
     var tot = [];
-    if (t.equipmentSubtotal > 0 && (t.worksSubtotal > 0)) { tot.push(['Оборудование', t.equipmentSubtotal]); tot.push(['Работы', t.worksSubtotal]); }
+    // итог по каждому разделу отдельно (оборудование, этап 1, этап 2…), потом общий — как в прежнем КП (просьба владельца 15.12.2026)
+    if (G.length > 1) G.forEach(function (g) { tot.push([g.t, g.sum]); });
     tot.push(['Итого', t.subtotal]);
     if (t.discount > 0) tot.push([sel ? 'Скидка на отмеченные позиции' : ('Скидка' + (dt === 'percent' && dv ? ' ' + dv + '%' : '')), -t.discount]);
     if (t.prepay > 0) tot.push(['Предоплата', -t.prepay]);
@@ -152,7 +154,7 @@
       logo: typeof logoDataURL !== 'undefined' ? logoDataURL : null, banner: s.kpBanner || '',
       num: 'ПРИМЕР-1', date: new Date().toLocaleDateString('ru-RU'), mgr: 'Менеджер Иванов',
       client: 'Иванов Сергей Петрович', clientSub: '', clientPhone: '+7 900 555-12-34', clientEmail: '', addr: 'ул. Примерная, д. 1, кв. 1',
-      groups: G, tot: [['Оборудование', eq], ['Работы', wk], ['Итого', sub], ['Скидка 5%', -dsc], ['Предоплата', -pre]], grand: sub - dsc - pre, hasEq: true, hasWk: true,
+      groups: G, tot: G.map(function (g) { return [g.t, g.sum]; }).concat([['Итого', sub], ['Скидка 5%', -dsc], ['Предоплата', -pre]]), grand: sub - dsc - pre, hasEq: true, hasWk: true,
       notes: 'Второй этап выполняем после окончания ремонта, дату согласуем заранее.', warranty: s.warranty || 'Гарантия на монтажные работы — 2 года.', photos: []
     };
   }
@@ -160,7 +162,7 @@
   // ── шаблоны ──
   function head() { return '<thead><tr><th class="c1">№</th><th>Наименование</th><th class="cp">Цена</th><th class="cu">Ед.</th><th class="cq">Кол.</th><th class="cs">Сумма</th></tr></thead>'; }
   function rows(g) { return g.rows.map(function (r, j) { return '<tr><td class="c1">' + (j + 1) + '</td><td>' + e(r.n) + '</td><td class="cp nw">' + R(r.p) + '</td><td class="cu">' + e(r.u) + '</td><td class="cq">' + e(r.q) + '</td><td class="cs">' + r.cell + '</td></tr>'; }).join(''); }
-  function totH(d) { return d.tot.map(function (x) { return '<div><span>' + e(x[0]) + '</span><span class="nw">' + (x[1] < 0 ? '−' + R(-x[1]) : R(x[1])) + '</span></div>'; }).join('') + '<div class="f"><span>К оплате</span><span class="nw">' + R(d.grand) + '</span></div>'; }
+  function totH(d) { return d.tot.map(function (x) { return '<div' + (x[0] === 'Итого' ? ' class="it"' : '') + '><span>' + e(x[0]) + '</span><span class="nw">' + (x[1] < 0 ? '−' + R(-x[1]) : R(x[1])) + '</span></div>'; }).join('') + '<div class="f"><span>К оплате</span><span class="nw">' + R(d.grand) + '</span></div>'; }
   function ban(d) { return d.banner ? '<div class="ban" style="background-image:url(\'' + d.banner + '\')"></div>' : ''; }
   function logo(d) { return d.logo ? '<img class="logo" src="' + d.logo + '" alt="">' : ''; }
   function nameOrLogo(d) { return d.logo ? logo(d) : '<div class="nm">' + e(d.company) + '</div>'; }

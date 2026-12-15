@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" integrity="sha384-HZZ/fukV+9G8gwTNjN7zQDG0Sp7MsZy5DDN6VfY3Be7V9dvQpEpR2jF2HlyFUUjU" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/js/intlTelInput.min.js" integrity="sha384-C0wxawpL8iEohCAOOjdbzxKwHHdHaSVXfk2BLzieSCAeRtwCEP4TLxvERBEzwD+V" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/css/intlTelInput.css" integrity="sha384-cdfJPdk8yymKfWslv84TgJCwYPF/zuI2UweX7LmdwgugXY5OQ45HPhZ2r0RoiLQe" crossorigin="anonymous"/>
-<link href="./styles.css?v=121" rel="stylesheet"/>
+<link href="./styles.css?v=131" rel="stylesheet"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"/></head>
 <body>
@@ -394,7 +394,7 @@
   <nav class="sidebar-nav">
     <button class="sidebar-nav-item" data-page="dashboard" onclick="navTo('dashboard')">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      Дашборд
+      Главная
     </button>
     <button class="sidebar-nav-item active" data-page="new" onclick="navTo('new')">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
@@ -832,8 +832,6 @@
   <div class="page-header-sub">Расписание выездов команды</div>
 </div>
 <div class="card schedule-head-card">
-<div class="card-title"><span class="icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="14" height="12" rx="1.5"/><line x1="1" y1="7" x2="15" y2="7"/><line x1="5" y1="1" x2="5" y2="5"/><line x1="11" y1="1" x2="11" y2="5"/></svg></span> Календарь монтажей</div>
-<p class="schedule-hint">Планируйте выезды бригады, быстро переносите данные из КП и возвращайтесь к связанному КП для правок.</p>
 <div class="schedule-toolbar">
 <div class="schedule-month-switch">
 <button class="btn btn-ghost btn-sm" onclick="goScheduleMonth(-1)">←</button>
@@ -842,6 +840,7 @@
 <input id="scheduleMonthInput" onchange="setScheduleMonthFromInput()" type="month"/>
 </div>
 <button class="btn btn-ghost btn-sm" onclick="setScheduleToday()">Сегодня</button>
+<span class="sch-spacer" aria-hidden="true"></span>
 <button class="btn btn-primary btn-sm" id="scheduleAddBtn" onclick="openScheduleModal()">+ Добавить выезд</button>
 </div>
 <div class="schedule-stats" id="scheduleStats"></div>
@@ -2228,44 +2227,45 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
-<script defer="True" src="./icons.js?v=121"></script>
-<script defer="True" src="./app.js?v=121"></script>
-<script defer="True" src="./documentTemplates.js?v=121"></script>
-<script defer="True" src="./documents.js?v=121"></script>
-<script defer="True" src="./schedule.js?v=121"></script>
-<script defer="True" src="./catalog.js?v=121"></script>
-<script defer="True" src="./inventory.js?v=121"></script>
-<script defer="True" src="./finance.js?v=121"></script>
-<script defer="True" src="./results.js?v=121"></script>
-<script defer="True" src="./disk.js?v=121"></script>
-<script defer="True" src="./field.js?v=121"></script>
-<script defer="True" src="./cash.js?v=121"></script>
-<script defer="True" src="./survey.js?v=121"></script>
-<script defer="True" src="./warranty.js?v=121"></script>
-<script defer="True" src="./map.js?v=121"></script>
-<script defer="True" src="./load.js?v=121"></script>
-<script defer="True" src="./reviews.js?v=121"></script>
-<script defer="True" src="./procure.js?v=121"></script>
-<script defer="True" src="./salary.js?v=121"></script>
-<script defer="True" src="./service.js?v=121"></script>
-<script defer="True" src="./leads.js?v=121"></script>
-<script defer="True" src="./calls.js?v=121"></script>
-<script defer="True" src="./chats.js?v=121"></script>
-<script defer="True" src="./c1.js?v=121"></script>
-<script defer="True" src="./audit.js?v=121"></script>
-<script defer="True" src="./onboard.js?v=121"></script>
-<script defer="True" src="./help.js?v=121"></script>
-<script defer="True" src="./news.js?v=121"></script>
-<script defer="True" src="./billing.js?v=121"></script>
-<script defer="True" src="./support.js?v=121"></script>
-<script defer="True" src="./perms.js?v=121"></script>
-<script defer="True" src="./stats.js?v=121"></script>
-<script defer="True" src="./bg.js?v=121"></script>
-<script defer="True" src="./clientorg.js?v=121"></script>
-<script defer="True" src="./kpview.js?v=121"></script>
-<script defer="True" src="./journal.js?v=121"></script>
-<script defer="True" src="./notify.js?v=121"></script>
-<script defer="True" src="./mobile.js?v=121"></script>
+<script defer="True" src="./icons.js?v=131"></script>
+<script defer="True" src="./app.js?v=131"></script>
+<script defer="True" src="./documentTemplates.js?v=131"></script>
+<script defer="True" src="./documents.js?v=131"></script>
+<script defer="True" src="./schedule.js?v=131"></script>
+<script defer="True" src="./catalog.js?v=131"></script>
+<script defer="True" src="./inventory.js?v=131"></script>
+<script defer="True" src="./finance.js?v=131"></script>
+<script defer="True" src="./results.js?v=131"></script>
+<script defer="True" src="./disk.js?v=131"></script>
+<script defer="True" src="./field.js?v=131"></script>
+<script defer="True" src="./cash.js?v=131"></script>
+<script defer="True" src="./survey.js?v=131"></script>
+<script defer="True" src="./warranty.js?v=131"></script>
+<script defer="True" src="./map.js?v=131"></script>
+<script defer="True" src="./load.js?v=131"></script>
+<script defer="True" src="./reviews.js?v=131"></script>
+<script defer="True" src="./procure.js?v=131"></script>
+<script defer="True" src="./salary.js?v=131"></script>
+<script defer="True" src="./service.js?v=131"></script>
+<script defer="True" src="./leads.js?v=131"></script>
+<script defer="True" src="./calls.js?v=131"></script>
+<script defer="True" src="./chats.js?v=131"></script>
+<script defer="True" src="./c1.js?v=131"></script>
+<script defer="True" src="./audit.js?v=131"></script>
+<script defer="True" src="./onboard.js?v=131"></script>
+<script defer="True" src="./help.js?v=131"></script>
+<script defer="True" src="./news.js?v=131"></script>
+<script defer="True" src="./billing.js?v=131"></script>
+<script defer="True" src="./support.js?v=131"></script>
+<script defer="True" src="./perms.js?v=131"></script>
+<script defer="True" src="./stats.js?v=131"></script>
+<script defer="True" src="./bg.js?v=131"></script>
+<script defer="True" src="./clientorg.js?v=131"></script>
+<script defer="True" src="./kpview.js?v=131"></script>
+<script defer="True" src="./navgroups.js?v=131"></script>
+<script defer="True" src="./journal.js?v=131"></script>
+<script defer="True" src="./notify.js?v=131"></script>
+<script defer="True" src="./mobile.js?v=131"></script>
 <script>
 (function(){
   var CARD_W=340,GAP=14,STEP=CARD_W+GAP,STIFFNESS=330,DAMPING=30;

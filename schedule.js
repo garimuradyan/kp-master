@@ -528,10 +528,13 @@
       if(counts[type] === undefined) counts[type] = 0;
       counts[type] += 1;
     });
-    el.innerHTML = VISIT_TYPES.map(function(type){
+    // коротко: всего за месяц и только те виды выездов, что были (решение владельца 15.12.2026 — шапка «Графика» ниже)
+    el.className = 'sch-sum';
+    var chips = VISIT_TYPES.filter(function(type){return counts[type.value]>0;}).map(function(type){
       var label = VISIT_STAT_LABELS[type.value] || type.label;
-      return '<div class="schedule-stat-chip"><span class="schedule-stat-name">'+esc(label)+'</span><b class="schedule-stat-count">'+counts[type.value]+'</b></div>';
+      return '<span class="sch-sum-chip"><span>'+esc(label)+'</span><b>'+counts[type.value]+'</b></span>';
     }).join('');
+    el.innerHTML = '<span class="sch-sum-total">'+(monthJobs.length?'Выездов за месяц: <b>'+monthJobs.length+'</b>':'В этом месяце выездов нет')+'</span>'+chips;
   }
 
   function renderScheduleMonth(){

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var ST = {draft: 'Черновик', sent: 'Отправлен', wait: 'Ждём', partial: 'Пришло частично', done: 'Пришло', cancel: 'Отменён'};
+  var ST = {draft: 'Черновик', sent: 'Запрошено', wait: 'Ждём', partial: 'Пришло частично', done: 'Пришло', cancel: 'Отменён'};
   var ST_CLS = {draft: 'pc-st-draft', sent: 'pc-st-sent', wait: 'pc-st-wait', partial: 'pc-st-wait', done: 'pc-st-done', cancel: 'pc-st-cancel'};
   var D = null, tab = 'wh', filt = 'all', loading = null, cur = null, busy = false;
 
@@ -167,21 +167,21 @@
   function ordersHtml() {
     var all = D.orders || [], cnt = {all: all.length};
     all.forEach(function (o) { cnt[o.status] = (cnt[o.status] || 0) + 1; });
-    var tabs = [['all', 'Все'], ['draft', 'Черновик'], ['sent', 'Отправлен'], ['wait', 'Ждём'], ['partial', 'Частично'], ['done', 'Пришло'], ['cancel', 'Отменён']]
+    var tabs = [['all', 'Все'], ['draft', 'Черновик'], ['sent', 'Запрошено'], ['wait', 'Ждём'], ['partial', 'Частично'], ['done', 'Пришло'], ['cancel', 'Отменён']]
       .filter(function (t) { return t[0] === 'all' || cnt[t[0]]; });
     var list = all.filter(function (o) { return filt === 'all' || o.status === filt; });
     var h = '<div class="card pc-card"><div class="pc-head"><div class="wh-tabs pc-filter">' + tabs.map(function (t) {
       return '<button class="wh-tab' + (filt === t[0] ? ' on' : '') + '" data-pc-filt="' + t[0] + '">' + t[1] + ' ' + (cnt[t[0]] || 0) + '</button>';
-    }).join('') + '</div>' + (canOrder() ? '<button class="btn btn-primary btn-sm" data-pc-new>+ Новый заказ</button>' : '') + '</div>';
+    }).join('') + '</div>' + (canOrder() ? '<div class="pc-btns"><button class="btn btn-ghost btn-sm" data-pc-askall>Запросить всё</button><button class="btn btn-primary btn-sm" data-pc-new>+ Новый заказ</button></div>' : '') + '</div>';
     if (!list.length) h += '<div class="pc-empty">' + (all.length ? 'Заказов с таким статусом нет' : 'Заказов поставщикам ещё нет. ' + (canOrder() ? 'Нажмите «+ Новый заказ» или «Заказать недостающее» в карточке сделки.' : '')) + '</div>';
     else h += '<div class="pc-scroll"><table class="admin-table pc-tbl"><thead><tr><th>№</th><th>Поставщик</th><th>Под сделки</th><th class="ta-r">Сумма</th><th>Статус</th></tr></thead><tbody>' +
       list.map(function (o) {
         var ds = []; (o.items || []).forEach(function (it) { if (it.deal && ds.indexOf(it.deal) < 0) ds.push(it.deal); });
         var hasStock = (o.items || []).some(function (it) { return !it.deal; });
         return '<tr class="pc-row" data-pc-order="' + o.id + '" tabindex="0"><td class="pc-nw">З-' + o.num + '</td>' +
-          '<td><div class="pc-name">' + E(o.supplier || '—') + '</div><div class="pc-sub">' + (o.items || []).length + ' поз.' + (o.due && ['done', 'cancel'].indexOf(o.status) < 0 ? ' · ждём к ' + d2(o.due) : '') + '</div></td>' +
+          '<td><div class="pc-name">' + E((o.supplier || '—') + (o.contact && o.contact.name ? ' · ' + o.contact.name : '')) + '</div><div class="pc-sub">' + (o.items || []).length + ' поз.' + (o.due && ['done', 'cancel'].indexOf(o.status) < 0 ? ' · ждём к ' + d2(o.due) : '') + '</div></td>' +
           '<td>' + (ds.length ? ds.map(function (d) { return '<div class="pc-name">' + E(dealLabel(d)) + '</div>'; }).join('') : '') + (hasStock ? '<div class="pc-sub">на склад</div>' : '') + '</td>' +
-          '<td class="ta-r pc-nw">' + money(sum(o)) + '</td><td><span class="pc-st ' + ST_CLS[o.status] + '">' + ST[o.status] + '</span></td></tr>';
+          '<td class="ta-r pc-nw">' + money(sum(o)) + '</td><td>' + stBadge(o) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     h += '</div>';
     // резервы
@@ -202,6 +202,8 @@
       '<button class="btn btn-ghost btn-sm" data-pc-exp>Экспорт</button><button class="btn btn-ghost btn-sm" data-pc-tpl>Скачать шаблон</button>' +
       (canOrder() ? '<button class="btn btn-primary btn-sm" data-pc-sup="">+ Добавить</button>' : '') + '</div></div>';
     if (!list.length) h += '<div class="pc-empty">Поставщиков ещё нет. Добавьте вручную или загрузите списком по шаблону.</div>';
+    h += '<div class="pc-remind">' + (D.can && D.can.conf ? '<label class="pc-rem-l">Напоминать, если поставщик молчит <input id="pcRemind" class="pc-in pc-rem-in" inputmode="numeric" maxlength="2" value="' + E(D.remind) + '" aria-label="Рабочих дней"> раб. дн.</label><span class="pc-sub">0 — не напоминать. Напоминание придёт тому, кто запрашивал.</span>'
+      : '<span class="pc-sub">' + (N(D.remind) > 0 ? 'Если поставщик молчит ' + D.remind + ' раб. дн., придёт напоминание.' : 'Напоминания о молчащих поставщиках выключены.') + '</span>') + '</div>';
     var bySup = {};   // пришло / оплачено / долг по поставщику (по его заказам)
     (D.orders || []).forEach(function (o) { var b = bySup[o.supplierId] = bySup[o.supplierId] || {got: 0, paid: 0, last: ''}; b.got += gotSum(o); b.paid += paidSum(o);
       (o.pays || []).forEach(function (p) { if (String(p.date) > b.last) b.last = String(p.date); }); });
@@ -211,7 +213,8 @@
       var cs = s.contacts || [], b = bySup[s.id] || {got: 0, paid: 0, last: ''}, dbt = b.got - b.paid;
       return '<tr><td><div class="pc-name">' + E(s.name) + '</div>' + (s.goods ? '<div class="pc-sub">' + E(s.goods) + '</div>' : '') + '</td>' +
         '<td>' + (cs.length ? cs.map(function (c, i) {
-          return '<div class="pc-ct"><div class="pc-ct-t"><div class="pc-name">' + E(c.name || 'Менеджер') + '</div><div class="pc-sub">' + E([c.phone, c.email].filter(Boolean).join(' · ')) + '</div></div>' +
+          return '<div class="pc-ct"><div class="pc-ct-t"><div class="pc-name">' + E(c.name || 'Менеджер') + (c.main ? ' <span class="pc-main">главный</span>' : '') + '</div><div class="pc-sub">' + E([c.phone, c.email].filter(Boolean).join(' · ')) + '</div>' +
+            ((c.brands || []).length ? '<div class="pc-sub pc-brl">' + E(c.brands.join(', ')) + '</div>' : '') + '</div>' +
             (c.email ? '<button class="btn btn-ghost btn-sm" data-pc-mailsup="' + s.id + ':' + i + '" aria-label="Написать ' + E(c.name || c.email) + '"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M2 4l6 5 6-5"/></svg></button>' : '') + '</div>';
         }).join('') : '<span class="pc-sub">—</span>') + '</td>' +
         '<td class="ta-r pc-nw">' + money(b.got) + '</td><td class="ta-r pc-nw">' + money(b.paid) + (b.last ? '<div class="pc-sub">' + d2(b.last) + '</div>' : '') + '</td>' +
@@ -226,7 +229,19 @@
     return '<div class="pc-ctrow"><input class="pc-in" data-c="name" maxlength="120" value="' + E(c.name || '') + '" placeholder="Имя менеджера" aria-label="Имя менеджера">' +
       '<input class="pc-in" data-c="phone" type="tel" maxlength="40" value="' + E(c.phone || '') + '" placeholder="Телефон" aria-label="Телефон">' +
       '<input class="pc-in" data-c="email" type="email" maxlength="120" value="' + E(c.email || '') + '" placeholder="Почта" aria-label="Почта">' +
-      '<button class="fin-x" data-pc-ctrm aria-label="Убрать менеджера">×</button></div>';
+      '<button class="fin-x" data-pc-ctrm aria-label="Убрать менеджера">×</button>' +
+      '<div class="pc-ctb"><div class="pc-chips" data-pc-chips><span class="pc-sub pc-chl">Бренды и товары:</span>' + (c.brands || []).map(chip).join('') +
+      '<input class="pc-in pc-bin" maxlength="40" placeholder="Haier, медная труба… Enter" aria-label="Бренд или товар"></div>' +
+      '<label class="pc-mainl"><input type="radio" name="pcMain" data-c-main' + (c.main ? ' checked' : '') + '> Главный менеджер <span class="pc-sub">— получает всё, что не подошло другим</span></label></div></div>';
+  }
+  function chip(b) { return '<span class="pc-chip" data-b="' + E(b) + '">' + E(b) + '<button type="button" class="pc-chip-x" data-pc-chiprm aria-label="Убрать ' + E(b) + '">✕</button></span>'; }
+  function addChips(inp) {
+    var box = inp.closest('[data-pc-chips]'); if (!box) return;
+    var have = [].map.call(box.querySelectorAll('.pc-chip'), function (x) { return key(x.getAttribute('data-b')); });
+    String(inp.value || '').split(/[,;]/).map(function (s) { return s.trim().slice(0, 40); }).filter(Boolean).forEach(function (b) {
+      if (have.indexOf(key(b)) > -1 || have.length >= 30) return; have.push(key(b)); inp.insertAdjacentHTML('beforebegin', chip(b));
+    });
+    inp.value = '';
   }
   function openSup(id) {
     var s = id ? sup(id) : {}; if (id && !s) return;
@@ -244,7 +259,10 @@
     if (busy || !cur) return;
     var p = {id: cur.sup}; ['name', 'goods', 'note'].forEach(function (k) { p[k] = (document.getElementById('pcS_' + k) || {}).value || ''; });
     p.contacts = [].map.call(document.querySelectorAll('#pcCts .pc-ctrow'), function (row) {
-      var c = {}; [].forEach.call(row.querySelectorAll('[data-c]'), function (el) { c[el.getAttribute('data-c')] = el.value.trim(); }); return c;
+      var c = {}; [].forEach.call(row.querySelectorAll('[data-c]'), function (el) { c[el.getAttribute('data-c')] = el.value.trim(); });
+      var bi = row.querySelector('.pc-bin'); if (bi && bi.value.trim()) addChips(bi);
+      c.brands = [].map.call(row.querySelectorAll('.pc-chip'), function (x) { return x.getAttribute('data-b'); });
+      var mr = row.querySelector('[data-c-main]'); c.main = !!(mr && mr.checked); return c;
     }).filter(function (c) { return c.name || c.phone || c.email; });
     if (!p.name.trim()) { err('Впишите название поставщика'); return; }
     var bad = p.contacts.filter(function (c) { return c.email && !MAIL_RE.test(c.email); })[0];
@@ -265,24 +283,28 @@
   /* ── импорт / экспорт поставщиков ── */
   var COLS = [{k: 'name', label: 'Название', req: true, aliases: ['поставщик', 'наименование', 'компания']}, {k: 'goods', label: 'Что возит', aliases: ['товары', 'бренды']},
     {k: 'manager', label: 'Менеджер', aliases: ['контакт', 'имя менеджера']}, {k: 'phone', label: 'Телефон', aliases: ['тел']},
-    {k: 'email', label: 'Почта', aliases: ['email', 'e mail', 'эл почта', 'электронная почта']}, {k: 'note', label: 'Заметка', aliases: ['примечание', 'комментарий']}];
+    {k: 'email', label: 'Почта', aliases: ['email', 'e mail', 'эл почта', 'электронная почта']}, {k: 'note', label: 'Заметка', aliases: ['примечание', 'комментарий']},
+    {k: 'brands', label: 'Бренды и товары менеджера', aliases: ['бренды менеджера', 'бренды и товары']}, {k: 'main', label: 'Главный', aliases: ['главный менеджер']}];
   var NOTE = ['Как заполнять шаблон «Поставщики»', '', '1. Не меняйте названия колонок в первой строке. «Название» обязательно.',
     '2. Одна строка — один менеджер поставщика. Несколько менеджеров у одного поставщика — несколько строк с одним названием.', '3. Почта — адрес менеджера, на него уходят заказы. Примеры замените своими или удалите.',
-    '4. Поставщик с тем же названием обновится, менеджер с той же почтой (или именем) — тоже; новые добавятся. Ничего не удаляется.', '5. Можно сохранять как .xlsx или .csv.'];
+    '4. Поставщик с тем же названием обновится, менеджер с той же почтой (или именем) — тоже; новые добавятся. Ничего не удаляется.',
+    '5. «Бренды и товары менеджера» — через запятую: по ним программа решает, какому менеджеру писать («Haier» — все позиции, где в названии есть Haier).',
+    '6. «Главный» — «да» у одного менеджера поставщика: ему уходит всё, что не подошло другим.', '7. Можно сохранять как .xlsx или .csv.'];
   function head() { return COLS.map(function (c) { return c.label + (c.req ? ' *' : ''); }); }
   function tpl() {
     if (!window.kpXlsx) return;
-    kpXlsx.writeXlsx('Шаблон_Поставщики.xlsx', 'Поставщики', [head(), ['Климат-Опт', 'Daikin, Mitsubishi', 'Ольга', '+7 900 111-22-33', 'olga@example.ru', 'Отсрочка 14 дней'], ['Климат-Опт', '', 'Сергей', '+7 900 111-22-44', 'sergey@example.ru', ''],
-      ['Медь-Сервис', 'Труба, кабель, кронштейны', 'Андрей', '', 'andrey@example.ru', '']], [30, 30, 20, 18, 28, 30], NOTE);
+    kpXlsx.writeXlsx('Шаблон_Поставщики.xlsx', 'Поставщики', [head(), ['Климат-Опт', 'Daikin, Mitsubishi, медь', 'Ольга', '+7 900 111-22-33', 'olga@example.ru', 'Отсрочка 14 дней', 'Daikin, Mitsubishi', ''],
+      ['Климат-Опт', '', 'Сергей', '+7 900 111-22-44', 'sergey@example.ru', '', '', 'да'],
+      ['Медь-Сервис', 'Труба, кабель, кронштейны', 'Андрей', '', 'andrey@example.ru', '', '', 'да']], [30, 30, 20, 18, 28, 30, 30, 12], NOTE);
   }
   function exp() {
     if (!window.kpXlsx) return;
     var rows = [];
     (D.suppliers || []).forEach(function (s) {
       var cs = (s.contacts || []).length ? s.contacts : [{}];
-      cs.forEach(function (c) { rows.push([s.name, s.goods || '', c.name || '', c.phone || '', c.email || '', s.note || '']); });
+      cs.forEach(function (c) { rows.push([s.name, s.goods || '', c.name || '', c.phone || '', c.email || '', s.note || '', (c.brands || []).join(', '), c.main ? 'да' : '']); });
     });
-    kpXlsx.writeXlsx('Поставщики.xlsx', 'Поставщики', [head()].concat(rows), [30, 30, 20, 18, 28, 30]);
+    kpXlsx.writeXlsx('Поставщики.xlsx', 'Поставщики', [head()].concat(rows), [30, 30, 20, 18, 28, 30, 30, 12]);
   }
   async function imp(file) {
     if (!file || !window.kpXlsx) return;
@@ -333,13 +355,14 @@
     cur = {order: id || '', o: o};
     var sups = D.suppliers || [];
     var h = '';
+    if (id && edit && o.status !== 'wait') h += '<div class="pc-meta pc-askline">' + stBadge(o) + (o.askedAt ? '<span class="pc-sub">' + E(VIA[o.askedVia] || '') + '</span>' : '<span class="pc-sub">Поставщику ещё не писали</span>') + '</div>';
     if (edit) {
       if (!sups.length) h += '<div class="pc-warn">Сначала добавьте поставщика: «Склад» → «Поставщики» → «+ Добавить».</div>';
       h += '<div class="pc-grid"><label class="pc-f"><span>Поставщик *</span><select id="pcSup"><option value="">— выберите —</option>' + sups.map(function (s) {
         return '<option value="' + s.id + '"' + (String(s.id) === String(o.supplierId) ? ' selected' : '') + '>' + E(s.name) + '</option>';
       }).join('') + '</select></label><label class="pc-f"><span>Кому из менеджеров</span><select id="pcCt">' + ctOpts(o.supplierId, o.contact) + '</select></label><label class="pc-f"><span>Ждём к</span><input id="pcDue" type="date" value="' + E(o.due || '') + '"></label></div>';
     } else {
-      h += '<div class="pc-meta"><span class="pc-st ' + ST_CLS[o.status] + '">' + ST[o.status] + '</span> ' + E(o.supplier || '') + (o.contact && o.contact.name ? ' (' + E(o.contact.name) + ')' : '') + (o.due ? ' · ждём к ' + d2(o.due) : '') + (o.author ? ' · заказал ' + E(o.author) : '') + '</div>';
+      h += '<div class="pc-meta">' + stBadge(o) + ' ' + E(o.supplier || '') + (o.contact && o.contact.name ? ' (' + E(o.contact.name) + ')' : '') + (o.due ? ' · ждём к ' + d2(o.due) : '') + (o.author ? ' · заказал ' + E(o.author) : '') + '</div>';
     }
     h += '<div class="pc-scroll"><table class="pc-items' + (edit ? ' pc-edit' : '') + '"><thead><tr><th>Позиция и сделка</th><th class="ta-r">Кол-во</th><th class="ta-r">Цена закупки</th>' + (edit ? '<th class="pc-rmc"><span class="pc-sr">Убрать</span></th>' : '') + '</tr></thead><tbody id="pcItems">' +
       o.items.map(function (it, i) { return itemRow(it, i, edit); }).join('') + '</tbody></table></div>';
@@ -349,10 +372,12 @@
     h += edit ? '<label class="pc-f"><span>Комментарий для себя</span><input id="pcNote" maxlength="1000" value="' + E(o.note || '') + '"></label>' : (o.note ? '<div class="pc-sub">' + E(o.note) + '</div>' : '');
     h += '<div id="pcErr" class="pc-err" role="alert"></div><div class="pc-foot pc-foot-ord">';
     if (id) {
-      var s = sup(o.supplierId);
-      if (contactOf(o).email && o.status !== 'cancel') h += '<button class="btn btn-ghost btn-sm" data-pc-mail><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M2 4l6 5 6-5"/></svg> Написать письмо</button>';
-      if (o.status !== 'cancel') h += '<button class="btn btn-ghost btn-sm" data-pc-copy>Скопировать текст</button>';
-      if (canOrder() && o.status === 'draft') h += '<button class="btn btn-ghost btn-sm" data-pc-st="sent">Отметить «Отправлен»</button>';
+      var s = sup(o.supplierId), canAsk = canOrder() && ['draft', 'sent'].indexOf(o.status) > -1;
+      if (canAsk && D.mail && contactOf(o).email) h += '<button class="btn btn-primary btn-sm" data-pc-chatmail>' + (o.askedAt ? 'Напомнить с почты компании' : 'Отправить с почты компании') + '</button>';
+      if (contactOf(o).email && o.status !== 'cancel') h += '<button class="btn btn-ghost btn-sm" data-pc-mail><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M2 4l6 5 6-5"/></svg> Открыть в почте</button>';
+      if (o.status !== 'cancel') h += '<button class="btn btn-ghost btn-sm" data-pc-copy>Скопировать таблицей</button>';
+      if (canOrder() && o.status === 'draft') h += '<button class="btn btn-ghost btn-sm" data-pc-st="sent">Отметить «Запрошено»</button>';
+      if (canOrder() && o.status === 'sent' && o.askedAt) h += '<button class="btn btn-ghost btn-sm" data-pc-ans="' + (o.answeredAt ? 0 : 1) + '">' + (o.answeredAt ? 'Снять «Ответили»' : 'Поставщик ответил') + '</button>';
       if (canOrder() && o.status === 'sent') h += '<button class="btn btn-ghost btn-sm" data-pc-st="wait">Счёт оплачен — «Ждём»</button>';
       if (canOrder() && ['draft', 'sent', 'wait'].indexOf(o.status) > -1) h += '<button class="btn btn-ghost btn-sm pc-del" data-pc-st="cancel">Отменить заказ</button>';
       if (canOrder() && o.status === 'cancel') h += '<button class="btn btn-ghost btn-sm" data-pc-st="draft">Вернуть в черновик</button>';
@@ -396,24 +421,231 @@
     if (o.contact && (o.contact.email || o.contact.name)) return o.contact;
     var s = sup(o.supplierId); return (s && (s.contacts || [])[0]) || {};
   }
+  // ── запрос поставщику (migration_61): письмо таблицей, «Запрошено», «Ответили» ──
+  var VIA = {mail: 'открыли в почте', copy: 'скопировали письмо', chat: 'с почты компании через «Чаты»', hand: 'отмечено вручную'};
+  function wdays(from) { // рабочие дни (пн–пт) после даты запроса до сегодня
+    var d = new Date(from); if (isNaN(d)) return 0; d.setHours(0, 0, 0, 0);
+    var t = new Date(); t.setHours(0, 0, 0, 0); var n = 0;
+    while (d < t && n < 400) { d.setDate(d.getDate() + 1); var w = d.getDay(); if (w > 0 && w < 6) n++; }
+    return n;
+  }
+  function dShort(s) { var d = new Date(s); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function daysW(n) { return n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'раб. день' : 'раб. дн.'); }
+  function stBadge(o) {
+    if (o.status === 'sent' && o.askedAt) {
+      if (o.answeredAt) return '<span class="pc-st pc-st-done">Ответили ' + dShort(o.answeredAt) + '</span>';
+      var w = wdays(o.askedAt), lim = N(D && D.remind);
+      if (lim > 0 && w >= lim) return '<span class="pc-st pc-st-cancel">Запрошено ' + dShort(o.askedAt) + ' · ответа нет ' + daysW(w) + '</span>';
+      return '<span class="pc-st pc-st-sent">Запрошено ' + dShort(o.askedAt) + '</span>';
+    }
+    return '<span class="pc-st ' + ST_CLS[o.status] + '">' + ST[o.status] + '</span>';
+  }
+  // строки письма: сделки поставщику не называем — «объект 1», «объект 2», «на склад»
+  function letterRows(items) {
+    var obj = [];
+    return (items || []).map(function (it) {
+      var note = 'на склад';
+      if (it.deal) { var i = obj.indexOf(String(it.deal)); if (i < 0) { obj.push(String(it.deal)); i = obj.length - 1; } note = 'объект ' + (i + 1); }
+      return {n: String(it.n || ''), q: String(R(N(it.qty))), u: String(it.unit || 'шт.'), note: note};
+    });
+  }
   function letter(o) {
     var ct = contactOf(o), company = (window.settings && settings.company) || '';
     var me = String((window.currentEmployeeData && currentEmployeeData.name) || (window.settings && settings.name) || '').trim();
-    var lines = (o.items || []).map(function (it, i) { return (i + 1) + '. ' + it.n + ' — ' + R(N(it.qty)) + ' ' + (it.unit || 'шт.'); });
-    return {to: ct.email || '', subject: 'Заказ З-' + o.num + (company ? ' — ' + company : ''),
-      body: 'Здравствуйте' + (ct.name ? ', ' + ct.name : '') + '!\n\nПросим выставить счёт и подтвердить наличие:\n' + lines.join('\n') +
-        (o.due ? '\n\nНужно к ' + d2(o.due) + '.' : '') + '\n\nСпасибо!\n' + [me, company].filter(Boolean).join(', ')};
+    var phone = String((window.settings && settings.phone) || '').trim();
+    var again = !!o.askedAt && !o.answeredAt;
+    var rows = letterRows(o.items);
+    var intro = 'Здравствуйте' + (ct.name ? ', ' + ct.name : '') + '!\n' + (again ? 'Напоминаем о нашем запросе от ' + dShort(o.askedAt) + '. ' : '') + 'Просим подтвердить наличие и выставить счёт:';
+    var outro = (o.due ? 'Нужно к ' + d2(o.due) + '.\n' : '') + 'Спасибо!\n' + [me, company, phone].filter(Boolean).join(', ');
+    var lines = rows.map(function (r, i) { return (i + 1) + '. ' + r.n + ' — ' + r.q + ' ' + r.u + ' (' + r.note + ')'; });
+    return {to: ct.email || '', subject: (again ? 'Напоминание: запрос З-' : 'Запрос З-') + o.num + (company ? ' — ' + company : ''),
+      intro: intro, outro: outro, rows: rows, body: intro + '\n\n' + lines.join('\n') + '\n\n' + outro};
+  }
+  function letterHtml(l) {
+    var td = 'border:1px solid #d1d5db;padding:6px 10px';
+    var br = function (t) { return E(t).replace(/\n/g, '<br>'); };
+    return '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5">' + br(l.intro) +
+      '<table style="border-collapse:collapse;margin:12px 0"><thead><tr style="background:#f3f4f6"><th style="' + td + '">№</th><th style="' + td + ';text-align:left">Наименование</th><th style="' + td + '">Кол-во</th><th style="' + td + '">Ед.</th><th style="' + td + ';text-align:left">Примечание</th></tr></thead><tbody>' +
+      l.rows.map(function (r, i) { return '<tr><td style="' + td + '">' + (i + 1) + '</td><td style="' + td + '">' + E(r.n) + '</td><td style="' + td + ';text-align:right">' + E(r.q) + '</td><td style="' + td + '">' + E(r.u) + '</td><td style="' + td + '">' + E(r.note) + '</td></tr>'; }).join('') +
+      '</tbody></table>' + br(l.outro) + '</div>';
+  }
+  async function markAsked(o, via) {
+    if (!o || !o.id || !canOrder() || ['draft', 'sent'].indexOf(o.status) < 0) return;
+    var r = await rpc('kp_order_status', {p_id: +o.id, p_status: 'sent', p_via: via});
+    if (r.ok) { await load(true); render(); if (cur && String(cur.order) === String(o.id) && document.getElementById('pcOv') && !cur.res) openOrder(o.id); }
   }
   function mail(o) {
     var l = letter(o); if (!l.to) { msg('У менеджера поставщика не указана почта', 'error'); return; }
     location.href = 'mailto:' + encodeURIComponent(l.to) + '?subject=' + encodeURIComponent(l.subject) + '&body=' + encodeURIComponent(l.body);
+    markAsked(o, 'mail');
   }
   function copy(o) {
-    var t = letter(o).body;
-    var done = function () { msg('Текст скопирован — вставьте в письмо или мессенджер'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallback(t); });
-    else fallback(t);
-    function fallback(x) { var a = document.createElement('textarea'); a.value = x; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) {} a.remove(); }
+    var l = letter(o), t = 'Тема: ' + l.subject + '\n\n' + l.body;
+    var done = function () { msg('Письмо скопировано таблицей — вставьте в почту или мессенджер'); markAsked(o, 'copy'); };
+    function fallback() { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) {} a.remove(); }
+    try {
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([letterHtml(l)], {type: 'text/html'}), 'text/plain': new Blob([t], {type: 'text/plain'})})]).then(done, function () {
+          navigator.clipboard.writeText(t).then(done, fallback);
+        });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+  var API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://api.kpmaster.online';
+  async function chatMail(o) {
+    var l = letter(o);
+    try {
+      var r = await fetch(API + '/chat/order', {method: 'POST', headers: {'Content-Type': 'text/plain'},
+        body: JSON.stringify(Object.assign(rpcAuthParams(), {order_id: +o.id, data: {subject: l.subject, text: l.body, intro: l.intro, outro: l.outro, rows: l.rows}}))});
+      return await r.json().catch(function () { return {ok: false, message: 'Ошибка сервера'}; });
+    } catch (e) { return {ok: false, message: 'Нет связи с сервером'}; }
+  }
+  async function sendChat() {
+    if (busy || !cur || !cur.o) return;
+    busy = true; err(''); var b = document.querySelector('[data-pc-chatmail]'); if (b) { b.disabled = true; b.textContent = 'Отправляю…'; }
+    var r = await chatMail(cur.o); busy = false;
+    if (!r.ok) { if (b) { b.disabled = false; b.textContent = 'Отправить с почты компании'; } err(r.message || r.error || 'Письмо не ушло'); return; }
+    var id = cur.order; msg('Письмо ушло с почты компании — ответ придёт в «Чаты»'); await load(true); render(); openOrder(id);
+  }
+  async function setAnswered(on) {
+    if (busy || !cur || !cur.order) return;
+    busy = true; var r = await rpc('kp_order_answered', {p_id: +cur.order, p_on: !!on}); busy = false;
+    if (!r.ok) { err(r.message || 'Не получилось'); return; }
+    var id = cur.order; await load(true); render(); openOrder(id);
+  }
+  async function saveRemind(v) {
+    var n = Math.max(0, Math.min(30, parseInt(v, 10) || 0));
+    var r = await rpc('kp_conf_set', {p_part: 'procure', p_value: {remind: n}});
+    if (!r.ok) { msg(r.message || 'Не сохранилось', 'error'); return; }
+    if (D) D.remind = n; msg(n ? 'Напомню, если поставщик молчит ' + daysW(n) : 'Напоминания выключены'); render();
+  }
+
+  // ── «Запросить всё»: нехватка по сделкам «В работе» + черновики → по поставщикам и менеджерам ──
+  function mainIdx(s) { var cs = (s && s.contacts) || []; for (var i = 0; i < cs.length; i++) if (cs[i].main) return i; return 0; }
+  function route(n) {
+    var k = key(n), best = null, bl = 0, sups = (D && D.suppliers) || [];
+    sups.forEach(function (s) { (s.contacts || []).forEach(function (c, i) { (c.brands || []).forEach(function (b) {
+      var kb = key(b); if (kb && k.indexOf(kb) > -1 && kb.length > bl) { bl = kb.length; best = {sid: String(s.id), ci: i}; }
+    }); }); });
+    if (best) return best;
+    sups.forEach(function (s) { String(s.goods || '').split(/[,;]/).forEach(function (g) {
+      var kg = key(g); if (kg && k.indexOf(kg) > -1 && kg.length > bl) { bl = kg.length; best = {sid: String(s.id), ci: mainIdx(s)}; }
+    }); });
+    if (best) return best;
+    if (sups.length === 1 && (sups[0].contacts || []).length) return {sid: String(sups[0].id), ci: mainIdx(sups[0])};
+    return {sid: '', ci: 0};
+  }
+  // «мои» — сделки, где я ответственный, и черновики, которые создал я (два менеджера закупают каждый под свои сделки)
+  function mine(name) { return !!D.me && String(name || '').trim() === String(D.me).trim(); }
+  function askCollect(mode) {
+    var rows = [], used = {};   // свободный остаток склада делится между сделками, а не берётся каждой целиком
+    deals().filter(function (h) { return h.status === 'prog' && h.num && (mode === 'all' || mine(h.responsible_name)); }).forEach(function (h) {
+      need(h).forEach(function (x) {
+        var fr = x.whId ? Math.max(0, (x.free || 0) - (used[x.whId] || 0)) : 0, take = Math.min(fr, x.miss);
+        if (x.whId) used[x.whId] = (used[x.whId] || 0) + take;
+        var q = R(x.miss - take); if (!(q > 0)) return;
+        var rt = route(x.n); rows.push({n: x.n, qty: q, unit: x.unit || 'шт.', deal: String(h.num), sid: rt.sid, ci: rt.ci, on: true});
+      });
+    });
+    var drafts = ((D && D.orders) || []).filter(function (o) { return o.status === 'draft' && (mode === 'all' || mine(o.author)); }).map(function (o) { return {id: o.id, on: true}; });
+    return {rows: rows, drafts: drafts, mode: mode};
+  }
+  function toOpts(r) {
+    var o = '<option value=""' + (r.sid ? '' : ' selected') + '>— выбрать поставщика —</option>';
+    ((D && D.suppliers) || []).forEach(function (s) {
+      var cs = (s.contacts || []).length ? s.contacts : [{name: 'без менеджера'}];
+      o += '<optgroup label="' + E(s.name) + '">' + cs.map(function (c, i) {
+        var v = s.id + ':' + i;
+        return '<option value="' + v + '"' + (String(r.sid) === String(s.id) && r.ci === i ? ' selected' : '') + '>' + E((c.name || 'Менеджер') + (c.main ? ' (главный)' : (c.brands || []).length ? ' (' + c.brands.slice(0, 3).join(', ') + ')' : '')) + '</option>';
+      }).join('') + '</optgroup>';
+    });
+    return o;
+  }
+  function askGroups() {
+    var A = cur.ask, g = {}, order = [];
+    A.rows.forEach(function (r, i) { var k = r.sid ? r.sid + ':' + r.ci : '-'; if (!g[k]) { g[k] = []; order.push(k); } g[k].push(i); });
+    order.sort(function (a, b) { return a === '-' ? 1 : b === '-' ? -1 : 0; });
+    return order.map(function (k) { return {k: k, idx: g[k]}; });
+  }
+  function askHtml() {
+    var A = cur.ask, groups = askGroups(), nLet = 0, h = '';
+    var sw = '<div class="wh-tabs pc-askmode" role="tablist"><button class="wh-tab' + (A.mode === 'all' ? '' : ' on') + '" data-rq-mode="mine" role="tab" aria-selected="' + (A.mode !== 'all') + '">Мои сделки</button>' +
+      '<button class="wh-tab' + (A.mode === 'all' ? ' on' : '') + '" data-rq-mode="all" role="tab" aria-selected="' + (A.mode === 'all') + '">Все сделки</button></div>';
+    if (!A.rows.length && !A.drafts.length) return sw + '<div class="pc-empty">Запрашивать нечего: по ' + (A.mode === 'all' ? 'сделкам' : 'вашим сделкам') + ' «В работе» всё есть на складе или уже заказано, черновиков заказов нет.' + (A.mode === 'all' ? '' : ' Посмотрите «Все сделки».') + '</div>' +
+      '<div class="pc-foot"><button class="btn btn-primary" data-pc-close>Понятно</button></div>';
+    h += sw + '<div class="pc-sub">Нехватка оборудования по ' + (A.mode === 'all' ? 'всем сделкам' : 'вашим сделкам') + ' «В работе» (свободное на складе уже вычтено) и черновики заказов. Ничего не уйдёт, пока вы не нажмёте кнопку внизу. Позицию можно снять галочкой или передать другому менеджеру.</div>';
+    groups.forEach(function (gr) {
+      var on = gr.idx.filter(function (i) { return A.rows[i].on; }).length;
+      var s = gr.k === '-' ? null : sup(gr.k.split(':')[0]), c = s ? ((s.contacts || [])[+gr.k.split(':')[1]] || {}) : null;
+      if (s && on) nLet++;
+      h += '<div class="pc-grp"><div class="pc-grp-h"><div class="pc-grp-t">' + (s ? '<b>' + E(s.name) + ' → ' + E((c && c.name) || 'менеджер') + (c && c.main ? ' (главный)' : '') + '</b> <span class="pc-sub">' + E((c && c.email) || 'нет почты') + ((c && (c.brands || []).length) ? ' · ' + E(c.brands.join(', ')) : '') + '</span>'
+        : '<b>Без поставщика</b> <span class="pc-sub">— название не подошло ни одному поставщику</span>') + '</div>' +
+        (s ? (on ? '<span class="pc-st pc-st-sent">письмо ' + nLet + '</span>' : '') : '<span class="pc-st pc-st-wait">выберите</span>') + '</div>' +
+        '<div class="pc-scroll"><table class="pc-items pc-asktbl"><thead><tr><th class="pc-ckc"><span class="pc-sr">Запросить</span></th><th>Позиция</th><th class="ta-r pc-qh">Кол-во</th><th class="pc-dh">Для сделки</th><th class="pc-th">Кому</th></tr></thead><tbody>' +
+        gr.idx.map(function (i) { var r = A.rows[i];
+          return '<tr><td class="pc-ckc"><label class="res-check"><input type="checkbox" data-rq-on="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Запросить ' + E(r.n) + '"></label></td><td><div class="pc-name">' + E(r.n) + '</div></td>' +
+            '<td class="ta-r pc-nw">' + R(r.qty) + ' ' + E(r.unit) + '</td><td><div class="pc-sub">' + E(dealLabel(r.deal)) + '</div></td>' +
+            '<td><select class="pc-in pc-to" data-rq-to="' + i + '" aria-label="Кому">' + toOpts(r) + '</select></td></tr>'; }).join('') + '</tbody></table></div></div>';
+    });
+    A.drafts.forEach(function (d, j) {
+      var o = order(d.id); if (!o) return; if (d.on) nLet++;
+      var ct = contactOf(o);
+      h += '<div class="pc-grp"><div class="pc-grp-h"><div class="pc-grp-t pc-drt"><label class="res-check pc-inl"><input type="checkbox" data-rq-dr="' + j + '"' + (d.on ? ' checked' : '') + ' aria-label="Запросить черновик З-' + o.num + '"></label><div class="pc-drt-t"><b>Черновик З-' + o.num + ': ' + E(o.supplier || '') + (ct.name ? ' → ' + E(ct.name) : '') + '</b> <span class="pc-sub">' + E(ct.email || 'нет почты') + ' · ' + (o.items || []).length + ' поз.</span></div></div>' +
+        (d.on ? '<span class="pc-st pc-st-sent">письмо ' + nLet + '</span>' : '') + '</div></div>';
+    });
+    var stray = A.rows.some(function (r) { return r.on && !r.sid; });
+    A.n = nLet;
+    h += '<div id="pcErr" class="pc-err" role="alert">' + (stray ? 'Есть позиции без поставщика — выберите, кому их запросить, или снимите галочку.' : '') + '</div>';
+    if (!D.mail) h += '<div class="pc-sub">Почта компании не подключена в «Чатах» — после создания у каждого запроса будут кнопки «Открыть в почте» и «Скопировать таблицей».</div>';
+    h += '<div class="pc-foot"><button class="btn btn-ghost" data-pc-close>Отмена</button><button class="btn btn-primary" data-pc-asksend' + (stray || !nLet ? ' disabled' : '') + '>' +
+      (D.mail ? 'Отправить ' + nLet + ' ' + plural(nLet, 'письмо', 'письма', 'писем') + ' с почты компании' : 'Создать ' + nLet + ' ' + plural(nLet, 'запрос', 'запроса', 'запросов')) + '</button></div>';
+    return h;
+  }
+  function plural(n, a, b, c) { return n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c; }
+  function askDraw() { var b = document.getElementById('pcAskBody'); if (b) b.innerHTML = askHtml(); }
+  async function askAll() {
+    await load(true); if (!D) { msg('Не удалось загрузить закупки', 'error'); return; }
+    if (window.kpQuotesLoading) msg('Сделки ещё догружаются — список может быть неполным', 'info');
+    cur = {ask: askCollect(D.boss ? 'all' : 'mine')};
+    modal('Запросить всё у поставщиков', '<div id="pcAskBody">' + askHtml() + '</div>');
+    var dl = document.querySelector('#pcOv .pc-dlg'); if (dl) dl.classList.add('pc-dlg-w');
+  }
+  async function askSend() {
+    if (busy || !cur || !cur.ask) return;
+    var A = cur.ask, groups = askGroups(), jobs = [];
+    groups.forEach(function (gr) { if (gr.k === '-') return; var it = gr.idx.filter(function (i) { return A.rows[i].on; }).map(function (i) { return A.rows[i]; });
+      if (it.length) jobs.push({sid: gr.k.split(':')[0], ci: +gr.k.split(':')[1], items: it}); });
+    A.drafts.forEach(function (d) { if (d.on) jobs.push({order: d.id}); });
+    if (!jobs.length) return;
+    busy = true; var btn = document.querySelector('[data-pc-asksend]'); if (btn) { btn.disabled = true; btn.textContent = 'Отправляю…'; }
+    var res = [];
+    for (var j = 0; j < jobs.length; j++) {
+      var jb = jobs[j], id = jb.order, num = '';
+      if (!id) {
+        var r = await rpc('kp_order_save', {p: {supplierId: jb.sid, contact: jb.ci, due: '', note: '', items: jb.items.map(function (x) { return {n: x.n, qty: x.qty, unit: x.unit, price: 0, deal: x.deal}; })}});
+        if (!r.ok) { res.push({ok: false, t: (sup(jb.sid) || {}).name || 'Поставщик', m: r.message || 'Не создан'}); continue; }
+        id = r.id; num = r.num;
+      }
+      res.push({id: id, num: num});
+    }
+    await load(true);
+    for (var k = 0; k < res.length; k++) {
+      var x = res[k]; if (!x.id) continue;
+      var o = order(x.id); if (!o) continue; x.num = o.num; x.t = (o.supplier || '') + (contactOf(o).name ? ' → ' + contactOf(o).name : '');
+      if (D.mail && contactOf(o).email) { var m = await chatMail(o); x.ok = !!m.ok; x.sent = !!m.ok; if (!m.ok) x.m = m.message || m.error || 'Письмо не ушло'; }
+      else x.ok = true;
+    }
+    busy = false; await load(true); render();
+    cur = {res: res};
+    var h = '<div class="pc-sub">' + (D.mail ? 'Письма с почты компании: ответы поставщиков придут в «Чаты», заказ сам получит отметку «Ответили».' : 'Запросы созданы. Отправьте каждый удобным способом — заказ получит отметку «Запрошено».') + '</div>' +
+      res.map(function (x) {
+        var o = x.id ? order(x.id) : null;
+        return '<div class="pc-resrow"><div class="pc-grp-t"><b>' + (x.num ? 'З-' + x.num + ' · ' : '') + E(x.t || '') + '</b>' + (x.m ? '<div class="pc-err">' + E(x.m) + '</div>' : '') + '</div><div class="pc-btns">' +
+          (x.sent ? '<span class="pc-st pc-st-done">Отправлено ✓</span>' : o ? ((contactOf(o).email ? '<button class="btn btn-ghost btn-sm" data-pc-rmail="' + o.id + '">Открыть в почте</button>' : '') +
+            '<button class="btn btn-ghost btn-sm" data-pc-rcopy="' + o.id + '">Скопировать таблицей</button><button class="btn btn-ghost btn-sm" data-pc-order="' + o.id + '">Открыть заказ</button>') : '') + '</div></div>';
+      }).join('') + '<div class="pc-foot"><button class="btn btn-primary" data-pc-close>Готово</button></div>';
+    modal('Запросы поставщикам', h);
   }
 
   /* ── «Пришло» ── */
@@ -623,7 +855,7 @@
   window.kpPurchaseReset = function () { D = null; tab = 'wh'; filt = 'all'; window._whBase = null; close(); };
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('[data-pc-tab],[data-pc-filt],[data-pc-new],[data-pc-order],[data-pc-close],[data-pc-sup],[data-pc-supsave],[data-pc-supdel],[data-pc-mailsup],[data-pc-ctadd],[data-pc-ctrm],[data-pc-fromwh],[data-pc-whadd],[data-pc-imp],[data-pc-exp],[data-pc-tpl],[data-pc-addrow],[data-pc-rm],[data-pc-save],[data-pc-st],[data-pc-mail],[data-pc-copy],[data-pc-recv],[data-pc-payadd],[data-pc-payrm],[data-pc-paysave],[data-pc-recvsave],[data-pc-back],[data-pc-orderdeal],[data-pc-resdeal],[data-pc-unres],[data-pc-reload]');
+    var t = e.target.closest && e.target.closest('[data-pc-tab],[data-pc-filt],[data-pc-new],[data-pc-order],[data-pc-close],[data-pc-sup],[data-pc-supsave],[data-pc-supdel],[data-pc-mailsup],[data-pc-ctadd],[data-pc-ctrm],[data-pc-fromwh],[data-pc-whadd],[data-pc-imp],[data-pc-exp],[data-pc-tpl],[data-pc-addrow],[data-pc-rm],[data-pc-save],[data-pc-st],[data-pc-mail],[data-pc-copy],[data-pc-recv],[data-pc-payadd],[data-pc-payrm],[data-pc-paysave],[data-pc-recvsave],[data-pc-back],[data-pc-orderdeal],[data-pc-resdeal],[data-pc-unres],[data-pc-reload],[data-pc-askall],[data-pc-asksend],[data-pc-chatmail],[data-pc-ans],[data-pc-chiprm],[data-pc-rmail],[data-pc-rcopy],[data-rq-mode]');
     if (!t) return;
     var a = function (n) { return t.getAttribute(n); };
     if (t.hasAttribute('data-pc-tab')) { tab = a('data-pc-tab'); if (tab !== 'wh') load(true).then(render); render(); }
@@ -669,17 +901,34 @@
     else if (t.hasAttribute('data-pc-orderdeal')) orderDeal(a('data-pc-orderdeal'));
     else if (t.hasAttribute('data-pc-resdeal')) reserveDeal(a('data-pc-resdeal'));
     else if (t.hasAttribute('data-pc-unres')) unres(a('data-pc-unres'));
+    else if (t.hasAttribute('data-pc-askall')) askAll();
+    else if (t.hasAttribute('data-rq-mode')) { if (cur && cur.ask && cur.ask.mode !== a('data-rq-mode')) { cur.ask = askCollect(a('data-rq-mode')); askDraw(); } }
+    else if (t.hasAttribute('data-pc-asksend')) askSend();
+    else if (t.hasAttribute('data-pc-chatmail')) sendChat();
+    else if (t.hasAttribute('data-pc-ans')) setAnswered(a('data-pc-ans') === '1');
+    else if (t.hasAttribute('data-pc-chiprm')) { var cp = t.closest('.pc-chip'); if (cp) cp.remove(); }
+    else if (t.hasAttribute('data-pc-rmail')) { var ro = order(a('data-pc-rmail')); if (ro) mail(ro); }
+    else if (t.hasAttribute('data-pc-rcopy')) { var rc = order(a('data-pc-rcopy')); if (rc) copy(rc); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-pc-order]')) openOrder(e.target.getAttribute('data-pc-order'));
     if (e.key === 'Escape' && document.getElementById('pcOv')) close();
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('pc-bin')) { e.preventDefault(); addChips(e.target); }
+    if (e.key === 'Backspace' && e.target.classList && e.target.classList.contains('pc-bin') && !e.target.value) { var pv = e.target.previousElementSibling; if (pv && pv.classList.contains('pc-chip')) pv.remove(); }
   });
   document.addEventListener('input', function (e) {
     if (e.target.closest && e.target.closest('#pcItems')) { liveSum(); err(''); }
+    if (e.target && e.target.classList && e.target.classList.contains('pc-bin') && /[,;]/.test(e.target.value)) addChips(e.target);
     if (e.target && e.target.id === 'pcWhQ') { var l = document.getElementById('pcWhList'); if (l) l.innerHTML = whList(e.target.value); }
   });
   document.addEventListener('change', function (e) {
     if (e.target && e.target.id === 'pcImpFile') imp(e.target.files && e.target.files[0]);
+    if (e.target && e.target.id === 'pcRemind') saveRemind(e.target.value);
+    if (cur && cur.ask && e.target && e.target.hasAttribute) {
+      if (e.target.hasAttribute('data-rq-on')) { cur.ask.rows[+e.target.getAttribute('data-rq-on')].on = e.target.checked; askDraw(); }
+      else if (e.target.hasAttribute('data-rq-dr')) { cur.ask.drafts[+e.target.getAttribute('data-rq-dr')].on = e.target.checked; askDraw(); }
+      else if (e.target.hasAttribute('data-rq-to')) { var rr = cur.ask.rows[+e.target.getAttribute('data-rq-to')], vv = e.target.value.split(':'); rr.sid = vv[0] || ''; rr.ci = +(vv[1] || 0); askDraw(); }
+    }
     if (e.target && e.target.id === 'pcSup') { var c = document.getElementById('pcCt'); if (c) c.innerHTML = ctOpts(e.target.value, null); }
   });
 

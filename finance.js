@@ -355,7 +355,7 @@
     var ok=await loadFinances(true);
     if(!ok){document.getElementById('finInner').innerHTML='<div class="wh-empty">Не удалось загрузить финансы. Проверьте интернет.</div>';return;}
     if(!moneyAll&&String(q.responsible_name||'').trim()!==String((window.currentEmployeeData&&currentEmployeeData.name)||'').trim()){
-      document.getElementById('finInner').innerHTML='<div class="wh-empty">Финансы чужой сделки вам закрыты: директор открыл вам деньги только по вашим сделкам.</div><div class="lead-btns" style="justify-content:center"><button class="btn btn-ghost btn-sm" onclick="closeDealFinance()">Закрыть</button></div>';return;
+      document.getElementById('finInner').innerHTML='<div class="wh-empty">Финансы чужой сделки вам закрыты: директор открыл вам деньги только по вашим сделкам.</div><div class="lead-btns" style="justify-content:center"><button class="btn btn-ghost btn-sm" data-kp-click="closeDealFinance()">Закрыть</button></div>';return;
     }
     var f=fins[String(q.num)]||{data:{},closed:false};
     f.data=f.data||{};
@@ -371,7 +371,7 @@
   }
   function setStatus(t,err){var el=document.getElementById('finStatus');if(el){el.textContent=t;el.classList.toggle('fin-err',!!err);}}
 
-  function inp(path,val,attrs,cls){return '<input class="fin-in'+(cls?' '+cls:'')+'" '+(attrs||'')+' value="'+E(val==null?'':val)+'" data-path="'+path+'" oninput="finSet(this)"'+(cur.f.closed?' disabled':'')+'/>';}
+  function inp(path,val,attrs,cls){return '<input class="fin-in'+(cls?' '+cls:'')+'" '+(attrs||'')+' value="'+E(val==null?'':val)+'" data-path="'+path+'" data-kp-input="finSet(this)"'+(cur.f.closed?' disabled':'')+'/>';}
   function money0(path,val,ph){return inp(path,val,'type="number" inputmode="decimal" min="0" step="1" placeholder="'+E(ph==null?'0':ph)+'"');}
 
   function render(){
@@ -380,12 +380,12 @@
     var addr=(q.client&&q.client.addr)||q.clientAddress||'';
     var methods=payMethods();
     var mOpts=function(sel){return '<option value="">—</option>'+methods.map(function(m){return '<option'+(m.name===sel?' selected':'')+'>'+E(m.name)+'</option>';}).join('')+(sel&&!methods.some(function(m){return m.name===sel;})?'<option selected>'+E(sel)+'</option>':'');};
-    var del=function(list,i){return ro?'':'<button class="fin-x" onclick="finDel(\''+kpJs(list)+'\','+i+')" aria-label="Удалить">×</button>';};
+    var del=function(list,i){return ro?'':'<button class="fin-x" data-kp-click="finDel(\''+kpJs(list)+'\','+i+')" aria-label="Удалить">×</button>';};
 
     var pays=(d.payments||[]).map(function(p,i){
       return '<div class="fin-pay">'+inp('payments.'+i+'.date',p.date,'type="date"')+
-        '<select class="fin-in" data-path="payments.'+i+'.kind" onchange="finSet(this)"'+(ro?' disabled':'')+'>'+Object.keys(KIND).map(function(k){return '<option value="'+k+'"'+(p.kind===k?' selected':'')+'>'+KIND[k]+'</option>';}).join('')+'</select>'+
-        '<select class="fin-in" data-path="payments.'+i+'.method" onchange="finSet(this)"'+(ro?' disabled':'')+'>'+mOpts(p.method)+'</select>'+
+        '<select class="fin-in" data-path="payments.'+i+'.kind" data-kp-change="finSet(this)"'+(ro?' disabled':'')+'>'+Object.keys(KIND).map(function(k){return '<option value="'+k+'"'+(p.kind===k?' selected':'')+'>'+KIND[k]+'</option>';}).join('')+'</select>'+
+        '<select class="fin-in" data-path="payments.'+i+'.method" data-kp-change="finSet(this)"'+(ro?' disabled':'')+'>'+mOpts(p.method)+'</select>'+
         money0('payments.'+i+'.amount',p.amount)+del('payments',i)+'</div>';
     }).join('');
     var debt=c.debt>0.5?'<div class="fin-row fin-strong"><span class="fin-neg">Клиент должен ещё</span><span class="fin-neg">'+money(c.debt)+'</span></div>'
@@ -407,14 +407,14 @@
     var mats=(d.materials||[]).map(function(x){
       var g=gifts.indexOf(String(x.whId))>-1;
       return '<div class="fin-row"><span>'+(g?'<span class="fin-pill">подарок</span> ':'')+E(x.name)+' × '+N(x.qty)+lotsTxt(x)+'</span><span class="fin-row-r">'+money(x.sum!=null?N(x.sum):N(x.cost)*N(x.qty))+
-        (ro||!canWriteoff()?'':' <button class="fin-link" onclick="finGift(\''+kpJs(x.whId)+'\')">'+(g?'не подарок':'подарок')+'</button> <button class="fin-link" onclick="finReturn(\''+kpJs(x.whId)+'\')" title="Вернуть 1 шт. на склад">вернуть 1</button>')+'</span></div>';
+        (ro||!canWriteoff()?'':' <button class="fin-link" data-kp-click="finGift(\''+kpJs(x.whId)+'\')">'+(g?'не подарок':'подарок')+'</button> <button class="fin-link" data-kp-click="finReturn(\''+kpJs(x.whId)+'\')" title="Вернуть 1 шт. на склад">вернуть 1</button>')+'</span></div>';
     }).join('');
     var picker='';
     if(pickerOpen&&!ro){
       var wh=(window._whItems||[]).filter(function(w){return N(w.q)>0;});
-      picker='<div class="fin-picker">'+(wh.length?'<select class="fin-in" id="finWhSel" onchange="finWhLinkFill()">'+wh.map(function(w){return '<option value="'+E(w.id)+'">'+E(w.n)+' — '+N(w.q)+' шт. · '+money(nextPrice(w))+'</option>';}).join('')+'</select>'+
-        '<input class="fin-in fin-qty" id="finWhQty" type="number" min="1" step="1" value="1"/><button class="btn btn-primary btn-sm" onclick="finWriteoff()">Списать</button>':'<span class="fin-muted">На складе нет остатков</span>')+
-        '<button class="btn btn-ghost btn-sm" onclick="finPicker(false)">Отмена</button>'+
+      picker='<div class="fin-picker">'+(wh.length?'<select class="fin-in" id="finWhSel" data-kp-change="finWhLinkFill()">'+wh.map(function(w){return '<option value="'+E(w.id)+'">'+E(w.n)+' — '+N(w.q)+' шт. · '+money(nextPrice(w))+'</option>';}).join('')+'</select>'+
+        '<input class="fin-in fin-qty" id="finWhQty" type="number" min="1" step="1" value="1"/><button class="btn btn-primary btn-sm" data-kp-click="finWriteoff()">Списать</button>':'<span class="fin-muted">На складе нет остатков</span>')+
+        '<button class="btn btn-ghost btn-sm" data-kp-click="finPicker(false)">Отмена</button>'+
         (wh.length?'<div class="fin-wo-warn" id="finWoWarn" hidden></div>':'')+(wh.length?'<div class="fin-link-row" id="finWhLinkRow" hidden><label class="fin-small" for="finWhLink">Это тот же товар, что в закупе?</label><select class="fin-in" id="finWhLink"></select></div>':'')+'</div>';
     }
     if(pickerOpen&&!ro)setTimeout(finWhLinkFill,0);
@@ -424,37 +424,37 @@
 
     var jobsHtml=c.jobs.length?c.jobs.map(function(j){
       return '<div class="fin-row"><span>'+fmtDate(j.date)+' · '+E(VISIT[j.visitType]||'Выезд')+' · '+E(j.assigned_master||'мастер не назначен')+'</span>'+
-        (ro?'':'<button class="fin-link" onclick="finUnlink(\''+kpJs(j.id)+'\')">отвязать</button>')+'</div>';
+        (ro?'':'<button class="fin-link" data-kp-click="finUnlink(\''+kpJs(j.id)+'\')">отвязать</button>')+'</div>';
     }).join(''):'<div class="fin-warn">Монтажа нет — сделка не попадёт в «Итоги», пока не будет монтажа в графике.</div>';
     var linkHtml='',myIds=c.jobs.map(function(j){return String(j.id);}),phc=qPhone(q);
     // выезды клиента без номера КП, когда КП у клиента несколько: сами никуда не попадают — менеджер выбирает сделку
     var loose=(!ro&&phc.length>=10&&phoneNums(phc).length>1)?jobsAll().filter(function(j){
       return phoneJob(j)&&digits(j.phone)===phc&&!owners().tk[String(j.id)]&&myIds.indexOf(String(j.id))<0;}):[];
     if(loose.length)linkHtml+='<div class="fin-loose"><div class="fin-small">У клиента несколько сделок, а '+(loose.length>1?'эти выезды':'этот выезд')+' без номера КП — программа не знает, к какой сделке '+(loose.length>1?'они относятся':'он относится')+'. Если сюда — привяжите:</div>'+
-      loose.map(function(j){return '<div class="fin-row"><span>'+fmtDate(j.date)+' · '+E(VISIT[j.visitType]||'Выезд')+' · '+E(j.assigned_master||'мастер не назначен')+'</span><button class="fin-link" data-job-id="'+E(j.id)+'" onclick="finLinkJob(this.dataset.jobId)">привязать сюда</button></div>';}).join('')+'</div>';
+      loose.map(function(j){return '<div class="fin-row"><span>'+fmtDate(j.date)+' · '+E(VISIT[j.visitType]||'Выезд')+' · '+E(j.assigned_master||'мастер не назначен')+'</span><button class="fin-link" data-job-id="'+E(j.id)+'" data-kp-click="finLinkJob(this.dataset.jobId)">привязать сюда</button></div>';}).join('')+'</div>';
     if(linkOpen&&!ro){
       var cand=jobsAll().filter(function(j){return myIds.indexOf(String(j.id))<0;}).sort(function(a,b){
         var ma=phc.length>=10&&digits(a.phone)===phc?1:0,mb=phc.length>=10&&digits(b.phone)===phc?1:0;
         return (mb-ma)||String(b.date).localeCompare(String(a.date));}).slice(0,60);
-      linkHtml+='<div class="fin-picker">'+(cand.length?'<select class="fin-in" id="finJobSel" onchange="finLinkHint()">'+cand.map(function(j){var o=jobOwner(j);return '<option value="'+E(j.id)+'">'+fmtDate(j.date)+' · '+E(j.clientName||'')+' · '+E(VISIT[j.visitType]||'')+(o?' · в сделке '+E(o):'')+'</option>';}).join('')+'</select><button class="btn btn-primary btn-sm" id="finLinkBtn" onclick="finLink()">Привязать</button>':'<span class="fin-muted">В графике нет других выездов</span>')+
-        '<button class="btn btn-ghost btn-sm" onclick="finLinkOpen(false)">Отмена</button><div class="fin-wo-warn" id="finLinkWarn" hidden></div></div>';
+      linkHtml+='<div class="fin-picker">'+(cand.length?'<select class="fin-in" id="finJobSel" data-kp-change="finLinkHint()">'+cand.map(function(j){var o=jobOwner(j);return '<option value="'+E(j.id)+'">'+fmtDate(j.date)+' · '+E(j.clientName||'')+' · '+E(VISIT[j.visitType]||'')+(o?' · в сделке '+E(o):'')+'</option>';}).join('')+'</select><button class="btn btn-primary btn-sm" id="finLinkBtn" data-kp-click="finLink()">Привязать</button>':'<span class="fin-muted">В графике нет других выездов</span>')+
+        '<button class="btn btn-ghost btn-sm" data-kp-click="finLinkOpen(false)">Отмена</button><div class="fin-wo-warn" id="finLinkWarn" hidden></div></div>';
       setTimeout(finLinkHint,0);
     }
     var mastersHtml=c.masters.length?c.masters.map(function(m){
       var man=m.manual!=null;
       return '<div class="fin-master"><div class="fin-row"><span><b>'+E(m.name)+'</b>'+(man?' <span class="fin-pill">правка</span>':'')+'</span>'+
-        '<span class="fin-row-r">'+(man?'<s class="fin-muted">'+money(m.auto)+'</s> ':'')+'<input class="fin-in fin-pay-in" type="number" min="0" step="1" placeholder="'+Math.round(m.auto)+'" value="'+(man?m.manual:'')+'" data-master="'+E(m.name)+'" oninput="finMaster(this)"'+(ro?' disabled':'')+' aria-label="ЗП '+E(m.name)+'"/></span></div>'+
+        '<span class="fin-row-r">'+(man?'<s class="fin-muted">'+money(m.auto)+'</s> ':'')+'<input class="fin-in fin-pay-in" type="number" min="0" step="1" placeholder="'+Math.round(m.auto)+'" value="'+(man?m.manual:'')+'" data-master="'+E(m.name)+'" data-kp-input="finMaster(this)"'+(ro?' disabled':'')+' aria-label="ЗП '+E(m.name)+'"/></span></div>'+
         (m.fixed?'<div class="fin-muted fin-small">Зафиксировано при закрытии финансов.</div>':m.lines.length?'<div class="fin-muted fin-small">По ставкам: '+E(m.lines.join(' · '))+'</div>':'<div class="fin-muted fin-small">Ставок в каталоге для этих работ нет — впишите сумму вручную.</div>')+'</div>';
     }).join(''):'<div class="fin-muted fin-small">Мастер появится, когда в привязанном монтаже назначен мастер.</div>';
 
     var head='<div class="wh-op-header"><div><div class="wh-op-title" id="finTitle">Финансы · КП '+E(q.num)+' · '+E(q.clientName||'Клиент')+'</div>'+
       '<div class="wh-op-sub">'+E([addr,q.responsible_name?'менеджер '+q.responsible_name:'',c.montageDate?'монтаж '+fmtDate(c.montageDate):''].filter(Boolean).join(' · '))+'</div></div>'+
-      '<button class="emp-modal-close" onclick="closeDealFinance()" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="2" x2="14" y2="14"/><line x1="14" y1="2" x2="2" y2="14"/></svg></button></div>';
+      '<button class="emp-modal-close" data-kp-click="closeDealFinance()" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="2" x2="14" y2="14"/><line x1="14" y1="2" x2="2" y2="14"/></svg></button></div>';
     var closedNote=ro?'<div class="fin-closed">Финансы закрыты'+(f.closed_by?' · '+E(f.closed_by):'')+(f.closed_at?' · '+new Date(f.closed_at).toLocaleDateString('ru-RU'):'')+'. Итог зафиксирован: изменить может только директор или администратор, открыв их заново.</div>':'';
     var dr=ro?drift(q,f):null;
     if(dr)closedNote+='<div class="fin-drift"><b>Изменилось после закрытия.</b> В «Итогах» и зарплате пока считается то, что было при закрытии.'+
       dr.ch.map(function(x){return '<div class="fin-row fin-small"><span>'+E(x.l)+'</span><span>'+(x.m?E(mName(x.a))+' → '+E(mName(x.b)):money(x.a)+' → '+money(x.b))+'</span></div>';}).join('')+
-      (canReopen?'<div class="fin-drift-b"><button class="btn btn-primary btn-sm" onclick="finRecalc()">Пересчитать</button><button class="btn btn-ghost btn-sm" onclick="finKeep()">Оставить как было</button></div>'
+      (canReopen?'<div class="fin-drift-b"><button class="btn btn-primary btn-sm" data-kp-click="finRecalc()">Пересчитать</button><button class="btn btn-ghost btn-sm" data-kp-click="finKeep()">Оставить как было</button></div>'
         :'<div class="fin-muted fin-small">Пересчитать или оставить решает директор или администратор.</div>')+'</div>';
     var partsHtml='';
     if(c.parts.length>1){   // этапы сделки: у каждого свой месяц, ЗП и закрытие (решение владельца 14.12.2026)
@@ -463,8 +463,8 @@
           var j=p.jobs.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date));})[0];
           var jt=j?fmtDate(j.date)+(j.assigned_master?' · '+E(j.assigned_master):'')+(jobDone(j)?' ✓':''):'<span class="fin-muted">не назначен</span>';
           var stt=p.closed?'<span class="res-badge res-badge-ok">закрыто</span>':p.done?'<span class="res-badge">выполнен</span>':'<span class="res-badge res-badge-warn">ждёт выезда</span>';
-          var btn=ro?'':p.closed?(canReopen?'<button class="fin-link" data-part="'+E(p.key)+'" onclick="finClosePart(this.dataset.part,false)">открыть заново</button>':'')
-            :'<button class="btn btn-primary btn-sm" data-part="'+E(p.key)+'" onclick="finClosePart(this.dataset.part,true)"'+(p.done?'':' disabled title="Сначала выезд по этому этапу с «Готово»"')+'>Закрыть этап</button>';
+          var btn=ro?'':p.closed?(canReopen?'<button class="fin-link" data-part="'+E(p.key)+'" data-kp-click="finClosePart(this.dataset.part,false)">открыть заново</button>':'')
+            :'<button class="btn btn-primary btn-sm" data-part="'+E(p.key)+'" data-kp-click="finClosePart(this.dataset.part,true)"'+(p.done?'':' disabled title="Сначала выезд по этому этапу с «Готово»"')+'>Закрыть этап</button>';
           return '<tr><td>'+E(p.name)+'</td><td class="ta-r">'+money(p.rev)+'</td><td>'+jt+'</td><td class="ta-r">'+money(p.masterPay)+'</td><td class="ta-r">'+money(p.paid)+'</td><td>'+stt+'</td><td class="ta-r">'+btn+'</td></tr>';
         }).join('')+'</tbody></table></div><div class="fin-muted fin-small">Каждый этап идёт в «Итоги» и зарплату своего месяца. Оплаты закрывают этапы по порядку. Закрытый этап больше не меняется; закрыты все — закрыта вся сделка.</div></div>';
     }
@@ -477,7 +477,7 @@
         '<div class="fin-muted fin-small">'+(c.fixed?'Зафиксирована при закрытии финансов.':'Из КП. Округлить или уступить — скидкой в КП, тогда сумма везде будет одна.')+'</div>'+
         '<div class="fin-sub">Оплаты</div>'+(pays||'<div class="fin-muted fin-small">Оплат пока нет</div>')+
         (ro?'':'<div class="fin-muted fin-small">Клиент платит частями разными способами — например часть наличными, часть картой — добавьте строку на каждую часть. Новая строка сразу предлагает оставшуюся сумму.</div>')+
-        (ro?'':'<button class="fin-link fin-add" onclick="finAdd(\'payments\')">+ Добавить оплату</button>')+noMethods+
+        (ro?'':'<button class="fin-link fin-add" data-kp-click="finAdd(\'payments\')">+ Добавить оплату</button>')+noMethods+
         '<div class="fin-sep"></div>'+debt+
         (c.byMethod.length>1||c.commission?c.byMethod.map(function(m){return '<div class="fin-row fin-small"><span class="fin-muted">'+E(m.name)+(m.taxed?'':' · без налога')+'</span><span>'+money(m.amount)+(m.commission?' · комиссия '+money(m.commission):'')+'</span></div>';}).join(''):'')+
         (c.commission?'<div class="fin-row"><span class="fin-muted">Комиссия за оплату, всего</span><span>'+money(c.commission)+'</span></div>':'')+
@@ -485,25 +485,25 @@
       '<section class="fin-col"><h4>Расходы сделки</h4>'+
         '<div class="fin-sub">Закуп оборудования <span class="fin-muted">(кол-во · цена закупки)</span></div>'+
         ((d.purchase||[]).some(function(x){return x.kp;})?'<div class="fin-muted fin-small">Оборудование и количество — из КП, цену закупки можно поправить.</div>':'')+(purch||'<div class="fin-muted fin-small">В КП нет оборудования</div>')+
-        (ro?'':'<button class="fin-link fin-add" onclick="finAdd(\'purchase\')">+ Строка закупа</button>')+
+        (ro?'':'<button class="fin-link fin-add" data-kp-click="finAdd(\'purchase\')">+ Строка закупа</button>')+
         '<div class="fin-sub">Материалы и подарки со склада</div>'+(mats||'<div class="fin-muted fin-small">Ничего не списано</div>')+picker+
-        (ro||pickerOpen?'':(canWriteoff()?'<button class="fin-link fin-add" onclick="finPicker(true)">+ Списать со склада</button>':'<div class="fin-muted fin-small">Списывают менеджер, директор, администратор</div>'))+
+        (ro||pickerOpen?'':(canWriteoff()?'<button class="fin-link fin-add" data-kp-click="finPicker(true)">+ Списать со склада</button>':'<div class="fin-muted fin-small">Списывают менеджер, директор, администратор</div>'))+
         '<div class="fin-sub">Прочее</div>'+
         '<div class="fin-line"><span class="fin-lbl2">Бензин и машина</span>'+money0('transport',d.transport)+'</div>'+
         '<div class="fin-line"><span class="fin-lbl2">Доставка</span>'+money0('delivery',d.delivery)+'</div>'+
         '<div class="fin-line"><span class="fin-lbl2">Налог · '+E(TAX_MODES[c.taxMode]||'')+'</span>'+money0('tax',d.tax,Math.round(c.taxAuto))+'</div>'+
         (c.taxLines.length?'<div class="fin-tax-lines">'+c.taxLines.map(function(x){return '<div class="fin-row fin-small"><span class="fin-muted">'+E(x.l)+'</span><span class="fin-muted">'+money(x.v)+'</span></div>';}).join('')+'</div>':'')+
-        others+(ro?'':'<button class="fin-link fin-add" onclick="finAdd(\'other\')">+ Другой расход</button>')+
+        others+(ro?'':'<button class="fin-link fin-add" data-kp-click="finAdd(\'other\')">+ Другой расход</button>')+
       '</section>'+
       '<section class="fin-col"><h4>Монтаж и зарплата мастеров</h4>'+jobsHtml+linkHtml+
-        (ro||linkOpen?'':'<button class="fin-link fin-add" onclick="finLinkOpen(true)">+ Привязать выезд из графика</button>')+
+        (ro||linkOpen?'':'<button class="fin-link fin-add" data-kp-click="finLinkOpen(true)">+ Привязать выезд из графика</button>')+
         '<div class="fin-sep"></div>'+mastersHtml+
         '<div class="fin-profit"><div class="fin-muted fin-small">Прибыль сделки</div><div class="fin-profit-n '+(c.profit>=0?'fin-pos':'fin-neg')+'" id="finProfit">'+money(c.profit)+'</div>'+
         '<div class="fin-muted fin-small" id="finProfitSub">'+(c.revenue?Math.round(c.profit/c.revenue*100)+'% от суммы · ':'')+'расходы '+money(c.costs)+'</div></div>'+
       '</section>'+
     '</div>'+
     '<div class="fin-foot"><span class="fin-status" id="finStatus" aria-live="polite">'+(f.updated_by?'Изменил: '+E(f.updated_by):'')+'</span><div class="fin-actions">'+
-      (ro?(canReopen?'<button class="btn btn-ghost" onclick="finClose(false)">Открыть заново</button>':''):'<button class="btn btn-primary" onclick="finClose(true)">Закрыть финансы</button>')+
+      (ro?(canReopen?'<button class="btn btn-ghost" data-kp-click="finClose(false)">Открыть заново</button>':''):'<button class="btn btn-primary" data-kp-click="finClose(true)">Закрыть финансы</button>')+
     '</div></div>';
   }
   function refreshTotals(){ // без перерисовки полей, чтобы не терять фокус

@@ -82,10 +82,10 @@
       '<div class="res-tile"><div class="res-tile-l">ТО назначено</div><div class="res-tile-v res-pos">'+cnt.planned+'</div></div>'+
       '<div class="res-tile"><div class="res-tile-l">Гарантия кончается за 60 дн.</div><div class="res-tile-v">'+cnt.war+'</div></div></div>';
     html+='<div class="contacts-toolbar io-toolbar"><div class="contacts-toolbar-actions">'+
-      '<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===filter?' on':'')+'" onclick="srvFilter(\''+t[0]+'\')">'+t[1]+(t[2]?' · '+t[2]:'')+'</button>';}).join('')+'</div>'+
+      '<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===filter?' on':'')+'" data-kp-click="srvFilter(\''+t[0]+'\')">'+t[1]+(t[2]?' · '+t[2]:'')+'</button>';}).join('')+'</div>'+
       '<div class="contacts-search-wrap"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="contacts-search-icon"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>'+
-      '<input class="contacts-search-input" id="srvSearch" type="text" placeholder="Клиент, телефон, адрес…" maxlength="60" value="'+E(search)+'" oninput="srvSearch(this.value)"/></div>'+
-      '<button class="btn btn-ghost btn-sm" onclick="srvExport()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v10M4 7l4 4 4-4"/><path d="M2 13h12"/></svg> Экспорт</button>'+
+      '<input class="contacts-search-input" id="srvSearch" type="text" placeholder="Клиент, телефон, адрес…" maxlength="60" value="'+E(search)+'" data-kp-input="srvSearch(this.value)"/></div>'+
+      '<button class="btn btn-ghost btn-sm" data-kp-click="srvExport()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v10M4 7l4 4 4-4"/><path d="M2 13h12"/></svg> Экспорт</button>'+
       '</div></div>';
     html+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl srv-tbl"><thead><tr><th>Клиент</th><th>КП</th><th>Установка</th><th>Последнее ТО</th><th>Следующее ТО</th><th>Гарантия до</th>'+(isMgr?'':'<th>Менеджер</th>')+'<th></th></tr></thead><tbody>'+
       (list.length?list.map(function(r){return row(r,isMgr);}).join(''):'<tr><td colspan="8" class="wh-empty">'+(rows.length?'Здесь пусто':'Пока нет сделок с монтажом. Установка считается по последнему монтажному выезду сделки.')+'</td></tr>')+
@@ -111,8 +111,8 @@
     var html='<tr class="wh-row"><td><b>'+E(r.client||'—')+'</b>'+(r.phone?'<div class="fin-muted fin-small srv-ph">'+E(r.phone)+'</div>':'')+(r.address?'<div class="fin-muted fin-small">'+E(r.address)+'</div>':'')+'</td>'+
       '<td>'+E(r.num)+'</td><td>'+(r.unfinished?'<span class="fin-muted">не завершён</span>':d2(r.install))+'</td><td>'+d2(r.lastTo)+'</td><td>'+badge(r)+'</td>'+
       '<td>'+(r.warrantyUntil?d2(r.warrantyUntil):'—')+(r.warrantyUntil&&wd<0?' <span class="res-badge">истекла</span>':'')+(warrantyNote(r)?'<div class="fin-muted fin-small'+((r.warranty||{}).state==='broken'?' srv-warn':'')+'">'+E(warrantyNote(r))+'</div>':'')+'</td>'+(isMgr?'':'<td>'+E(r.manager||'—')+'</td>')+
-      '<td class="srv-act">'+(r.unfinished?'':r.plannedTo?'<button class="fin-link" onclick="srvOpenJob(\''+kpJs(r.plannedJob)+'\',\''+kpJs(r.plannedTo)+'\')">Открыть выезд</button>':'<button class="btn btn-primary btn-sm" onclick="srvAssign(\''+kpJs(n)+'\')">Назначить ТО</button>')+
-      '<button class="fin-link" onclick="srvEdit(\''+kpJs(n)+'\')">Настроить</button></td></tr>';
+      '<td class="srv-act">'+(r.unfinished?'':r.plannedTo?'<button class="fin-link" data-kp-click="srvOpenJob(\''+kpJs(r.plannedJob)+'\',\''+kpJs(r.plannedTo)+'\')">Открыть выезд</button>':'<button class="btn btn-primary btn-sm" data-kp-click="srvAssign(\''+kpJs(n)+'\')">Назначить ТО</button>')+
+      '<button class="fin-link" data-kp-click="srvEdit(\''+kpJs(n)+'\')">Настроить</button></td></tr>';
     if(editNum===r.num)html+='<tr class="srv-edit-row"><td colspan="8">'+editForm(r)+'</td></tr>';
     return html;
   }
@@ -128,7 +128,7 @@
       ((window.settings||{}).warrantyExtend?'<label class="res-check"><input type="checkbox" id="srvNoExt"'+(c.noExtend?' checked':'')+'/> Не продлевать гарантию этому клиенту</label>':'')+
       '<label class="res-check"><input type="checkbox" id="srvOff"'+(c.off?' checked':'')+'/> ТО этому клиенту не нужно</label>'+
       '<div class="fin-muted fin-small">Пустые поля — как в настройках компании. '+(r.unfinished?'Монтаж ещё не завершён: если он на самом деле закончен, укажите дату установки — от неё пойдут гарантия и ТО.':'Дата установки по умолчанию — последний завершающий монтаж: '+d2(r.install)+'.')+'</div>'+
-      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="srvEdit(null)">Отмена</button><button class="btn btn-primary btn-sm" onclick="srvSave(\''+kpJs(r.num)+'\')">Сохранить</button></div></div>';
+      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" data-kp-click="srvEdit(null)">Отмена</button><button class="btn btn-primary btn-sm" data-kp-click="srvSave(\''+kpJs(r.num)+'\')">Сохранить</button></div></div>';
   }
 
   async function save(num){

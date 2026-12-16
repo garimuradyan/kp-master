@@ -39,7 +39,7 @@
     document.body.classList.add('kp-sup-mode');
     b.innerHTML='<span><b>Режим поддержки</b> · '+esc((window.currentKeyData&&currentKeyData.master_name)||'')+
       (window.kpSupportUntil?' · до '+esc(dt(kpSupportUntil)):'')+' · все действия видны компании в журнале</span>'+
-      '<button class="btn btn-sm" onclick="kpSupportExit()">Выйти</button>';
+      '<button class="btn btn-sm" data-kp-click="kpSupportExit()">Выйти</button>';
   }
   function restoreAdmin(note){
     var back=null;try{back=JSON.parse(localStorage.getItem(BACK)||'null');}catch(e){}
@@ -70,11 +70,11 @@
     var res=await rpc('kp_admin_support_list');if(!ok(res))return;
     var open={};(res.data.open||[]).forEach(function(o){open[o.id]=o.until;});
     document.querySelectorAll('#keysBody tr').forEach(function(tr){
-      var b=tr.querySelector('button[onclick^="addDays("]');if(!b)return;
-      var id=+String(b.getAttribute('onclick')).replace(/\D+/g,' ').trim().split(' ')[0];
+      var b=tr.querySelector('button[data-kp-click^="addDays("]');if(!b)return;
+      var id=+String(b.getAttribute('data-kp-click')).replace(/\D+/g,' ').trim().split(' ')[0];
       var old=tr.querySelector('.kp-sup-enter');if(old)old.remove();
       if(!open[id])return;
-      b.parentNode.insertAdjacentHTML('afterbegin','<button class="btn btn-sm kp-sup-enter" title="Компания открыла доступ поддержке до '+esc(dt(open[id]))+'" onclick="kpSupportEnter('+id+')">Войти (поддержка)</button> ');
+      b.parentNode.insertAdjacentHTML('afterbegin','<button class="btn btn-sm kp-sup-enter" title="Компания открыла доступ поддержке до '+esc(dt(open[id]))+'" data-kp-click="kpSupportEnter('+id+')">Войти (поддержка)</button> ');
     });
     inbox();
   }
@@ -99,10 +99,10 @@
       '<p class="kp-sec-hint">Поддержка КП Мастер не видит данные вашей компании. Если нужна помощь внутри программы — откройте доступ на время. '+
       'Всё, что сделает поддержка, будет в «Журнале действий», о входе придёт уведомление. Закрыть можно в любой момент.</p>'+
       '<div class="kp-sup-state '+(u?'on':'off')+'">'+(u?'Открыт до <b>'+esc(dt(u))+'</b>':'Закрыт')+'</div>'+
-      '<div class="kp-sec-row">'+(u?'<button class="btn btn-danger btn-sm" onclick="kpSupportClose()">Закрыть доступ сейчас</button>'+
-        '<button class="btn btn-ghost btn-sm" onclick="kpSupportOpen(24)">Продлить на 24 часа</button>':
-        '<button class="btn btn-primary btn-sm" onclick="kpSupportOpen(24)">Открыть на 24 часа</button>'+
-        '<button class="btn btn-ghost btn-sm" onclick="kpSupportOpen(72)">Открыть на 3 дня</button>')+'</div>';
+      '<div class="kp-sec-row">'+(u?'<button class="btn btn-danger btn-sm" data-kp-click="kpSupportClose()">Закрыть доступ сейчас</button>'+
+        '<button class="btn btn-ghost btn-sm" data-kp-click="kpSupportOpen(24)">Продлить на 24 часа</button>':
+        '<button class="btn btn-primary btn-sm" data-kp-click="kpSupportOpen(24)">Открыть на 24 часа</button>'+
+        '<button class="btn btn-ghost btn-sm" data-kp-click="kpSupportOpen(72)">Открыть на 3 дня</button>')+'</div>';
     if((d.history||[]).length)h+='<details class="kp-sup-hist"><summary>История ('+d.history.length+')</summary>'+
       d.history.map(function(x){return '<div><span>'+esc(dt(x.at))+'</span> <b>'+esc(x.actor)+'</b> '+esc(x.title)+'</div>';}).join('')+'</details>';
     c.innerHTML=h;
@@ -135,7 +135,7 @@
     r.innerHTML='<div class="sup-msgs" id="supMsgs">'+(m.length?m.map(bubble).join(''):
         '<div class="sup-empty">Напишите вопрос — ответ придёт сюда и в колокольчик. Ваши данные поддержка не видит; если нужно посмотреть программу, откройте доступ в Настройках → «Доступ поддержки».</div>')+'</div>'+
       '<div class="sup-send"><textarea id="supText" rows="2" maxlength="4000" placeholder="Ваш вопрос…" aria-label="Сообщение в поддержку"></textarea>'+
-      '<button class="btn btn-primary btn-sm" onclick="kpSupportSend(this)">Отправить</button></div>';
+      '<button class="btn btn-primary btn-sm" data-kp-click="kpSupportSend(this)">Отправить</button></div>';
     var box=document.getElementById('supMsgs');if(box)box.scrollTop=box.scrollHeight;
     unreadDot(0);
   }
@@ -177,7 +177,7 @@
     if(!t.length)h+='<div class="wh-empty">Обращений пока нет. Компании пишут из «О сервисе» → «Поддержка».</div>';
     else h+='<div class="sup-threads">'+t.map(function(x){
       var on=thr&&thr.c===x.company&&thr.w===x.who;
-      return '<button class="sup-thread'+(on?' on':'')+(x.unread?' unread':'')+'" onclick="kpSupportThread('+(+x.company)+',\''+kpJs(x.who)+'\')">'+
+      return '<button class="sup-thread'+(on?' on':'')+(x.unread?' unread':'')+'" data-kp-click="kpSupportThread('+(+x.company)+',\''+kpJs(x.who)+'\')">'+
         '<b>'+esc(x.companyName)+'</b> · '+esc(x.author||'')+(x.unread?' <span class="sup-badge">'+x.unread+'</span>':'')+
         '<small>'+esc(x.lastSupport?'Вы: ':'')+esc(x.last||'')+' · '+esc(dt(x.at))+'</small></button>';}).join('')+'</div>';
     h+='<div id="adminSupThread"></div>';
@@ -187,14 +187,14 @@
   async function thread(cid,who){
     thr={c:cid,w:who};
     var box=document.getElementById('adminSupThread');if(!box)return;
-    document.querySelectorAll('.sup-thread').forEach(function(b){b.classList.toggle('on',b.getAttribute('onclick')==="kpSupportThread("+cid+",'"+who+"')");});
+    document.querySelectorAll('.sup-thread').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-kp-click')==="kpSupportThread("+cid+",'"+who+"')");});
     var res=await rpc('kp_admin_support_thread',{p_target:cid,p_who:who});
     if(!ok(res)){box.innerHTML='<p class="kp-sec-hint">'+esc(msg(res,'Не удалось'))+'</p>';return;}
     var m=res.data.messages||[];
     box.innerHTML='<div class="sup-msgs" id="adminSupMsgs">'+m.map(function(x){
       return '<div class="sup-msg'+(x.mine?' mine':'')+'"><div class="sup-meta">'+esc(x.mine?'Вы':x.author)+' · '+esc(dt(x.at))+'</div><div>'+nl(x.text)+'</div></div>';}).join('')+'</div>'+
       '<div class="sup-send"><textarea id="adminSupText" rows="2" maxlength="4000" placeholder="Ответ…" aria-label="Ответ компании"></textarea>'+
-      '<button class="btn btn-primary btn-sm" onclick="kpSupportReply(this)">Ответить</button></div>';
+      '<button class="btn btn-primary btn-sm" data-kp-click="kpSupportReply(this)">Ответить</button></div>';
     var b=document.getElementById('adminSupMsgs');if(b)b.scrollTop=b.scrollHeight;
   }
   async function reply(btn){

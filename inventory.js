@@ -58,11 +58,11 @@
         '<div class="wh-op-header">'+
           '<div><div class="wh-op-title" id="whInvTitle">Инвентаризация</div>'+
           '<div class="wh-op-sub">Пересчитайте товар и впишите фактический остаток. Пустое поле — позиция не пересчитывалась и не изменится.</div></div>'+
-          '<button class="emp-modal-close" onclick="closeWhInv()" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="2" x2="14" y2="14"/><line x1="14" y1="2" x2="2" y2="14"/></svg></button>'+
+          '<button class="emp-modal-close" data-kp-click="closeWhInv()" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="2" x2="14" y2="14"/><line x1="14" y1="2" x2="2" y2="14"/></svg></button>'+
         '</div>'+
-        '<div class="wh-inv-tabs"><button class="wh-tab on" data-v="count" onclick="whInvView(\'count\')">Пересчёт</button><button class="wh-tab" data-v="log" onclick="whInvView(\'log\')">Журнал</button></div>'+
+        '<div class="wh-inv-tabs"><button class="wh-tab on" data-v="count" data-kp-click="whInvView(\'count\')">Пересчёт</button><button class="wh-tab" data-v="log" data-kp-click="whInvView(\'log\')">Журнал</button></div>'+
         '<div id="whInvBody"></div>'+
-        '<input type="file" id="whInvFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="whInvImport(event)"/>'+
+        '<input type="file" id="whInvFile" accept=".xlsx,.xls,.csv" style="display:none" data-kp-change="whInvImport(event)"/>'+
       '</div>';
     document.body.appendChild(ov);
     return ov;
@@ -76,13 +76,13 @@
     var cs=cats();
     body.innerHTML=
       '<div class="wh-inv-controls">'+
-        '<select class="emp-input wh-inv-cat" onchange="whInvSetCat(this.value)"><option value="all">Все категории</option>'+
+        '<select class="emp-input wh-inv-cat" data-kp-change="whInvSetCat(this.value)"><option value="all">Все категории</option>'+
           cs.map(function(c){return '<option'+(c===invCat?' selected':'')+' value="'+E(c)+'">'+E(c)+'</option>';}).join('')+'</select>'+
-        '<input class="emp-input wh-inv-search" placeholder="Поиск..." value="'+E(invSearch)+'" oninput="whInvSetSearch(this.value)" maxlength="60"/>'+
+        '<input class="emp-input wh-inv-search" placeholder="Поиск..." value="'+E(invSearch)+'" data-kp-input="whInvSetSearch(this.value)" maxlength="60"/>'+
         '<div class="wh-inv-ctl-btns">'+
-          '<button class="btn btn-ghost btn-sm" onclick="whInvSheet()" title="Скачать лист пересчёта Excel, чтобы заполнить на складе">Лист пересчёта</button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'whInvFile\').value=\'\';document.getElementById(\'whInvFile\').click()" title="Загрузить заполненный лист пересчёта">Загрузить лист</button>'+
-          '<button class="btn btn-ghost btn-sm" onclick="whInvFillMatched()" title="Для непересчитанных позиций в списке поставить факт = по учёту">Остальное сошлось</button>'+
+          '<button class="btn btn-ghost btn-sm" data-kp-click="whInvSheet()" title="Скачать лист пересчёта Excel, чтобы заполнить на складе">Лист пересчёта</button>'+
+          '<button class="btn btn-ghost btn-sm" data-kp-click="document.getElementById(\'whInvFile\').value=\'\';document.getElementById(\'whInvFile\').click()" title="Загрузить заполненный лист пересчёта">Загрузить лист</button>'+
+          '<button class="btn btn-ghost btn-sm" data-kp-click="whInvFillMatched()" title="Для непересчитанных позиций в списке поставить факт = по учёту">Остальное сошлось</button>'+
         '</div>'+
       '</div>'+
       '<div class="wh-inv-table-wrap"><table class="wh-tbl wh-inv-tbl"><thead><tr>'+
@@ -99,7 +99,7 @@
       '<td class="wh-inv-name">'+E(w.n)+'</td>'+
       '<td><span class="wh-cat-badge">'+E(w.cat||'')+'</span></td>'+
       '<td class="ta-r wh-inv-num">'+(Number(w.q)||0)+'</td>'+
-      '<td class="ta-r"><input class="wh-inv-input" type="number" inputmode="numeric" min="0" step="1" placeholder="—" value="'+(f?facts[w.id]:'')+'" oninput="whInvFact(\''+kpJs(w.id)+'\',this.value)" aria-label="Факт: '+E(w.n)+'"/></td>'+
+      '<td class="ta-r"><input class="wh-inv-input" type="number" inputmode="numeric" min="0" step="1" placeholder="—" value="'+(f?facts[w.id]:'')+'" data-kp-input="whInvFact(\''+kpJs(w.id)+'\',this.value)" aria-label="Факт: '+E(w.n)+'"/></td>'+
       '<td class="ta-r wh-inv-num wh-inv-diff">'+(!f?'':diff===0?'✓':(diff>0?'+':'−')+Math.abs(diff))+'</td>'+
       '<td class="ta-r wh-inv-num wh-inv-sum">'+(!f||diff===0?'':(diff>0?'+':'−')+money(Math.abs(diff)*(Number(w.price)||0)))+'</td>'+
     '</tr>';
@@ -122,13 +122,13 @@
     if(confirming){
       acts='<div class="wh-inv-confirm"><div>'+
         (s.changes.length?'Остатки изменятся у <b>'+s.changes.length+'</b> '+plural(s.changes.length,'позиции','позиций','позиций')+'. Провести инвентаризацию?':'Расхождений нет — остатки не изменятся, в журнал запишется, что всё сошлось. Провести?')+'</div>'+
-        '<div class="wh-inv-actions"><button class="btn btn-ghost" onclick="whInvConfirm(false)">Назад</button>'+
-        '<button class="btn btn-primary" id="whInvApplyBtn" onclick="whInvApply()"'+(busy?' disabled':'')+'>'+(busy?'Сохраняю…':'Да, провести')+'</button></div></div>';
+        '<div class="wh-inv-actions"><button class="btn btn-ghost" data-kp-click="whInvConfirm(false)">Назад</button>'+
+        '<button class="btn btn-primary" id="whInvApplyBtn" data-kp-click="whInvApply()"'+(busy?' disabled':'')+'>'+(busy?'Сохраняю…':'Да, провести')+'</button></div></div>';
     }else{
       acts='<div class="wh-inv-actions">'+
-        (s.counted?'<button class="btn btn-ghost" onclick="whInvReset()">Очистить</button>':'')+
-        '<button class="btn btn-ghost" onclick="closeWhInv()">Закрыть</button>'+
-        '<button class="btn btn-primary" onclick="whInvConfirm(true)"'+(s.counted?'':' disabled title="Впишите факт хотя бы по одной позиции"')+'>Провести</button></div>';
+        (s.counted?'<button class="btn btn-ghost" data-kp-click="whInvReset()">Очистить</button>':'')+
+        '<button class="btn btn-ghost" data-kp-click="closeWhInv()">Закрыть</button>'+
+        '<button class="btn btn-primary" data-kp-click="whInvConfirm(true)"'+(s.counted?'':' disabled title="Впишите факт хотя бы по одной позиции"')+'>Провести</button></div>';
     }
     el.innerHTML=stats+acts;
   }
@@ -155,7 +155,7 @@
     body.innerHTML='<div class="wh-inv-log">'+logCache.map(function(r){
       var d=r.data||{},ch=d.changes||[],open=openLog===r.id;
       return '<div class="wh-inv-log-item'+(open?' open':'')+'">'+
-        '<button class="wh-inv-log-head" onclick="whInvToggleLog('+Number(r.id)+')">'+
+        '<button class="wh-inv-log-head" data-kp-click="whInvToggleLog('+Number(r.id)+')">'+
           '<span class="wh-inv-log-date">'+fmtDate(r.created_at)+'</span>'+
           '<span class="wh-inv-log-who">'+E(r.author)+'</span>'+
           '<span>пересчитано '+(d.counted||0)+(d.category&&d.category!=='all'?' · '+E(d.category):'')+'</span>'+

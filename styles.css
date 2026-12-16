@@ -5194,18 +5194,18 @@ input::placeholder, textarea::placeholder { color: var(--text3) !important; }
 /* ═══════════════════════════════════════
    Роли «только просмотр» (сервер всё равно запрещает изменения)
    ═══════════════════════════════════════ */
-body.kp-ro-kp [onclick^="openContactModal"],
-body.kp-ro-kp [onclick^="deleteContact"],
-body.kp-ro-kp [onclick^="newKpFromContact"],
-body.kp-ro-kp [onclick^="importContacts"],
-body.kp-ro-kp [onclick^="showPage('new'"],
-body.kp-ro-kp [onclick^="kbAddCard"],
+body.kp-ro-kp [data-kp-click^="openContactModal"],
+body.kp-ro-kp [data-kp-click^="deleteContact"],
+body.kp-ro-kp [data-kp-click^="newKpFromContact"],
+body.kp-ro-kp [data-kp-click^="importContacts"],
+body.kp-ro-kp [data-kp-click^="showPage('new'"],
+body.kp-ro-kp [data-kp-click^="kbAddCard"],
 body.kp-ro-kp .contacts-td-check,
 body.kp-ro-wh .wh-ops,
 body.kp-ro-wh .wh-edit-only,
-body.kp-ro-emp #page-employees [onclick^="openEmployeeForm"],
-body.kp-ro-emp #page-employees [onclick^="resetEmpDevices"],
-body.kp-ro-emp #page-employees [onclick^="deleteEmployee"]{display:none!important}
+body.kp-ro-emp #page-employees [data-kp-click^="openEmployeeForm"],
+body.kp-ro-emp #page-employees [data-kp-click^="resetEmpDevices"],
+body.kp-ro-emp #page-employees [data-kp-click^="deleteEmployee"]{display:none!important}
 
 /* О сервисе: 4 тарифа */
 .about-v21-pricing-grid.about-v21-pricing-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -6169,11 +6169,11 @@ body.kp-sup-mode{padding-top:44px}
 .kb-item ol{margin:8px 0 2px;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.5;color:var(--text2)}
 .kb-item li{overflow-wrap:anywhere}
 /* ── Шаг 9а: доступ сотрудника, замещение, очередь заявок ── */
-body.kp-no-excel [onclick^="exportHistoryCSV"],body.kp-no-excel [onclick^="exportContacts"],body.kp-no-excel [onclick^="exportSelectedContacts"],
-body.kp-no-excel [onclick^="catExport"],body.kp-no-excel [onclick^="whExport"],body.kp-no-excel [onclick^="kpCallsExport"],body.kp-no-excel [onclick^="srvExport"]{display:none!important}
+body.kp-no-excel [data-kp-click^="exportHistoryCSV"],body.kp-no-excel [data-kp-click^="exportContacts"],body.kp-no-excel [data-kp-click^="exportSelectedContacts"],
+body.kp-no-excel [data-kp-click^="catExport"],body.kp-no-excel [data-kp-click^="whExport"],body.kp-no-excel [data-kp-click^="kpCallsExport"],body.kp-no-excel [data-kp-click^="srvExport"]{display:none!important}
 body.kp-ro-set #page-settings>.card input,body.kp-ro-set #page-settings>.card select,body.kp-ro-set #page-settings>.card textarea,
-body.kp-ro-set #page-settings>.card button,body.kp-ro-set #page-settings>.card label,body.kp-ro-set #page-settings>.card [onclick]{pointer-events:none}
-body.kp-ro-set #page-settings [onclick^="saveSettings"]{display:none!important}
+body.kp-ro-set #page-settings>.card button,body.kp-ro-set #page-settings>.card label,body.kp-ro-set #page-settings>.card [data-kp-click]{pointer-events:none}
+body.kp-ro-set #page-settings [data-kp-click^="saveSettings"]{display:none!important}
 body.kp-ro-set #page-settings>.page-header::after{content:"Только просмотр — менять настройки может директор или администратор";display:block;margin-top:8px;font-size:12px;color:var(--text3)}
 .perm-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .perm-list{display:flex;flex-direction:column}

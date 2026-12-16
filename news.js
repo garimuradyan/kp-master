@@ -59,8 +59,8 @@
     var it=st.items.filter(function(x){return !x.read;})[0];
     if(it&&host.id!=='page-about'){
       var hh='<div class="ob-banner news-banner'+(it.kind==='terms'?' news-terms':'')+'" id="newsBanner" data-id="'+it.id+'"><span><b>КП Мастер: '+esc(it.title)+'</b> '+
-        '<a href="#" onclick="kpNewsOpen();return false">подробнее</a></span><span class="lead-btns" style="margin:0">'+
-        '<button class="btn '+(it.needAck?'btn-primary':'btn-ghost')+' btn-sm" onclick="kpNewsAck('+Number(it.id)+')">'+(it.needAck?'Ознакомлен':'Прочитано')+'</button></span></div>';
+        '<a href="#" data-kp-click="kpNewsOpen();return false">подробнее</a></span><span class="lead-btns" style="margin:0">'+
+        '<button class="btn '+(it.needAck?'btn-primary':'btn-ghost')+' btn-sm" data-kp-click="kpNewsAck('+Number(it.id)+')">'+(it.needAck?'Ознакомлен':'Прочитано')+'</button></span></div>';
       if(!nb||nb.parentNode!==host||nb.dataset.id!==String(it.id)){if(nb)nb.remove();var after=document.getElementById('roBanner');
         if(after&&after.parentNode===host)after.insertAdjacentHTML('afterend',hh);else host.insertAdjacentHTML('afterbegin',hh);}
     }else if(nb)nb.remove();
@@ -76,7 +76,7 @@
     root.innerHTML='<div class="help-head"><h2>Новости КП Мастер</h2></div><div class="news-list">'+st.items.map(function(x){
       return '<div class="news-item'+(x.read?'':' news-unread')+'"><div class="news-meta"><span class="news-kind news-k-'+esc(x.kind)+'">'+esc(KIND[x.kind]||'Новость')+'</span>'+
         '<span>'+dateRu(x.at)+'</span></div><b>'+esc(x.title)+'</b>'+(x.body?'<p>'+nl(x.body)+'</p>':'')+
-        (!x.read?'<button class="btn '+(x.needAck?'btn-primary':'btn-ghost')+' btn-sm" onclick="kpNewsAck('+Number(x.id)+')">'+(x.needAck?'Ознакомлен':'Прочитано')+'</button>':
+        (!x.read?'<button class="btn '+(x.needAck?'btn-primary':'btn-ghost')+' btn-sm" data-kp-click="kpNewsAck('+Number(x.id)+')">'+(x.needAck?'Ознакомлен':'Прочитано')+'</button>':
           (x.needAck?'<span class="fin-muted fin-small">Вы ознакомились</span>':''))+'</div>';
     }).join('')+'</div>';
   }
@@ -119,22 +119,22 @@
       '<div class="field"><label for="nwRoles">Кому в компании</label><select id="nwRoles"><option value="boss">Только директорам и администраторам</option><option value="all">Всем сотрудникам</option></select></div>'+
       '<div class="field span2"><label for="nwTitle">Заголовок</label><input id="nwTitle" maxlength="120" placeholder="С 1 марта новые тарифы"/></div>'+
       '<div class="field span2"><label for="nwBody">Текст</label><textarea id="nwBody" rows="4" maxlength="3000" placeholder="Что меняется и с какой даты"></textarea></div>'+
-      '<div class="span2"><div class="news-lbl">Каким компаниям</div><div class="news-comp"><label><input type="radio" name="nwAll" value="all" checked onchange="kpNewsAdmAll(true)"/> Всем компаниям</label>'+
-        '<label><input type="radio" name="nwAll" value="some" onchange="kpNewsAdmAll(false)"/> Выбрать компании</label></div>'+
-        '<div id="nwCompBox" class="news-pick" hidden><div class="news-pick-top"><input id="nwCompQ" type="search" placeholder="Найти компанию" autocomplete="off" oninput="kpNewsPickFind(this.value)"/>'+
-        '<button type="button" class="btn btn-ghost btn-sm" onclick="kpNewsPickAll(true)">Отметить все</button><button type="button" class="btn btn-ghost btn-sm" onclick="kpNewsPickAll(false)">Снять</button>'+
+      '<div class="span2"><div class="news-lbl">Каким компаниям</div><div class="news-comp"><label><input type="radio" name="nwAll" value="all" checked data-kp-change="kpNewsAdmAll(true)"/> Всем компаниям</label>'+
+        '<label><input type="radio" name="nwAll" value="some" data-kp-change="kpNewsAdmAll(false)"/> Выбрать компании</label></div>'+
+        '<div id="nwCompBox" class="news-pick" hidden><div class="news-pick-top"><input id="nwCompQ" type="search" placeholder="Найти компанию" autocomplete="off" data-kp-input="kpNewsPickFind(this.value)"/>'+
+        '<button type="button" class="btn btn-ghost btn-sm" data-kp-click="kpNewsPickAll(true)">Отметить все</button><button type="button" class="btn btn-ghost btn-sm" data-kp-click="kpNewsPickAll(false)">Снять</button>'+
         '<span id="nwCompCnt" class="news-pick-cnt"></span></div>'+
-        '<div id="nwCompList" class="news-comp-list" onchange="kpNewsPickCount()">'+adm.companies.map(function(c){return '<label class="ch-check" data-n="'+esc(String(c.name||'').toLowerCase())+'"><input type="checkbox" value="'+Number(c.id)+'"/> '+esc(c.name||('#'+c.id))+'</label>';}).join('')+
+        '<div id="nwCompList" class="news-comp-list" data-kp-change="kpNewsPickCount()">'+adm.companies.map(function(c){return '<label class="ch-check" data-n="'+esc(String(c.name||'').toLowerCase())+'"><input type="checkbox" value="'+Number(c.id)+'"/> '+esc(c.name||('#'+c.id))+'</label>';}).join('')+
         (adm.companies.length?'':'<div class="fin-muted">Компаний пока нет</div>')+'</div></div></div>'+
       '<label class="news-ack-chk span2"><input type="checkbox" id="nwAck"/> Нужна отметка «Ознакомлен» от директора (для изменения условий — подтверждение, что предупредили)</label>'+
-      '<div class="span2"><button class="btn btn-primary" onclick="kpNewsAdmSend(this)">Отправить</button></div></div>';
+      '<div class="span2"><button class="btn btn-primary" data-kp-click="kpNewsAdmSend(this)">Отправить</button></div></div>';
     h+=adm.items.length?'<div class="news-list news-adm-list">'+adm.items.map(function(x){
       var who=(x.roles==='boss'?'директорам':'всем сотрудникам')+' · '+(x.companies&&x.companies.length?'выбранных компаний: '+x.companies.length:'все компании')+' · отправлено: '+(x.sentTo||0);
       var ack=x.needAck?'<div class="news-ack">Ознакомились: '+(x.acked||[]).length+' из '+((x.acked||[]).length+(x.pending||[]).length)+
         ((x.pending||[]).length?'<br><span class="fin-muted">Ещё нет: '+esc((x.pending||[]).join(', '))+'</span>':'')+'</div>':
         ((x.acked||[]).length?'<div class="news-ack fin-muted">Прочитали в компаниях: '+(x.acked||[]).length+'</div>':'');
       return '<div class="news-item"><div class="news-meta"><span class="news-kind news-k-'+esc(x.kind)+'">'+esc(KIND[x.kind]||'Новость')+'</span><span>'+dateRu(x.at)+'</span>'+
-        '<button class="fin-x" aria-label="Убрать новость" onclick="kpNewsAdmDel('+Number(x.id)+')">×</button></div><b>'+esc(x.title)+'</b>'+
+        '<button class="fin-x" aria-label="Убрать новость" data-kp-click="kpNewsAdmDel('+Number(x.id)+')">×</button></div><b>'+esc(x.title)+'</b>'+
         (x.body?'<p>'+nl(x.body)+'</p>':'')+'<div class="fin-muted fin-small">'+esc(who)+'</div>'+ack+'</div>';
     }).join('')+'</div>':'<div class="wh-empty">Новостей пока нет</div>';
     body.innerHTML=h;

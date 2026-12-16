@@ -117,10 +117,10 @@
     // связано с 1С: название и единица меняются в 1С
     var c1=(col.k==='name'||col.k==='unit'||col.k==='brand')&&typeof window.kpC1Locked==='function'&&window.kpC1Locked(item.id);
     var dis=ro||c1?' disabled'+(c1?' title="Связано с 1С — меняется в 1С"':''):'';
-    var on=' data-i="'+i+'" data-k="'+col.k+'" oninput="catCellInput(this)"';
+    var on=' data-i="'+i+'" data-k="'+col.k+'" data-kp-input="catCellInput(this)"';
     if(col.type==='unit'){
       var u=normUnit(v);
-      return '<select'+dis+' data-i="'+i+'" data-k="unit" onchange="catCellInput(this)" aria-label="'+col.label+'">'+CAT_UNITS.map(function(x){return '<option'+(x===u?' selected':'')+'>'+x+'</option>';}).join('')+'</select>';
+      return '<select'+dis+' data-i="'+i+'" data-k="unit" data-kp-change="catCellInput(this)" aria-label="'+col.label+'">'+CAT_UNITS.map(function(x){return '<option'+(x===u?' selected':'')+'>'+x+'</option>';}).join('')+'</select>';
     }
     if(col.type==='money'){
       return '<input class="num" inputmode="decimal" maxlength="12" value="'+(v?escH(v):'')+'" placeholder="0"'+dis+on+' aria-label="'+col.label+'">';
@@ -144,7 +144,7 @@
         if(hay.indexOf(q)<0)return;
       }
       rows.push('<tr class="wh-row">'+visCols(cfg).map(function(c){return '<td>'+cellHtml(c,it,i,ro)+'</td>';}).join('')+
-        (ro?'':'<td><button class="cat-del" onclick="catDelete('+i+')" title="Удалить" aria-label="Удалить строку">✕</button></td>')+'</tr>');
+        (ro?'':'<td><button class="cat-del" data-kp-click="catDelete('+i+')" title="Удалить" aria-label="Удалить строку">✕</button></td>')+'</tr>');
     });
     var colspan=visCols(cfg).length+(ro?0:1);
     if(!rows.length){

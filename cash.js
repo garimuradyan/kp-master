@@ -50,7 +50,7 @@
     close();
     var ov = document.createElement('div'); ov.className = 'fld-sign-ov'; ov.id = 'cashOv';
     ov.innerHTML = '<div class="fld-sign cash-dlg" role="dialog" aria-modal="true" aria-label="' + E(title) + '">' +
-      '<div class="fld-sign-h"><b>' + E(title) + '</b><button class="fin-x" onclick="kpCashClose()" aria-label="Закрыть">×</button></div>' + body + '</div>';
+      '<div class="fld-sign-h"><b>' + E(title) + '</b><button class="fin-x" data-kp-click="kpCashClose()" aria-label="Закрыть">×</button></div>' + body + '</div>';
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
     document.body.appendChild(ov);
     return ov;
@@ -60,7 +60,7 @@
   function chips(name, list, on) {
     return '<div class="cash-chips" role="radiogroup">' + list.map(function (m, i) {
       var sel = on ? m === on : i === 0;
-      return '<button type="button" class="cash-chip' + (sel ? ' on' : '') + '" data-v="' + E(m) + '" onclick="kpCashChip(this)" aria-pressed="' + sel + '">' + E(m) + '</button>';
+      return '<button type="button" class="cash-chip' + (sel ? ' on' : '') + '" data-v="' + E(m) + '" data-kp-click="kpCashChip(this)" aria-pressed="' + sel + '">' + E(m) + '</button>';
     }).join('') + '</div>';
   }
   function chipVal() { var c = document.querySelector('#cashOv .cash-chip.on'); return c ? c.getAttribute('data-v') : ''; }
@@ -82,7 +82,7 @@
       try {
         if (h && /^\d+$/.test(String(j.id || '')) && canPay(j)) {
           var s = paidOf(j);
-          var btn = '<button class="btn btn-ghost btn-sm" onclick="kpCashPay(\''+kpJs(j.id)+'\')">' + kpIco('cash') + ' ' + (s ? 'Оплачено ' + money(s) : 'Оплата от клиента') + '</button>';
+          var btn = '<button class="btn btn-ghost btn-sm" data-kp-click="kpCashPay(\''+kpJs(j.id)+'\')">' + kpIco('cash') + ' ' + (s ? 'Оплачено ' + money(s) : 'Оплата от клиента') + '</button>';
           h = h.replace('<div class="fld-tools">', '<div class="fld-tools">' + btn);
         }
       } catch (e) {}
@@ -103,8 +103,8 @@
       '<label class="res-check cash-hand"><input type="checkbox" id="cashHand" checked> Деньги у ' + (role() === 'master' ? 'меня' : 'мастера') + ' (наличные или перевод на карту мастера)</label>' +
       (role() !== 'master' ? '<div class="fin-muted fin-small">Записывается на мастера: ' + E(j.assigned_master) + '</div>' : '') +
       '<div class="fld-err" id="cashErr"></div>' +
-      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="kpCashExpense(\''+kpJs(id)+'\')">' + kpIco('receipt') + ' Расход по чеку</button>' +
-      '<button class="btn btn-primary btn-sm" id="cashSave" onclick="kpCashPaySave(\''+kpJs(id)+'\')">Записать оплату</button></div>' +
+      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" data-kp-click="kpCashExpense(\''+kpJs(id)+'\')">' + kpIco('receipt') + ' Расход по чеку</button>' +
+      '<button class="btn btn-primary btn-sm" id="cashSave" data-kp-click="kpCashPaySave(\''+kpJs(id)+'\')">Записать оплату</button></div>' +
       '<div id="cashPays"></div>');
     var r = await rpc('kp_job_due', {p_job_id: +id});
     var box = document.getElementById('cashDue'); if (!box) return;
@@ -150,12 +150,12 @@
       (role() !== 'master' && master ? '<div class="fin-muted fin-small">Мастер: ' + E(master) + '</div>' : '') +
       '<label class="cash-f"><span>Сумма, ₽</span><input class="fin-in" id="cashAmt" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label>' +
       '<label class="cash-f"><span>На что потратили</span><input class="fin-in" id="cashNote" maxlength="300" placeholder="Например: фреон R32, 1 баллон"></label>' +
-      '<div class="cash-f"><span>Фото чека</span><button type="button" class="btn btn-ghost btn-sm" id="cashPhotoBtn" onclick="kpCashPhoto()">' + kpIco('camera') + ' Сфотографировать чек</button>' +
+      '<div class="cash-f"><span>Фото чека</span><button type="button" class="btn btn-ghost btn-sm" id="cashPhotoBtn" data-kp-click="kpCashPhoto()">' + kpIco('camera') + ' Сфотографировать чек</button>' +
       '<span class="fin-muted fin-small" id="cashPhotoName"></span></div>' +
       '<div class="fin-muted fin-small">' + (role() === 'master' ? 'Директор проверит чек — после этого расход вычтется из денег у вас на руках.' : 'Расход сразу засчитывается.') + '</div>' +
       '<div class="fld-err" id="cashErr"></div>' +
-      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="kpCashClose()">Отмена</button>' +
-      '<button class="btn btn-primary btn-sm" id="cashSave" onclick="kpCashExpenseSave(\'' + q(jobId || '') + '\',\''+kpJs(master)+'\')">Записать расход</button></div>');
+      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" data-kp-click="kpCashClose()">Отмена</button>' +
+      '<button class="btn btn-primary btn-sm" id="cashSave" data-kp-click="kpCashExpenseSave(\'' + q(jobId || '') + '\',\''+kpJs(master)+'\')">Записать расход</button></div>');
     expFile = null;
   }
   var expFile = null;
@@ -203,8 +203,8 @@
     var b = N(my.balance);
     bar.innerHTML = '<div class="cash-bar-t"><span>' + (b >= 0 ? 'У меня на руках' : 'Компания должна мне') + ':</span> <b>' + money(Math.abs(b)) + '</b>' +
       (N(my.pending) ? ' <span class="fin-muted fin-small">· чеки на проверке ' + money(my.pending) + '</span>' : '') + '</div>' +
-      '<div class="cash-bar-a"><button class="btn btn-ghost btn-sm" onclick="kpCashExpense()">' + kpIco('receipt') + ' Расход по чеку</button>' +
-      '<button class="fin-link" onclick="kpCashMyHistory()">История</button></div>';
+      '<div class="cash-bar-a"><button class="btn btn-ghost btn-sm" data-kp-click="kpCashExpense()">' + kpIco('receipt') + ' Расход по чеку</button>' +
+      '<button class="fin-link" data-kp-click="kpCashMyHistory()">История</button></div>';
   }
   function myHistory() {
     var mv = (my && my.moves) || [];
@@ -237,23 +237,23 @@
       html += '<div class="res-card"><h4>Чеки на проверку</h4>' + pend.map(function (m) {
         return '<div class="cash-row"><div class="cash-row-t"><b>' + E(m.master) + '</b> · ' + money(m.amount) + '<div class="fin-muted fin-small">' + E(m.note || '') + ' · ' + dt(m.created_at) +
           (m.deal_num ? ' · КП ' + E(m.deal_num) : '') + '</div></div><div class="cash-row-a">' +
-          (m.receipt ? '<button class="fin-link" onclick="kpDisk.open(\''+kpJs(m.receipt)+'\')">Фото чека</button>' : '<span class="fin-muted fin-small">без фото</span>') +
-          '<button class="btn btn-ghost btn-sm" onclick="kpCashResolve(' + m.id + ',false)">Не принять</button><button class="btn btn-primary btn-sm" onclick="kpCashResolve(' + m.id + ',true)">Принять</button></div></div>';
+          (m.receipt ? '<button class="fin-link" data-kp-click="kpDisk.open(\''+kpJs(m.receipt)+'\')">Фото чека</button>' : '<span class="fin-muted fin-small">без фото</span>') +
+          '<button class="btn btn-ghost btn-sm" data-kp-click="kpCashResolve(' + m.id + ',false)">Не принять</button><button class="btn btn-primary btn-sm" data-kp-click="kpCashResolve(' + m.id + ',true)">Принять</button></div></div>';
       }).join('') + '</div>';
     }
     html += '<div class="res-card"><h4>Мастера</h4><div class="res-table-wrap"><table class="wh-tbl cash-tbl"><thead><tr><th>Мастер</th><th class="ta-r">На руках</th><th>С какого дня</th><th></th></tr></thead><tbody>' +
       (ms.length ? ms.map(function (m) {
         var b = N(m.balance), lt = b > 0 && m.since && (now - new Date(m.since)) / 864e5 > days, n = q(m.name);
         var acts = b > 0
-          ? '<button class="btn btn-primary btn-sm" onclick="kpCashOp(\'handover\',\''+kpJs(n)+'\',' + b + ')">Принять в кассу</button><button class="fin-link" onclick="kpCashOp(\'deduct\',\''+kpJs(n)+'\',' + b + ')">Удержать из ЗП</button>'
-          : b < 0 ? '<button class="btn btn-primary btn-sm" onclick="kpCashOp(\'payout\',\''+kpJs(n)+'\',' + (-b) + ')">Выплатить</button><button class="fin-link" onclick="kpCashOp(\'tosalary\',\''+kpJs(n)+'\',' + (-b) + ')">Добавить к ЗП</button>' : '';
-        acts += '<button class="fin-link" onclick="kpCashOp(\'advance\',\''+kpJs(n)+'\',0)">Выдать аванс</button><button class="fin-link" onclick="kpCashExpense(\'\',\''+kpJs(n)+'\')">Расход</button>';
+          ? '<button class="btn btn-primary btn-sm" data-kp-click="kpCashOp(\'handover\',\''+kpJs(n)+'\',' + b + ')">Принять в кассу</button><button class="fin-link" data-kp-click="kpCashOp(\'deduct\',\''+kpJs(n)+'\',' + b + ')">Удержать из ЗП</button>'
+          : b < 0 ? '<button class="btn btn-primary btn-sm" data-kp-click="kpCashOp(\'payout\',\''+kpJs(n)+'\',' + (-b) + ')">Выплатить</button><button class="fin-link" data-kp-click="kpCashOp(\'tosalary\',\''+kpJs(n)+'\',' + (-b) + ')">Добавить к ЗП</button>' : '';
+        acts += '<button class="fin-link" data-kp-click="kpCashOp(\'advance\',\''+kpJs(n)+'\',0)">Выдать аванс</button><button class="fin-link" data-kp-click="kpCashExpense(\'\',\''+kpJs(n)+'\')">Расход</button>';
         return '<tr class="wh-row"><td><b>' + E(m.name) + '</b>' + (m.pending ? '<div class="fin-muted fin-small">чеков на проверке: ' + m.pending + '</div>' : '') + '</td>' +
           '<td class="ta-r ' + (b > 0 ? '' : b < 0 ? 'res-neg' : 'fin-muted') + '">' + (b < 0 ? 'должны ему ' : '') + money(Math.abs(b)) + '</td>' +
           '<td' + (lt ? ' class="res-neg"' : '') + '>' + (b > 0 && m.since ? new Date(m.since).toLocaleDateString('ru-RU') + (lt ? ' · дольше ' + days + ' дн.' : '') : '—') + '</td>' +
           '<td><div class="cash-acts">' + acts + '</div></td></tr>';
       }).join('') : '<tr><td colspan="4" class="wh-empty">Мастеров нет. Добавьте их в разделе «Сотрудники».</td></tr>') + '</tbody></table></div>' +
-      '<div class="cash-set">Сигнал, если деньги у мастера на руках дольше <input class="fin-in" id="cashDays" type="number" min="1" max="60" value="' + days + '"' + (role() === 'accountant' ? ' disabled' : '') + ' onchange="kpCashDays(this.value)"> дн.</div></div>';
+      '<div class="cash-set">Сигнал, если деньги у мастера на руках дольше <input class="fin-in" id="cashDays" type="number" min="1" max="60" value="' + days + '"' + (role() === 'accountant' ? ' disabled' : '') + ' data-kp-change="kpCashDays(this.value)"> дн.</div></div>';
     html += '<div class="res-card"><h4>История</h4><div class="res-table-wrap"><table class="wh-tbl cash-tbl"><thead><tr><th>Когда</th><th>Мастер</th><th>Что</th><th class="ta-r">Сумма</th><th>Кто записал</th><th></th></tr></thead><tbody>' +
       (mv.length ? mv.map(function (m) {
         var off = m.status === 'cancel' || m.status === 'rejected';
@@ -261,7 +261,7 @@
         return '<tr class="wh-row' + (off ? ' cash-cancel' : '') + '"><td>' + dt(m.created_at) + '</td><td>' + E(m.master) + '</td><td>' + E(KIND[m.kind] || m.kind) +
           (m.method ? ' · ' + E(m.method) : '') + (m.note ? '<div class="fin-muted fin-small">' + E(m.note) + '</div>' : '') + (m.deal_num ? '<div class="fin-muted fin-small">КП ' + E(m.deal_num) + '</div>' : '') + (m.month ? '<div class="fin-muted fin-small">ведомость ' + E(m.month) + '</div>' : '') + ' ' + st + '</td>' +
           '<td class="ta-r">' + (SIGN[m.kind] > 0 ? '+' : '−') + money(m.amount) + '</td><td>' + E(m.created_by || '') + '</td>' +
-          '<td>' + (off ? '' : '<button class="fin-link" onclick="kpCashCancel(' + m.id + ')">Отменить</button>') + '</td></tr>';
+          '<td>' + (off ? '' : '<button class="fin-link" data-kp-click="kpCashCancel(' + m.id + ')">Отменить</button>') + '</td></tr>';
       }).join('') : '<tr><td colspan="6" class="wh-empty">Записей пока нет. Мастер записывает оплату клиента в карточке выезда.</td></tr>') + '</tbody></table></div></div>';
     el.innerHTML = html;
   }
@@ -279,7 +279,7 @@
       (kind === 'deduct' || kind === 'tosalary' ? '<label class="cash-f"><span>Месяц ведомости</span><input class="fin-in" id="cashMonth" type="month" value="' + curMonth() + '"></label>' : '') +
       '<label class="cash-f"><span>Комментарий</span><input class="fin-in" id="cashNote" maxlength="300" placeholder="Необязательно"></label>' +
       '<div class="fld-err" id="cashErr"></div>' +
-      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="kpCashClose()">Отмена</button><button class="btn btn-primary btn-sm" id="cashSave" onclick="kpCashOpSave(\''+kpJs(kind)+'\',\''+kpJs(master)+'\')">' + o[0] + '</button></div>');
+      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" data-kp-click="kpCashClose()">Отмена</button><button class="btn btn-primary btn-sm" id="cashSave" data-kp-click="kpCashOpSave(\''+kpJs(kind)+'\',\''+kpJs(master)+'\')">' + o[0] + '</button></div>');
   }
   async function opSave(kind, master) {
     if (busy) return;

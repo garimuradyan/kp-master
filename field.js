@@ -37,21 +37,21 @@
     html+='<div class="fld-steps" role="group" aria-label="Статус выезда">'+STEPS.map(function(s,i){
       var on=i<=idx,cur=i===idx;
       var at=cur?tm(f.statusAt):'';
-      return can?'<button class="fld-step'+(on?' on':'')+(cur?' cur':'')+'" onclick="kpFieldStatus(\''+kpJs(id)+'\',\''+(cur?'':s[0])+'\')"'+(busy[j.id]?' disabled':'')+' aria-pressed="'+cur+'">'+s[1]+(at?' <small>'+at+'</small>':'')+'</button>'
+      return can?'<button class="fld-step'+(on?' on':'')+(cur?' cur':'')+'" data-kp-click="kpFieldStatus(\''+kpJs(id)+'\',\''+(cur?'':s[0])+'\')"'+(busy[j.id]?' disabled':'')+' aria-pressed="'+cur+'">'+s[1]+(at?' <small>'+at+'</small>':'')+'</button>'
                 :'<span class="fld-step'+(on?' on':'')+(cur?' cur':'')+'">'+s[1]+(at?' <small>'+at+'</small>':'')+'</span>';
     }).join('')+'</div>';
     var tools=[];
     if(can){
-      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldPhoto(\''+kpJs(id)+'\',\'before\')">' + kpIco('camera') + ' Фото до'+(nb?' · '+nb:'')+'</button>');
-      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldPhoto(\''+kpJs(id)+'\',\'after\')">' + kpIco('camera') + ' Фото после'+(na?' · '+na:'')+'</button>');
-      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFactOpen(\''+kpJs(id)+'\')">' + kpIco('receipt') + ' '+(factChanged(j)?'Работы по факту ✓':'Работы на объекте')+'</button>');
-      tools.push('<button class="btn btn-ghost btn-sm" onclick="kpFieldSign(\''+kpJs(id)+'\')">' + kpIco('pen') + ' '+(f.signature?'Подпись ✓':'Подпись клиента')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" data-kp-click="kpFieldPhoto(\''+kpJs(id)+'\',\'before\')">' + kpIco('camera') + ' Фото до'+(nb?' · '+nb:'')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" data-kp-click="kpFieldPhoto(\''+kpJs(id)+'\',\'after\')">' + kpIco('camera') + ' Фото после'+(na?' · '+na:'')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" data-kp-click="kpFactOpen(\''+kpJs(id)+'\')">' + kpIco('receipt') + ' '+(factChanged(j)?'Работы по факту ✓':'Работы на объекте')+'</button>');
+      tools.push('<button class="btn btn-ghost btn-sm" data-kp-click="kpFieldSign(\''+kpJs(id)+'\')">' + kpIco('pen') + ' '+(f.signature?'Подпись ✓':'Подпись клиента')+'</button>');
     }
-    if(photos.length)tools.push('<button class="fin-link" onclick="kpFieldGallery(\''+kpJs(id)+'\')">'+(open[j.id]?'Скрыть фото':'Показать фото ('+photos.length+')')+'</button>');
+    if(photos.length)tools.push('<button class="fin-link" data-kp-click="kpFieldGallery(\''+kpJs(id)+'\')">'+(open[j.id]?'Скрыть фото':'Показать фото ('+photos.length+')')+'</button>');
     var acts=actsOf(j),last=acts[0];
-    if(last)tools.push('<button class="fin-link" onclick="kpActOpen(\''+kpJs(id)+'\')">' + kpIco('file') + ' '+(last.kind==='corrected'?'Исправленный акт':'Подписанный акт')+' (PDF)</button>');
-    else if(f.signature&&can)tools.push('<button class="fin-link" onclick="kpActSave(\''+kpJs(id)+'\',\'signed\')">' + kpIco('file') + ' Сохранить подписанный акт</button>');
-    tools.push('<button class="fin-link" onclick="kpFieldAct(\''+kpJs(id)+'\')">' + kpIco('eye') + ' '+(last?'Акт с текущими данными':'Посмотреть акт')+'</button>');
+    if(last)tools.push('<button class="fin-link" data-kp-click="kpActOpen(\''+kpJs(id)+'\')">' + kpIco('file') + ' '+(last.kind==='corrected'?'Исправленный акт':'Подписанный акт')+' (PDF)</button>');
+    else if(f.signature&&can)tools.push('<button class="fin-link" data-kp-click="kpActSave(\''+kpJs(id)+'\',\'signed\')">' + kpIco('file') + ' Сохранить подписанный акт</button>');
+    tools.push('<button class="fin-link" data-kp-click="kpFieldAct(\''+kpJs(id)+'\')">' + kpIco('eye') + ' '+(last?'Акт с текущими данными':'Посмотреть акт')+'</button>');
     html+='<div class="fld-tools">'+tools.join('')+'</div>';
     html+=factSummary(j);
     if(f.signature)html+='<div class="fin-muted fin-small">Подписал '+E(f.signature.signer||'клиент')+' · '+dt(f.signature.at)+'</div>';
@@ -60,8 +60,8 @@
       var list=photos.filter(function(p){return p.kind===k;});if(!list.length)return '';
       return '<div class="fld-gal-h">'+(k==='before'?'До':'После')+'</div><div class="fld-gal-row">'+list.map(function(p){
         var pp=p.path;
-        return '<div class="fld-ph"><button class="fld-ph-img" data-path="'+E(p.path)+'" onclick="kpDisk.open(\''+kpJs(pp)+'\')" aria-label="Открыть фото"></button>'+
-          (can?'<button class="fin-x" onclick="kpFieldPhotoDel(\''+kpJs(id)+'\',\''+kpJs(pp)+'\')" aria-label="Убрать фото">×</button>':'')+'</div>';
+        return '<div class="fld-ph"><button class="fld-ph-img" data-path="'+E(p.path)+'" data-kp-click="kpDisk.open(\''+kpJs(pp)+'\')" aria-label="Открыть фото"></button>'+
+          (can?'<button class="fin-x" data-kp-click="kpFieldPhotoDel(\''+kpJs(id)+'\',\''+kpJs(pp)+'\')" aria-label="Убрать фото">×</button>':'')+'</div>';
       }).join('')+'</div>';
     }).join('')+'</div>';
     return html+'</div>';
@@ -167,7 +167,7 @@
     ed={id:id,items:rows('items'),equipment:rows('equipment'),plan0:sumOf(plan),ro:!canFact(j)};
     var ov=document.createElement('div');ov.className='fld-sign-ov';ov.id='fldFactOv';
     ov.innerHTML='<div class="fld-sign fld-fact" role="dialog" aria-modal="true" aria-label="Работы на объекте">'+
-      '<div class="fld-sign-h"><b>Работы на объекте</b><button class="fin-x" onclick="kpFactClose()" aria-label="Закрыть">×</button></div>'+
+      '<div class="fld-sign-h"><b>Работы на объекте</b><button class="fin-x" data-kp-click="kpFactClose()" aria-label="Закрыть">×</button></div>'+
       '<div class="fin-muted fin-small">'+E(j.clientName||'')+(j.address?' · '+E(j.address):'')+'. '+(ed.ro?'Клиент уже подписал — изменить может директор или администратор.':'Отметьте, что сделано на самом деле. Клиент увидит новую сумму при подписи.')+'</div>'+
       '<div id="fldFactBody"></div></div>';
     document.body.appendChild(ov);
@@ -175,7 +175,7 @@
   }
   function factRow(kind,x,i){
     var badge=x.was===0?' <span class="fld-badge new">новое</span>':x.qty===0?' <span class="fld-badge off">не делали</span>':x.qty!==x.was?' <span class="fld-badge chg">изменено</span>':'';
-    var ctl=ed.ro?'<b class="fld-q">'+x.qty+'</b>':'<button class="fld-qb" onclick="kpFactQty(\''+kpJs(kind)+'\','+i+',-1)" aria-label="Меньше">−</button><b class="fld-q">'+x.qty+'</b><button class="fld-qb" onclick="kpFactQty(\''+kpJs(kind)+'\','+i+',1)" aria-label="Больше">+</button>';
+    var ctl=ed.ro?'<b class="fld-q">'+x.qty+'</b>':'<button class="fld-qb" data-kp-click="kpFactQty(\''+kpJs(kind)+'\','+i+',-1)" aria-label="Меньше">−</button><b class="fld-q">'+x.qty+'</b><button class="fld-qb" data-kp-click="kpFactQty(\''+kpJs(kind)+'\','+i+',1)" aria-label="Больше">+</button>';
     return '<div class="fld-frow'+(x.qty===0?' off':'')+'"><div class="fld-fname">'+E(x.name)+badge+
       '<div class="fin-muted fin-small">'+fmtR(x.price)+' / '+E(x.unit)+(x.was?' · по КП '+x.was:'')+'</div></div><div class="fld-fq">'+ctl+'</div></div>';
   }
@@ -189,18 +189,18 @@
       html+='<div class="fld-fadd">'+
         '<select class="fin-in" id="fldAddPrice" aria-label="Работа из прайса"><option value="">+ Работа из прайса…</option>'+opt(window.priceItems)+'</select>'+
         '<select class="fin-in" id="fldAddEq" aria-label="Оборудование из списка"><option value="">+ Оборудование из списка…</option>'+opt(window.equipmentItems)+'</select>'+
-        '<button class="btn btn-ghost btn-sm" onclick="kpFactOwn()">+ Своя позиция</button></div>'+
+        '<button class="btn btn-ghost btn-sm" data-kp-click="kpFactOwn()">+ Своя позиция</button></div>'+
         '<div class="fld-fown" id="fldOwn" hidden>'+
           '<input class="fin-in" id="fldOwnName" maxlength="200" placeholder="Что сделали (например, замена дренажной помпы)">'+
           '<div class="fld-fown-r"><input class="fin-in" id="fldOwnPrice" type="number" min="0" inputmode="decimal" placeholder="Цена, ₽">'+
           '<input class="fin-in" id="fldOwnUnit" maxlength="20" placeholder="шт." value="шт.">'+
           '<select class="fin-in" id="fldOwnKind"><option value="items">Работа</option><option value="equipment">Оборудование</option></select>'+
-          '<button class="btn btn-primary btn-sm" onclick="kpFactOwnAdd()">Добавить</button></div>'+
+          '<button class="btn btn-primary btn-sm" data-kp-click="kpFactOwnAdd()">Добавить</button></div>'+
           '<div class="fld-err" id="fldOwnErr"></div></div>';
     }
     html+='<div class="fld-ftot"><span>Итого</span><span>'+(Math.round(now)!==Math.round(ed.plan0)?'<s class="fin-muted">'+fmtR(ed.plan0)+'</s> → ':'')+'<b>'+fmtR(now)+'</b></span></div>';
-    html+='<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="kpFactClose()">'+(ed.ro?'Закрыть':'Отмена')+'</button>'+
-      (ed.ro?'':'<button class="btn btn-primary btn-sm" id="fldFactSave" onclick="kpFactSave()">Сохранить</button>')+'</div>';
+    html+='<div class="fin-actions"><button class="btn btn-ghost btn-sm" data-kp-click="kpFactClose()">'+(ed.ro?'Закрыть':'Отмена')+'</button>'+
+      (ed.ro?'':'<button class="btn btn-primary btn-sm" id="fldFactSave" data-kp-click="kpFactSave()">Сохранить</button>')+'</div>';
     b.innerHTML=html;
     var sp=document.getElementById('fldAddPrice'),se=document.getElementById('fldAddEq');
     if(sp)sp.onchange=function(){var p=(window.priceItems||[])[+sp.value];if(p)factAdd('items',p);};
@@ -251,12 +251,12 @@
     var f=j.field||{};
     var ov=document.createElement('div');ov.className='fld-sign-ov';ov.id='fldSignOv';
     ov.innerHTML='<div class="fld-sign" role="dialog" aria-modal="true" aria-label="Подпись клиента">'+
-      '<div class="fld-sign-h"><b>Подпись клиента</b><button class="fin-x" onclick="kpFieldSignClose()" aria-label="Закрыть">×</button></div>'+
+      '<div class="fld-sign-h"><b>Подпись клиента</b><button class="fin-x" data-kp-click="kpFieldSignClose()" aria-label="Закрыть">×</button></div>'+
       '<div class="fin-muted fin-small">Выезд: '+E(j.clientName||'')+', '+E((j.date||'').split('-').reverse().join('.'))+'. Клиент расписывается пальцем. Если подписывает на бумаге — можно пропустить.</div>'+signFact(j)+
       '<canvas id="fldSignCv" class="fld-sign-cv" width="600" height="260"></canvas>'+
       '<label class="fld-sign-name"><span>Фамилия клиента</span><input class="fin-in" id="fldSignName" maxlength="80" value="'+E((f.signature&&f.signature.signer)||j.clientName||'')+'"/></label>'+
-      '<div class="fin-actions">'+(f.signature?'<button class="btn btn-ghost btn-sm" onclick="kpFieldSignDel(\''+kpJs(id)+'\')">Удалить подпись</button>':'')+
-      '<button class="btn btn-ghost btn-sm" onclick="kpFieldSignClear()">Очистить</button><button class="btn btn-primary btn-sm" id="fldSignSave" onclick="kpFieldSignSave(\''+kpJs(id)+'\')">Сохранить подпись</button></div></div>';
+      '<div class="fin-actions">'+(f.signature?'<button class="btn btn-ghost btn-sm" data-kp-click="kpFieldSignDel(\''+kpJs(id)+'\')">Удалить подпись</button>':'')+
+      '<button class="btn btn-ghost btn-sm" data-kp-click="kpFieldSignClear()">Очистить</button><button class="btn btn-primary btn-sm" id="fldSignSave" data-kp-click="kpFieldSignSave(\''+kpJs(id)+'\')">Сохранить подпись</button></div></div>';
     document.body.appendChild(ov);
     var cv=document.getElementById('fldSignCv'),ctx=cv.getContext('2d'),drawing=false,last=null;
     pad={cv:cv,dirty:false};
@@ -418,8 +418,8 @@
     if(!tgState){var res=await sb.rpc('kp_tg_status',rpcAuthParams());tgState=ok(res)?res.data:{employee:false};}
     if(!tgState.employee){if(el)el.remove();return;}
     if(!el){el=document.createElement('div');el.id='fldTg';el.className='fld-tg';var hdr=host.querySelector('.page-header');host.insertBefore(el,hdr?hdr.nextSibling:host.firstChild);}
-    el.innerHTML=tgState.linked?'<span>' + kpIco('bell') + ' Уведомления о выездах приходят в Telegram</span><button class="fin-link" onclick="kpTgUnlink()">Отключить</button>'
-      :'<span>Получайте в Telegram, когда вам назначают, переносят или отменяют выезд</span><button class="btn btn-primary btn-sm" onclick="kpTgLink()">Подключить Telegram</button>';
+    el.innerHTML=tgState.linked?'<span>' + kpIco('bell') + ' Уведомления о выездах приходят в Telegram</span><button class="fin-link" data-kp-click="kpTgUnlink()">Отключить</button>'
+      :'<span>Получайте в Telegram, когда вам назначают, переносят или отменяют выезд</span><button class="btn btn-primary btn-sm" data-kp-click="kpTgLink()">Подключить Telegram</button>';
   }
   async function tgLink(){
     var w=window.open('','_blank');
@@ -445,7 +445,7 @@
           actsOf(j).forEach(function(a){acts.push(a);});
       });
       if(body&&acts.length)body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Акты на диске компании</div>'+acts.map(function(a){
-        return '<button class="fin-link" style="text-align:left" onclick="kpDisk.open(\''+kpJs(a.path)+'\')">' + kpIco('file') + ' '+(a.kind==='corrected'?'Исправленный (без подписи клиента)':'Подписанный клиентом')+' · '+dt(a.at)+'</button>';}).join('')+'</div>');
+        return '<button class="fin-link" style="text-align:left" data-kp-click="kpDisk.open(\''+kpJs(a.path)+'\')">' + kpIco('file') + ' '+(a.kind==='corrected'?'Исправленный (без подписи клиента)':'Подписанный клиентом')+' · '+dt(a.at)+'</button>';}).join('')+'</div>');
       if(body&&ch.length){
         var orig0=h.kpOriginal&&h.kpOriginal.total!=null?Number(h.kpOriginal.total):null;
         body.insertAdjacentHTML('beforeend','<div class="dp-fact"><div class="dp-fact-h">Изменения на выезде</div>'+ch.map(function(c){

@@ -173,13 +173,13 @@
     if(s.connected){
       var who=s.provider==='mock'?'Тестовый диск (только в этом браузере)':'Яндекс Диск'+(s.login?' · '+E(s.login):'');
       box.innerHTML='<div class="disk-state disk-on"><b>'+who+'</b><div class="fin-muted fin-small">Подключил '+E(s.connected_by||'')+(s.connected_at?' · '+new Date(s.connected_at).toLocaleDateString('ru-RU'):'')+'. Фото с выездов, подписи клиентов и раздел «Файлы» сохраняются в папку «Приложения / КП Мастер».</div></div>'+
-        (manage?'<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="navTo(\'files\')">Открыть файлы</button><button class="btn btn-ghost btn-sm" onclick="kpDiskDisconnect()">Отключить диск</button></div>':'');
+        (manage?'<div class="fin-actions"><button class="btn btn-ghost btn-sm" data-kp-click="navTo(\'files\')">Открыть файлы</button><button class="btn btn-ghost btn-sm" data-kp-click="kpDiskDisconnect()">Отключить диск</button></div>':'');
       return;
     }
     if(!manage){box.innerHTML='<div class="disk-state">Диск компании не подключён. Подключить может директор или администратор.</div>';return;}
     box.innerHTML='<div class="disk-state">Диск не подключён. Фото с выездов и файлы сохранять некуда.</div>'+
-      '<div class="fin-actions">'+(YA_CLIENT_ID?'<button class="btn btn-primary btn-sm" onclick="kpDiskConnectYandex()">Подключить Яндекс Диск</button>':'<span class="fin-muted fin-small">Подключение Яндекс Диска ещё не настроено в программе.</span>')+
-      (IS_LOCAL?'<button class="btn btn-ghost btn-sm" onclick="kpDiskConnectMock()">Тестовый диск (только этот компьютер)</button>':'')+'</div>';
+      '<div class="fin-actions">'+(YA_CLIENT_ID?'<button class="btn btn-primary btn-sm" data-kp-click="kpDiskConnectYandex()">Подключить Яндекс Диск</button>':'<span class="fin-muted fin-small">Подключение Яндекс Диска ещё не настроено в программе.</span>')+
+      (IS_LOCAL?'<button class="btn btn-ghost btn-sm" data-kp-click="kpDiskConnectMock()">Тестовый диск (только этот компьютер)</button>':'')+'</div>';
   }
   function connectYandex(){
     var st=Math.random().toString(36).slice(2)+Date.now().toString(36);
@@ -204,26 +204,26 @@
   function canDelete(){var r=role();return r==='director'||r==='admin'||r==='manager';}
   function crumbs(){
     var parts=fDir.replace(/^app:\/?/,'').split('/').filter(Boolean),acc='app:';
-    return '<div class="disk-crumbs"><button class="fin-link" onclick="kpFilesGo(\'app:\')">Диск</button>'+parts.map(function(p){acc+='/'+p;return ' / <button class="fin-link" onclick="kpFilesGo(\''+kpJs(acc)+'\')">'+E(p)+'</button>';}).join('')+'</div>';
+    return '<div class="disk-crumbs"><button class="fin-link" data-kp-click="kpFilesGo(\'app:\')">Диск</button>'+parts.map(function(p){acc+='/'+p;return ' / <button class="fin-link" data-kp-click="kpFilesGo(\''+kpJs(acc)+'\')">'+E(p)+'</button>';}).join('')+'</div>';
   }
   async function renderFiles(){
     var root=document.getElementById('filesRoot');if(!root)return;
     root.innerHTML='<div class="wh-empty">Загружаю…</div>';
     var s=await getStatus(true);
     if(!s.connected){
-      root.innerHTML='<div class="wh-empty">Диск компании не подключён.'+(s.can_manage?' <button class="fin-link" onclick="navTo(\'settings\')">Подключить в настройках</button>':' Попросите директора подключить его в настройках.')+'</div>';return;
+      root.innerHTML='<div class="wh-empty">Диск компании не подключён.'+(s.can_manage?' <button class="fin-link" data-kp-click="navTo(\'settings\')">Подключить в настройках</button>':' Попросите директора подключить его в настройках.')+'</div>';return;
     }
     var items;
     try{items=await api.list(fDir);}catch(e){root.innerHTML='<div class="wh-empty">'+E(e.message)+'</div>';return;}
     var html='<div class="contacts-toolbar io-toolbar"><div class="contacts-toolbar-actions">'+crumbs()+
-      '<button class="btn btn-primary btn-sm" onclick="document.getElementById(\'kpFilesInput\').click()">+ Загрузить</button>'+
-      '<input type="file" id="kpFilesInput" multiple hidden onchange="kpFilesUpload(this.files);this.value=\'\'"/></div></div>';
+      '<button class="btn btn-primary btn-sm" data-kp-click="document.getElementById(\'kpFilesInput\').click()">+ Загрузить</button>'+
+      '<input type="file" id="kpFilesInput" multiple hidden data-kp-change="kpFilesUpload(this.files);this.value=\'\'"/></div></div>';
     html+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl disk-tbl"><thead><tr><th>Название</th><th class="ta-r">Размер</th><th>Добавлен</th><th></th></tr></thead><tbody>'+
       (items.length?items.map(function(x){
         var p=x.path;
-        return '<tr class="wh-row"><td>'+(x.type==='dir'?'<button class="fin-link" onclick="kpFilesGo(\''+kpJs(p)+'\')">' + kpIco('folder') + ' '+E(x.name)+'</button>':'<button class="fin-link" onclick="kpDisk.open(\''+kpJs(p)+'\')">'+E(x.name)+'</button>')+'</td>'+
+        return '<tr class="wh-row"><td>'+(x.type==='dir'?'<button class="fin-link" data-kp-click="kpFilesGo(\''+kpJs(p)+'\')">' + kpIco('folder') + ' '+E(x.name)+'</button>':'<button class="fin-link" data-kp-click="kpDisk.open(\''+kpJs(p)+'\')">'+E(x.name)+'</button>')+'</td>'+
           '<td class="ta-r">'+(x.type==='dir'?'':fmtSize(x.size))+'</td><td>'+(x.created?new Date(x.created).toLocaleDateString('ru-RU'):'')+'</td>'+
-          '<td class="ta-r">'+(canDelete()?'<button class="fin-x" onclick="kpFilesDel(\''+kpJs(p)+'\')" aria-label="Удалить">×</button>':'')+'</td></tr>';
+          '<td class="ta-r">'+(canDelete()?'<button class="fin-x" data-kp-click="kpFilesDel(\''+kpJs(p)+'\')" aria-label="Удалить">×</button>':'')+'</td></tr>';
       }).join(''):'<tr><td colspan="4" class="wh-empty">Здесь пока пусто</td></tr>')+'</tbody></table></div></div>'+
       '<div class="fin-muted fin-small">Файлы хранятся на диске компании'+(s.provider==='yandex'?' (Яндекс Диск, папка «Приложения / КП Мастер»)':'')+'. Удалённые файлы попадают в корзину диска.</div>';
     root.innerHTML=html;

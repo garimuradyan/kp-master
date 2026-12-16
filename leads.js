@@ -79,26 +79,26 @@
       var cls={error:'lead-log-err',blocked:'lead-log-err',spam:'lead-log-err',repeat:'lead-log-rep'}[l.status]||'lead-log-ok';
       var tag={error:'не принята',blocked:'чёрный список',spam:'спам',repeat:'повтор'}[l.status]||'сделка';
       if(l.status==='spam'&&l.quoteId)return '<div class="lead-log-row"><span class="lead-log-time">'+fmtTime(l.at)+'</span><span class="lead-log-tag '+cls+'">'+tag+'</span>'
-        +'<span class="lead-log-main">'+esc(l.client||'—')+' · '+esc(srcName(l.source))+'</span><button class="fin-link" onclick="kpLeadSpam('+Number(l.quoteId)+',false)">Не спам</button></div>';
+        +'<span class="lead-log-main">'+esc(l.client||'—')+' · '+esc(srcName(l.source))+'</span><button class="fin-link" data-kp-click="kpLeadSpam('+Number(l.quoteId)+',false)">Не спам</button></div>';
       return '<div class="lead-log-row"><span class="lead-log-time">'+fmtTime(l.at)+'</span><span class="lead-log-tag '+cls+'">'+tag+'</span>'
         +'<span class="lead-log-main">'+esc(l.client||'—')+' · '+esc(srcName(l.source))+'<br><span class="lead-log-msg">'+esc(l.message||'')+'</span></span>'
-        +(l.quoteId?'<button class="fin-link" onclick="kpLeadOpen('+Number(l.quoteId)+')">Открыть</button>':'')+'</div>';
+        +(l.quoteId?'<button class="fin-link" data-kp-click="kpLeadOpen('+Number(l.quoteId)+')">Открыть</button>':'')+'</div>';
     }).join('')||'<div class="lead-empty">Заявок пока не было. Нажмите «Отправить тестовую заявку», чтобы проверить.</div>';
     var g=guides().map(function(x){
-      return '<details class="lead-guide"'+(openGuide===x[0]?' open':'')+' ontoggle="kpLeadGuide(\''+x[0]+'\',this.open)"><summary>'+esc(x[1])+'</summary><div class="lead-guide-body">'+x[2]+'</div></details>';
+      return '<details class="lead-guide"'+(openGuide===x[0]?' open':'')+' data-kp-toggle="kpLeadGuide(\''+x[0]+'\',this.open)"><summary>'+esc(x[1])+'</summary><div class="lead-guide-body">'+x[2]+'</div></details>';
     }).join('');
     box.innerHTML=
       '<div class="lead-label">Ваша ссылка для заявок</div>'
       +'<div class="lead-code" id="leadLink">'+esc(link())+'</div>'
-      +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" onclick="kpLeadCopy(\'link\')">Копировать ссылку</button>'
-      +'<button class="btn btn-ghost btn-sm" onclick="kpLeadCopy(\'code\')">Копировать код для сайта</button>'
-      +'<button class="btn btn-primary btn-sm" id="leadTestBtn" onclick="kpLeadTest()">Отправить тестовую заявку</button></div>'
+      +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" data-kp-click="kpLeadCopy(\'link\')">Копировать ссылку</button>'
+      +'<button class="btn btn-ghost btn-sm" data-kp-click="kpLeadCopy(\'code\')">Копировать код для сайта</button>'
+      +'<button class="btn btn-primary btn-sm" id="leadTestBtn" data-kp-click="kpLeadTest()">Отправить тестовую заявку</button></div>'
       +'<div class="lead-label" style="margin-top:14px">Кому отдавать новые заявки</div>'
       +'<div class="lead-assign">'
-      +'<label><input type="radio" name="leadAssign" value=""'+(assign===''?' checked':'')+' onchange="kpLeadSave()"> Никому — менеджеры берут сами кнопкой «Взять себе»</label>'
-      +'<label><input type="radio" name="leadAssign" value="one"'+(assign==='one'?' checked':'')+' onchange="kpLeadSave()"> Всегда одному: <select id="leadPerson" onchange="kpLeadSave()"'+(people.length?'':' disabled')+'>'
+      +'<label><input type="radio" name="leadAssign" value=""'+(assign===''?' checked':'')+' data-kp-change="kpLeadSave()"> Никому — менеджеры берут сами кнопкой «Взять себе»</label>'
+      +'<label><input type="radio" name="leadAssign" value="one"'+(assign==='one'?' checked':'')+' data-kp-change="kpLeadSave()"> Всегда одному: <select id="leadPerson" data-kp-change="kpLeadSave()"'+(people.length?'':' disabled')+'>'
         +(people.length?people.map(function(p){return '<option'+(p===s.person?' selected':'')+'>'+esc(p)+'</option>';}).join(''):'<option>нет менеджеров</option>')+'</select></label>'
-      +'<label><input type="radio" name="leadAssign" value="round"'+(assign==='round'?' checked':'')+' onchange="kpLeadSave()"> По очереди между менеджерами</label>'
+      +'<label><input type="radio" name="leadAssign" value="round"'+(assign==='round'?' checked':'')+' data-kp-change="kpLeadSave()"> По очереди между менеджерами</label>'
       +'</div>'+(assign==='round'?rrBlock(s):'')
       +'<p class="settings-note" style="margin:6px 0 0">Если клиент уже обращался — заявка уйдёт менеджеру, который вёл его раньше.</p>'
       +'<p class="settings-note" style="margin:4px 0 0">Новая заявка сразу появляется в «Сделках» и «Канбане» и всплывает уведомлением у всех, у кого открыта программа.</p>'
@@ -108,9 +108,9 @@
       +((st.blocks||[]).length?'<div class="lead-log">'+st.blocks.map(function(x){
           return '<div class="lead-log-row"><span class="lead-log-tag lead-log-err">'+(x.kind==='phone'?'телефон':x.kind==='email'?'почта':'чат')+'</span><span class="lead-log-main">'
             +esc(x.kind==='phone'?prettyPhone(x.value):x.value)+(x.note?' · '+esc(x.note):'')+'<br><span class="lead-log-msg">'+esc(x.by||'')+' · '+fmtTime(x.at)+'</span></span>'
-            +'<button class="fin-link" onclick="kpLeadUnblock(\''+kpJs(x.kind)+'\',\''+kpJs(x.value)+'\')">Разблокировать</button></div>';}).join('')+'</div>'
+            +'<button class="fin-link" data-kp-click="kpLeadUnblock(\''+kpJs(x.kind)+'\',\''+kpJs(x.value)+'\')">Разблокировать</button></div>';}).join('')+'</div>'
         :'<div class="lead-empty" style="padding:0">Пусто. Сюда попадают телефоны, почты и чаты, когда сотрудник отмечает заявку или чат «Спам» с галочкой «больше не принимать».</div>')
-      +'<div class="lead-rotate"><button class="fin-link" onclick="kpLeadRotate(false)">Сменить ссылку</button> <span class="settings-note">— если ссылку узнали посторонние и шлют спам.</span><span id="leadRotateConfirm"></span></div>';
+      +'<div class="lead-rotate"><button class="fin-link" data-kp-click="kpLeadRotate(false)">Сменить ссылку</button> <span class="settings-note">— если ссылку узнали посторонние и шлют спам.</span><span id="leadRotateConfirm"></span></div>';
   }
   /* ── Очередь: у сайта и у каждого подключения чатов своя (люди, порядок, время на ответ) ── */
   var PROVN={tgbiz:'Telegram',wazzup:'WhatsApp / Max (Wazzup)',greenapi:'WhatsApp / Max (Green API)',vk:'ВКонтакте',avito:'Авито',mail:'Почта',test:'Тестовый канал'};
@@ -129,18 +129,18 @@
     var next=cf.on&&free.length?free[0].id:'';
     var rows=qq.map(function(m){
       var tag=!isIn(m)?'':m.away?'<span class="rr-tag rr-away">в отпуске до '+fmtDay(m.away)+'</span>':m.paused?'<span class="rr-tag rr-pause">пауза</span>':m.id===next?'<span class="rr-tag rr-next">следующий</span>':'';
-      return '<label class="ch-check rr-row"><input type="checkbox" data-rrm="'+esc(m.id)+'"'+(isIn(m)?' checked':'')+' onchange="kpLeadSave()"><span>'+esc(m.name)+' '+tag
+      return '<label class="ch-check rr-row"><input type="checkbox" data-rrm="'+esc(m.id)+'"'+(isIn(m)?' checked':'')+' data-kp-change="kpLeadSave()"><span>'+esc(m.name)+' '+tag
         +(last(m)?'<span class="rr-last">последнее: '+fmtTime(last(m))+'</span>':'')+'</span>'
-        +(m.paused?'<button type="button" class="fin-link" onclick="kpLeadRrResume(\''+kpJs(m.id)+'\');return false">Снять паузу</button>':'')+'</label>';
+        +(m.paused?'<button type="button" class="fin-link" data-kp-click="kpLeadRrResume(\''+kpJs(m.id)+'\');return false">Снять паузу</button>':'')+'</label>';
     }).join('')||'<div class="lead-empty" style="padding:0">Менеджеров нет — добавьте в «Сотрудниках».</div>';
     var opts=[0,5,10,15,30,60,120,240].map(function(v){return '<option value="'+v+'"'+(v===cf.timeout?' selected':'')+'>'+(v?v+' мин':'не передавать')+'</option>';}).join('');
     var state=cf.on?'по очереди'+(cf.timeout?' · '+cf.timeout+' мин':''):'не раздаются';
-    return '<details class="rr-sec" data-rrq="'+esc(q)+'"'+(rrOpen[q]?' open':'')+' ontoggle="kpLeadRrOpen(\''+kpJs(q)+'\',this.open)">'
+    return '<details class="rr-sec" data-rrq="'+esc(q)+'"'+(rrOpen[q]?' open':'')+' data-kp-toggle="kpLeadRrOpen(\''+kpJs(q)+'\',this.open)">'
       +'<summary><span class="rr-sec-t">'+esc(title)+(sub?' <span class="rr-sec-sub">'+esc(sub)+'</span>':'')+'</span><span class="rr-sec-st'+(cf.on?' on':'')+'">'+state+'</span></summary>'
       +'<div class="rr-sec-body">'
       +(off?'<div class="settings-note" style="margin:0 0 6px">Подключение выключено в Настройках → Чаты.</div>':'')
-      +'<label class="ch-check"><input type="checkbox" data-rron'+(cf.on?' checked':'')+' onchange="kpLeadSave()"><span>Раздавать по очереди</span></label>'
-      +'<div class="rr-timeout"><span>Не ответил за</span><select data-rrt onchange="kpLeadSave()">'+opts+'</select><span>— передать следующему</span></div>'
+      +'<label class="ch-check"><input type="checkbox" data-rron'+(cf.on?' checked':'')+' data-kp-change="kpLeadSave()"><span>Раздавать по очереди</span></label>'
+      +'<div class="rr-timeout"><span>Не ответил за</span><select data-rrt data-kp-change="kpLeadSave()">'+opts+'</select><span>— передать следующему</span></div>'
       +'<div class="lead-label" style="margin-top:8px">Кто в очереди</div><div class="rr-list">'+rows+'</div>'
       +'</div></details>';
   }
@@ -178,7 +178,7 @@
   }
   function rotate(confirmed){
     var c=document.getElementById('leadRotateConfirm');
-    if(!confirmed){if(c)c.innerHTML='<div class="lead-confirm">Старая ссылка и код на сайте перестанут работать — их нужно будет заменить везде. <button class="btn btn-danger btn-sm" onclick="kpLeadRotate(true)">Сменить</button> <button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'leadRotateConfirm\').innerHTML=\'\'">Отмена</button></div>';return;}
+    if(!confirmed){if(c)c.innerHTML='<div class="lead-confirm">Старая ссылка и код на сайте перестанут работать — их нужно будет заменить везде. <button class="btn btn-danger btn-sm" data-kp-click="kpLeadRotate(true)">Сменить</button> <button class="btn btn-ghost btn-sm" data-kp-click="document.getElementById(\'leadRotateConfirm\').innerHTML=\'\'">Отмена</button></div>';return;}
     sb.rpc('kp_lead_inbox_rotate',rpcAuthParams()).then(function(res){
       if(ok(res)){st.token=res.data.token;draw();toast('Ссылка заменена. Обновите её на сайте.','success');}
       else toast('Не удалось сменить ссылку','error');
@@ -266,9 +266,9 @@
     var rep=(L.repeats||[]).length;
     var me=window.currentEmployeeData&&currentEmployeeData.name||'';
     var take=!h.responsible_name&&typeof kpCanEditKP==='function'&&kpCanEditKP()
-      ?'<button class="btn btn-primary btn-sm" onclick="kpLeadTake('+Number(h.id)+')">Взять себе</button>'
+      ?'<button class="btn btn-primary btn-sm" data-kp-click="kpLeadTake('+Number(h.id)+')">Взять себе</button>'
       :(me&&h.responsible_name===me&&L.rr_at&&!L.taken_at&&!L.rr_gave_up&&(h.status||'new')==='new'
-        ?'<button class="btn btn-primary btn-sm" onclick="kpLeadTake('+Number(h.id)+')">Беру в работу</button><span class="rr-wait">иначе заявка уйдёт следующему</span>':'');
+        ?'<button class="btn btn-primary btn-sm" data-kp-click="kpLeadTake('+Number(h.id)+')">Беру в работу</button><span class="rr-wait">иначе заявка уйдёт следующему</span>':'');
     return '<div class="dp-lead"><div class="dp-lead-head">'+(L.test?'Тестовая заявка':'Заявка')+' · '+esc(srcName(L.source))+(L.receivedAt?' · '+fmtTime(L.receivedAt):'')+'</div>'
       +(items?'<div class="dp-lead-row">'+items+'</div>':'')
       +(L.comment?'<div class="dp-lead-row dp-lead-comment">'+esc(L.comment).replace(/\n/g,'<br>')+'</div>':'')
@@ -278,7 +278,7 @@
       +(rep?'<div class="dp-lead-row dp-lead-muted">Клиент отправил заявку ещё '+rep+' раз(а)</div>':'')
       +(!h.responsible_name?'<div class="dp-lead-row lead-warn">Ответственного нет</div>':'')
       +'<div class="dp-lead-acts">'+take
-      +(typeof kpCanEditKP==='function'&&kpCanEditKP()?'<button class="btn btn-ghost btn-sm dp-lead-spam" onclick="kpLeadSpamAsk('+Number(h.id)+')">Спам</button>':'')
+      +(typeof kpCanEditKP==='function'&&kpCanEditKP()?'<button class="btn btn-ghost btn-sm dp-lead-spam" data-kp-click="kpLeadSpamAsk('+Number(h.id)+')">Спам</button>':'')
       +'</div><div id="dpSpamBox"></div></div>';
   }
   async function take(id){
@@ -318,7 +318,7 @@
     var box=document.getElementById('dpSpamBox');if(!box)return;
     box.innerHTML='<div class="lead-confirm">Отметить заявку как спам? Она уберётся из сделок и не займёт очередь менеджеров.'
       +'<label class="lead-check" style="margin:4px 0 0;width:100%"><input type="checkbox" id="dpSpamBlock" checked> Больше не принимать заявки с этого телефона и почты</label>'
-      +'<button class="btn btn-danger btn-sm" onclick="kpLeadSpam('+Number(id)+',true)">Это спам</button> <button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'dpSpamBox\').innerHTML=\'\'">Отмена</button></div>';
+      +'<button class="btn btn-danger btn-sm" data-kp-click="kpLeadSpam('+Number(id)+',true)">Это спам</button> <button class="btn btn-ghost btn-sm" data-kp-click="document.getElementById(\'dpSpamBox\').innerHTML=\'\'">Отмена</button></div>';
   }
   async function spam(id,on){
     var block=on&&!!(document.getElementById('dpSpamBlock')||{}).checked;

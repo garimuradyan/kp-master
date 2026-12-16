@@ -77,7 +77,7 @@
     sz=sz||40;var nm=c.name||c.phone||c.handle||'?';
     var ini=nm.replace(/[^A-Za-zА-Яа-яЁё0-9 ]/g,'').trim().split(/\s+/).slice(0,2).map(function(w){return w.charAt(0);}).join('').toUpperCase()||'?';
     var h=0;for(var i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))%360;
-    var img=c.avatar&&/^https:\/\//.test(c.avatar)?'<img src="'+esc(c.avatar)+'" alt="" loading="lazy" onerror="this.remove()">':'';
+    var img=c.avatar&&/^https:\/\//.test(c.avatar)?'<img src="'+esc(c.avatar)+'" alt="" loading="lazy" data-kp-error="this.remove()">':'';
     return '<span class="ch-av" style="width:'+sz+'px;height:'+sz+'px;background:hsl('+h+',45%,88%);color:hsl('+h+',45%,30%)">'+ini+img
       +'<span class="ch-av-ch">'+chIcon(c.channel,12)+'</span></span>';
   }
@@ -106,9 +106,9 @@
     var root=document.getElementById('chatsRoot');
     var tabs=[['all','Все'],['mine','Мои'],['nobody','Без ответств.'],['unread','Непрочитанные'],['spam','Спам']];
     root.innerHTML='<div class="ch-wrap" id="chWrap"><aside class="ch-side">'
-      +'<div class="ch-side-top"><div class="wh-tabs ch-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===S.filter?' on':'')+'" data-f="'+t[0]+'" onclick="kpChatFilter(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'
+      +'<div class="ch-side-top"><div class="wh-tabs ch-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===S.filter?' on':'')+'" data-f="'+t[0]+'" data-kp-click="kpChatFilter(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'
       +'<div class="contacts-search-wrap ch-search"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="contacts-search-icon"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>'
-      +'<input class="contacts-search-input" id="chSearch" type="text" placeholder="Имя, телефон, текст сообщения…" maxlength="60" value="'+esc(S.q)+'" oninput="kpChatSearch(this.value)"></div></div>'
+      +'<input class="contacts-search-input" id="chSearch" type="text" placeholder="Имя, телефон, текст сообщения…" maxlength="60" value="'+esc(S.q)+'" data-kp-input="kpChatSearch(this.value)"></div></div>'
       +'<div class="ch-list" id="chList"><div class="wh-empty">Загрузка…</div></div></aside>'
       +'<section class="ch-main" id="chMain"></section></div>';
     drawMain();
@@ -119,15 +119,15 @@
     var tb=document.querySelector('.ch-tabs'),on=tb&&tb.querySelector('.wh-tab.on');
     if(on&&tb.scrollWidth>tb.clientWidth)tb.scrollLeft=Math.max(0,on.offsetLeft-tb.offsetLeft-(tb.clientWidth-on.offsetWidth)/2);
     var html=S.items.map(function(c){
-      return '<button class="ch-item'+(c.id===S.cur?' on':'')+(c.unread?' unread':'')+'" onclick="kpChatOpen('+Number(c.id)+')">'+avatar(c)
+      return '<button class="ch-item'+(c.id===S.cur?' on':'')+(c.unread?' unread':'')+'" data-kp-click="kpChatOpen('+Number(c.id)+')">'+avatar(c)
         +'<span class="ch-item-mid"><span class="ch-item-top"><b>'+esc(title(c))+'</b><span class="ch-item-time">'+when(c.lastAt)+'</span></span>'
         +'<span class="ch-item-text">'+(c.lastDir==='out'?'<span class="ch-you">Вы: </span>':c.lastDir==='note'?'<span class="ch-you">Заметка: </span>':'')+esc(c.lastText||'')+'</span>'
         +'<span class="ch-item-sub">'+(c.responsible?esc(c.responsible):'<span class="ch-nobody">без ответственного</span>')+(c.quoteNum?' · сделка '+esc(c.quoteNum):'')+'</span></span>'
         +(c.unread?'<span class="ch-unread">'+(c.unread>99?'99+':c.unread)+'</span>':'')+'</button>';
     }).join('');
-    if(!S.items.length)html='<div class="wh-empty ch-empty-list">'+(S.q||S.filter!=='all'?'Ничего не найдено':'Чатов пока нет.<br>'+(canManage()?'<button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="kpChatsSetup()">Подключить мессенджеры</button>':'Мессенджеры подключает директор или администратор в Настройках.'))+'</div>';
+    if(!S.items.length)html='<div class="wh-empty ch-empty-list">'+(S.q||S.filter!=='all'?'Ничего не найдено':'Чатов пока нет.<br>'+(canManage()?'<button class="btn btn-primary btn-sm" style="margin-top:10px" data-kp-click="kpChatsSetup()">Подключить мессенджеры</button>':'Мессенджеры подключает директор или администратор в Настройках.'))+'</div>';
     if(S.hits.length)html+='<div class="ch-hits-h">Найдено в сообщениях</div>'+S.hits.map(function(h){
-      return '<button class="ch-hit" onclick="kpChatOpen('+Number(h.chat)+','+Number(h.id)+')"><span>'+chIcon(h.channel)+' <b>'+esc(h.name||'Клиент')+'</b> · '+when(h.at)+'</span><span class="ch-item-text">'+mark(h.body,S.q)+'</span></button>';}).join('');
+      return '<button class="ch-hit" data-kp-click="kpChatOpen('+Number(h.chat)+','+Number(h.id)+')"><span>'+chIcon(h.channel)+' <b>'+esc(h.name||'Клиент')+'</b> · '+when(h.at)+'</span><span class="ch-item-text">'+mark(h.body,S.q)+'</span></button>';}).join('');
     l.innerHTML=html;
   }
   function mark(t,q){var e=esc(t);if(!q)return e;var i=e.toLowerCase().indexOf(esc(q).toLowerCase());if(i<0)return e;return e.slice(0,i)+'<mark>'+e.slice(i,i+esc(q).length)+'</mark>'+e.slice(i+esc(q).length);}
@@ -171,28 +171,28 @@
   }
   function drawHead(){
     var h=document.getElementById('chHead');if(!h)return;
-    if(!S.d){h.innerHTML='<button class="ch-back" onclick="kpChatBack()" aria-label="Назад">‹</button>';return;}
+    if(!S.d){h.innerHTML='<button class="ch-back" data-kp-click="kpChatBack()" aria-label="Назад">‹</button>';return;}
     var c=S.d.chat,q=S.d.quote,people=S.d.people||[];
-    var resp='<select class="ch-resp" onchange="kpChatAssign(this.value)" title="Ответственный за чат"><option value="">Ответственный: никто</option>'
+    var resp='<select class="ch-resp" data-kp-change="kpChatAssign(this.value)" title="Ответственный за чат"><option value="">Ответственный: никто</option>'
       +people.map(function(p){return '<option value="'+esc(p)+'"'+(p===c.responsible?' selected':'')+'>'+esc(p)+(p===S.d.me?' (я)':'')+'</option>';}).join('')+'</select>';
-    var deal=q?'<button class="btn btn-ghost btn-sm ch-deal" onclick="kpChatDeal('+Number(q.id)+')">Сделка '+esc(q.num||'')+(q.total?' · '+Math.round(q.total).toLocaleString('ru-RU')+' ₽':'')+'</button>'
-      :'<button class="btn btn-primary btn-sm" onclick="kpChatLink(null)">Создать сделку</button><button class="btn btn-ghost btn-sm" onclick="kpChatLinkPick()">Привязать</button>';
+    var deal=q?'<button class="btn btn-ghost btn-sm ch-deal" data-kp-click="kpChatDeal('+Number(q.id)+')">Сделка '+esc(q.num||'')+(q.total?' · '+Math.round(q.total).toLocaleString('ru-RU')+' ₽':'')+'</button>'
+      :'<button class="btn btn-primary btn-sm" data-kp-click="kpChatLink(null)">Создать сделку</button><button class="btn btn-ghost btn-sm" data-kp-click="kpChatLinkPick()">Привязать</button>';
     var sub=[(CH[c.channel]||CH.test).n+(c.connTitle?' · '+esc(c.connTitle):'')];
     if(c.phone)sub.push('<a href="tel:'+esc(c.phone.replace(/[^\d+]/g,''))+'" class="contact-link">'+esc(c.phone)+'</a>');
     if(c.handle)sub.push(/^(https?:\/\/|vk\.com\/)/.test(c.handle)?'<a href="'+esc(/^https?:/.test(c.handle)?c.handle:'https://'+c.handle)+'" target="_blank" rel="noopener" class="contact-link">'+esc(c.handle.replace(/^https?:\/\//,'').slice(0,40))+'</a>':esc(c.handle));
-    h.innerHTML='<button class="ch-back" onclick="kpChatBack()" aria-label="Назад">‹</button>'+avatar(c,38)
+    h.innerHTML='<button class="ch-back" data-kp-click="kpChatBack()" aria-label="Назад">‹</button>'+avatar(c,38)
       +'<div class="ch-head-mid"><b>'+esc(title(c))+'</b><span>'+sub.join(' · ')+'</span></div>'
       +'<div class="ch-head-acts">'+(c.spam?'':deal+resp)
-      +'<button class="btn btn-ghost btn-sm ch-spam-btn" onclick="kpChatSpamAsk()">'+(c.spam?'Не спам':'Спам')+'</button></div>'
+      +'<button class="btn btn-ghost btn-sm ch-spam-btn" data-kp-click="kpChatSpamAsk()">'+(c.spam?'Не спам':'Спам')+'</button></div>'
       +'<div class="ch-spam-box" id="chSpamBox"></div>';
     var p=document.getElementById('chPins'),pins=S.d.pinned||[];
-    if(p)p.innerHTML=pins.length?pins.slice(-3).map(function(x){return '<button class="ch-pin" onclick="kpChatJump('+Number(x.id)+')"><span>' + kpIco('pin') + '</span><span class="ch-pin-t">'+esc(prev(x))+'</span></button>';}).join(''):'';
+    if(p)p.innerHTML=pins.length?pins.slice(-3).map(function(x){return '<button class="ch-pin" data-kp-click="kpChatJump('+Number(x.id)+')"><span>' + kpIco('pin') + '</span><span class="ch-pin-t">'+esc(prev(x))+'</span></button>';}).join(''):'';
   }
   function prev(m){return (m.body||'').replace(/\s+/g,' ').slice(0,120)||((m.files||[])[0]?'Файл: '+m.files[0].name:'');}
   function byId(id){for(var i=0;i<S.msgs.length;i++)if(S.msgs[i].id===id)return S.msgs[i];return null;}
   function drawMsgs(){
     var b=document.getElementById('chMsgs');if(!b||!S.d)return;
-    var html=S.more?'<div class="ch-more"><button class="btn btn-ghost btn-sm" onclick="kpChatOlder()">Показать раньше</button></div>':'';
+    var html=S.more?'<div class="ch-more"><button class="btn btn-ghost btn-sm" data-kp-click="kpChatOlder()">Показать раньше</button></div>':'';
     var lastDay='';
     if(!S.msgs.length)html+='<div class="wh-empty">Сообщений пока нет</div>';
     S.msgs.forEach(function(m){
@@ -210,12 +210,12 @@
     var body='';
     if(m.dir==='note')body+='<div class="ch-note-h">' + kpIco('lock') + ' Заметка для коллег — клиент не видит</div>';
     if(m.fwd)body+='<div class="ch-fwd">' + kpIco('forward') + ' Пересланное сообщение</div>';
-    if(m.replyTo){var r=byId(m.replyTo);body+='<button class="ch-quote" onclick="kpChatJump('+Number(m.replyTo)+')"><b>'+(r?(r.dir==='in'?esc(title(S.d.chat)):esc(r.author||'Вы')):'Сообщение')+'</b><span>'+esc(r?prev(r):'выше в переписке')+'</span></button>';}
+    if(m.replyTo){var r=byId(m.replyTo);body+='<button class="ch-quote" data-kp-click="kpChatJump('+Number(m.replyTo)+')"><b>'+(r?(r.dir==='in'?esc(title(S.d.chat)):esc(r.author||'Вы')):'Сообщение')+'</b><span>'+esc(r?prev(r):'выше в переписке')+'</span></button>';}
     if(m.subject&&S.d.chat.channel==='mail')body+='<div class="ch-subj">'+esc(m.subject)+'</div>';
     (m.files||[]).forEach(function(f,i){
       var img=/^image\//.test(f.mime||'')||/\.(jpe?g|png|gif|webp)$/i.test(f.name||'');
-      body+=img?'<button class="ch-img" data-m="'+m.id+'" data-i="'+i+'" onclick="kpChatFile('+m.id+','+i+')"><span class="ch-img-ph">' + kpIco('image') + ' '+esc(f.name||'фото')+'</span></button>'
-        :'<button class="ch-file" onclick="kpChatFile('+m.id+','+i+')"><span class="ch-file-ic">' + kpIco('file') + '</span><span><b>'+esc(f.name||'файл')+'</b><span>'+size(f.size)+(f.path?' · на диске':'')+'</span></span></button>';
+      body+=img?'<button class="ch-img" data-m="'+m.id+'" data-i="'+i+'" data-kp-click="kpChatFile('+m.id+','+i+')"><span class="ch-img-ph">' + kpIco('image') + ' '+esc(f.name||'фото')+'</span></button>'
+        :'<button class="ch-file" data-kp-click="kpChatFile('+m.id+','+i+')"><span class="ch-file-ic">' + kpIco('file') + '</span><span><b>'+esc(f.name||'файл')+'</b><span>'+size(f.size)+(f.path?' · на диске':'')+'</span></span></button>';
     });
     var text=linkify(m.body||'');
     if(m.dir==='note'&&(m.mentions||[]).length)(m.mentions||[]).forEach(function(n){text=text.split('@'+esc(n)).join('<b class="ch-ment">@'+esc(n)+'</b>');});
@@ -223,14 +223,14 @@
     var meta=[];
     if(m.important)meta.push('<span class="ch-flag">' + kpIco('alert') + ' важное</span>');
     if(m.pinned)meta.push('<span class="ch-flag">' + kpIco('pin') + '</span>');
-    if(m.editedAt)meta.push('<button class="ch-mark" onclick="kpChatHistory('+m.id+')">'+(m.dir==='in'?'клиент изменил':'изменено')+'</button>');
+    if(m.editedAt)meta.push('<button class="ch-mark" data-kp-click="kpChatHistory('+m.id+')">'+(m.dir==='in'?'клиент изменил':'изменено')+'</button>');
     if(m.clientDeletedAt)meta.push('<span class="ch-mark ch-mark-del" title="'+esc(full(m.clientDeletedAt))+'">клиент удалил</span>');
     if(m.deletedAt)meta.push('<span class="ch-mark ch-mark-del" title="'+esc(full(m.deletedAt))+'">удалено у клиента</span>');
     if(m.dir!=='in'&&m.author)meta.push('<span class="ch-author">'+esc(m.author)+'</span>');
     meta.push('<span title="'+esc(full(m.at))+'">'+hm(m.at)+'</span>');
     if(m.dir==='out')meta.push(STATUS[m.status]||'');
     body+='<div class="ch-meta">'+meta.join(' ')+'</div>';
-    if(m.status==='failed'&&m.error)body+='<div class="ch-err">'+esc(m.error)+' · <button class="fin-link" onclick="kpChatRetry('+m.id+')">Отправить ещё раз</button></div>';
+    if(m.status==='failed'&&m.error)body+='<div class="ch-err">'+esc(m.error)+' · <button class="fin-link" data-kp-click="kpChatRetry('+m.id+')">Отправить ещё раз</button></div>';
     var re=m.reactions||{},rs=[re.client,re.staff].filter(Boolean);
     if(rs.length)body+='<div class="ch-reacts">'+rs.map(function(e){return '<span>'+esc(e)+'</span>';}).join('')+'</div>';
     return '<div class="'+cls+'" id="chm'+m.id+'" data-id="'+m.id+'"><div class="ch-bub">'+body+'</div><button class="ch-dots" data-id="'+m.id+'" aria-label="Действия">⋯</button></div>';
@@ -313,16 +313,16 @@
     var conn=S.d.conn,live=conn&&conn.active;
     var html='';
     if(!live&&S.mode==='client')html+='<div class="ch-off">'+(conn?'Канал «'+esc(conn.title||PROV[conn.provider].n)+'» выключен в Настройках → Чаты — ответить клиенту нельзя.':'Канал этого чата удалён — ответить клиенту нельзя. Переписка сохранена.')+' Заметки для коллег писать можно.</div>';
-    if(S.reply){var r=byId(S.reply);html+='<div class="ch-bar"><span><b>Ответ на:</b> '+esc(r?prev(r):'')+'</span><button onclick="kpChatCancel()" aria-label="Отменить">×</button></div>';}
-    if(S.edit){var e=byId(S.edit);html+='<div class="ch-bar ch-bar-edit"><span><b>Изменить сообщение</b> — клиент увидит новый текст</span><button onclick="kpChatCancel()" aria-label="Отменить">×</button></div>';}
-    if(S.files.length)html+='<div class="ch-files">'+S.files.map(function(f,i){return '<span class="ch-chip">' + kpIco('clip') + ' '+esc(f.name)+' <small>'+size(f.size)+'</small><button onclick="kpChatUnfile('+i+')" aria-label="Убрать">×</button></span>';}).join('')+'</div>';
-    html+='<div class="ch-modes"><button class="ch-mode'+(S.mode==='client'?' on':'')+'" onclick="kpChatMode(\'client\')">Клиенту</button>'
-      +'<button class="ch-mode ch-mode-note'+(S.mode==='note'?' on':'')+'" onclick="kpChatMode(\'note\')">' + kpIco('lock') + ' Заметка коллегам</button>'
-      +'<span class="ch-modes-sp"></span><button class="ch-tool" onclick="kpChatTpl(event)" title="Шаблоны ответов">Шаблоны</button></div>'
-      +'<div class="ch-input'+(S.mode==='note'?' ch-input-note':'')+'"><button class="ch-attach" onclick="kpChatAttach()" title="Прикрепить файл"'+(S.mode==='note'||S.edit?' disabled':'')+'>'
+    if(S.reply){var r=byId(S.reply);html+='<div class="ch-bar"><span><b>Ответ на:</b> '+esc(r?prev(r):'')+'</span><button data-kp-click="kpChatCancel()" aria-label="Отменить">×</button></div>';}
+    if(S.edit){var e=byId(S.edit);html+='<div class="ch-bar ch-bar-edit"><span><b>Изменить сообщение</b> — клиент увидит новый текст</span><button data-kp-click="kpChatCancel()" aria-label="Отменить">×</button></div>';}
+    if(S.files.length)html+='<div class="ch-files">'+S.files.map(function(f,i){return '<span class="ch-chip">' + kpIco('clip') + ' '+esc(f.name)+' <small>'+size(f.size)+'</small><button data-kp-click="kpChatUnfile('+i+')" aria-label="Убрать">×</button></span>';}).join('')+'</div>';
+    html+='<div class="ch-modes"><button class="ch-mode'+(S.mode==='client'?' on':'')+'" data-kp-click="kpChatMode(\'client\')">Клиенту</button>'
+      +'<button class="ch-mode ch-mode-note'+(S.mode==='note'?' on':'')+'" data-kp-click="kpChatMode(\'note\')">' + kpIco('lock') + ' Заметка коллегам</button>'
+      +'<span class="ch-modes-sp"></span><button class="ch-tool" data-kp-click="kpChatTpl(event)" title="Шаблоны ответов">Шаблоны</button></div>'
+      +'<div class="ch-input'+(S.mode==='note'?' ch-input-note':'')+'"><button class="ch-attach" data-kp-click="kpChatAttach()" title="Прикрепить файл"'+(S.mode==='note'||S.edit?' disabled':'')+'>'
       +'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>'
       +'<textarea id="chText" rows="1" maxlength="4000" placeholder="'+(S.mode==='note'?'Заметка для коллег. @ — упомянуть сотрудника':window.matchMedia('(pointer:fine)').matches?'Сообщение клиенту… (Enter — отправить, Shift+Enter — новая строка)':'Сообщение клиенту…')+'"></textarea>'
-      +'<button class="ch-send" id="chSend" onclick="kpChatSend()" title="Отправить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button></div>'
+      +'<button class="ch-send" id="chSend" data-kp-click="kpChatSend()" title="Отправить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button></div>'
       +'<div class="ch-ment-pop" id="chMentPop"></div>';
     var keep=document.getElementById('chText'),val=keep?keep.value:'';
     c.innerHTML=html;
@@ -432,7 +432,7 @@
     var ch=S.d.chat.channel,live=S.d.conn&&S.d.conn.active,ext=m.hasExt&&live&&m.dir!=='note';
     var mine=m.dir==='out'&&(m.author===S.d.me||canManage());
     var items=[];
-    if(ext&&can(ch,'react'))items.push('<div class="ch-menu-emo">'+EMOJI.map(function(e){return '<button onclick="kpChatReact('+id+',\''+kpJs(e)+'\')">'+e+'</button>';}).join('')+'</div>');
+    if(ext&&can(ch,'react'))items.push('<div class="ch-menu-emo">'+EMOJI.map(function(e){return '<button data-kp-click="kpChatReact('+id+',\''+kpJs(e)+'\')">'+e+'</button>';}).join('')+'</div>');
     if(m.dir!=='note'&&live)items.push(['reply',kpIco('reply'),'Ответить с цитатой']);
     if(m.dir!=='note')items.push(['fwd',kpIco('forward'),'Переслать в другой чат']);
     if(m.body)items.push(['copy',kpIco('copy'),'Копировать текст']);
@@ -465,7 +465,7 @@
     }
     else if(a==='del'){
       dlg('<h3>Удалить у клиента?</h3><p class="settings-note">Сообщение пропадёт у клиента в мессенджере. У нас оно останется с пометкой «удалено у клиента».</p>'
-        +'<div class="lead-btns"><button class="btn btn-danger btn-sm" id="chDelYes">Удалить</button><button class="btn btn-ghost btn-sm" onclick="kpChatDlgClose()">Отмена</button></div>');
+        +'<div class="lead-btns"><button class="btn btn-danger btn-sm" id="chDelYes">Удалить</button><button class="btn btn-ghost btn-sm" data-kp-click="kpChatDlgClose()">Отмена</button></div>');
       document.getElementById('chDelYes').onclick=async function(){
         this.disabled=true;var r=await post('/chat/act',{chat_id:S.cur,act:'delete',data:{msg:id}});dlgClose();
         if(!r.ok){toast(r.message||'Не получилось удалить','error');return;}
@@ -485,13 +485,13 @@
     var h=(m.history||[]).slice().reverse();
     dlg('<h3>История изменений</h3><div class="ch-hist"><div class="ch-hist-row"><b>Сейчас</b> · '+full(m.editedAt||m.at)+'<div>'+linkify(m.body||'—')+'</div></div>'
       +h.map(function(x){return '<div class="ch-hist-row"><b>Было</b> · '+full(x.at)+(x.by&&m.dir!=='in'?' · '+esc(x.by):'')+'<div>'+linkify(x.body||'—')+'</div></div>';}).join('')
-      +'</div><div class="lead-btns"><button class="btn btn-ghost btn-sm" onclick="kpChatDlgClose()">Закрыть</button></div>');
+      +'</div><div class="lead-btns"><button class="btn btn-ghost btn-sm" data-kp-click="kpChatDlgClose()">Закрыть</button></div>');
   }
   function forward(id){
     var items=S.items.filter(function(c){return c.id!==S.cur;});
     dlg('<h3>Переслать в чат</h3><input class="contacts-search-input ch-dlg-search" id="chFwdQ" placeholder="Найти чат…" style="width:100%">'
       +'<div class="ch-pick" id="chFwdList"></div><p class="settings-note">Клиент получит сообщение от имени компании. Файлы тоже перешлются.</p>'
-      +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" onclick="kpChatDlgClose()">Отмена</button></div>');
+      +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" data-kp-click="kpChatDlgClose()">Отмена</button></div>');
     function draw(q){
       q=(q||'').toLowerCase();
       var l=document.getElementById('chFwdList');if(!l)return;
@@ -534,7 +534,7 @@
   function linkPick(){
     var all=(window.historyData||[]).slice(0,500);
     dlg('<h3>Привязать к сделке</h3><input class="contacts-search-input ch-dlg-search" id="chDealQ" placeholder="Номер, клиент или телефон…" style="width:100%">'
-      +'<div class="ch-pick" id="chDealList"></div><div class="lead-btns"><button class="btn btn-ghost btn-sm" onclick="kpChatDlgClose()">Отмена</button></div>');
+      +'<div class="ch-pick" id="chDealList"></div><div class="lead-btns"><button class="btn btn-ghost btn-sm" data-kp-click="kpChatDlgClose()">Отмена</button></div>');
     var c=S.d.chat,dig=String(c.phone||'').replace(/\D/g,'').slice(-10);
     function draw(q){
       q=(q||'').toLowerCase();var l=document.getElementById('chDealList');if(!l)return;
@@ -561,7 +561,7 @@
     var who=c.channel==='mail'&&c.handle?'с адреса '+c.handle:c.phone?'с номера '+c.phone:'из этого чата';
     box.innerHTML='<div class="lead-confirm">Отметить как спам? Чат и его новая сделка уйдут во вкладку «Спам», место в очереди вернётся менеджеру.'
       +'<label class="ch-check"><input type="checkbox" id="chSpamBlock" checked><span>Больше не принимать '+esc(who)+'</span></label>'
-      +'<button class="btn btn-danger btn-sm" onclick="kpChatSpamGo()">Спам</button> <button class="btn btn-ghost btn-sm" onclick="kpChatSpamAsk()">Отмена</button></div>';
+      +'<button class="btn btn-danger btn-sm" data-kp-click="kpChatSpamGo()">Спам</button> <button class="btn btn-ghost btn-sm" data-kp-click="kpChatSpamAsk()">Отмена</button></div>';
   }
   async function spamSet(on,block){
     var r=await rpc('kp_chat_spam',{p_chat_id:S.cur,p_spam:on,p_block:!!block});
@@ -603,7 +603,7 @@
     var e=edit!=null?items.find(function(t){return t.id===edit;}):null;
     var row=function(t){var mine=!t.common||d.canCommon;
       return '<div class="ch-tpl-row"><span>'+(t.common?'<span class="ch-tag">общий</span> ':'')+'<b>'+esc(t.title||'Без названия')+'</b><small>'+esc(t.body.slice(0,140))+'</small></span>'
-        +(mine?'<span class="ch-tpl-acts"><button class="fin-link" onclick="kpChatTplEdit('+t.id+')">Изменить</button><button class="fin-link ch-danger" onclick="kpChatTplDel('+t.id+')">Удалить</button></span>':'')+'</div>';};
+        +(mine?'<span class="ch-tpl-acts"><button class="fin-link" data-kp-click="kpChatTplEdit('+t.id+')">Изменить</button><button class="fin-link ch-danger" data-kp-click="kpChatTplDel('+t.id+')">Удалить</button></span>':'')+'</div>';};
     dlg('<h3>Шаблоны ответов</h3><p class="settings-note">Свои шаблоны видите только вы. Общие видят все менеджеры'+(d.canCommon?' — их меняете вы (директор или администратор).':' — их ведёт директор или администратор.')
       +' В тексте можно писать {имя} — подставится имя клиента, {менеджер} — ваше имя.</p>'
       +'<div class="ch-tpl-list">'+(items.length?items.map(row).join(''):'<div class="wh-empty">Пока пусто</div>')+'</div>'
@@ -611,8 +611,8 @@
       +'<input class="contacts-search-input" id="chTplTitle" maxlength="60" placeholder="Название, например «Стоимость монтажа»" value="'+esc(e?e.title:'')+'" style="width:100%;margin-bottom:6px">'
       +'<textarea id="chTplBody" class="ch-tpl-body" maxlength="2000" rows="4" placeholder="Текст ответа">'+esc(e?e.body:'')+'</textarea>'
       +(d.canCommon?'<label class="ch-check"><input type="checkbox" id="chTplCommon"'+(e&&e.common?' checked':'')+'> Общий — для всех менеджеров</label>':'')
-      +'<div class="lead-btns"><button class="btn btn-primary btn-sm" onclick="kpChatTplSave('+(e?e.id:'null')+')">Сохранить</button>'
-      +(e?'<button class="btn btn-ghost btn-sm" onclick="kpChatTplEdit(null)">Новый</button>':'')+'<button class="btn btn-ghost btn-sm" onclick="kpChatDlgClose()">Закрыть</button></div>');
+      +'<div class="lead-btns"><button class="btn btn-primary btn-sm" data-kp-click="kpChatTplSave('+(e?e.id:'null')+')">Сохранить</button>'
+      +(e?'<button class="btn btn-ghost btn-sm" data-kp-click="kpChatTplEdit(null)">Новый</button>':'')+'<button class="btn btn-ghost btn-sm" data-kp-click="kpChatDlgClose()">Закрыть</button></div>');
   }
   async function tplSave(id){
     var t=(document.getElementById('chTplTitle')||{}).value||'',b=(document.getElementById('chTplBody')||{}).value||'',c=document.getElementById('chTplCommon');
@@ -679,7 +679,7 @@
     if(!ok(r)||!body||dealShown!==id||!window._dealsActiveDeal||String(_dealsActiveDeal.id)!==String(id))return;
     var items=r.data.items||[];
     body.innerHTML=('<div class="dp-fact dp-chats" id="dpChats"><div class="dp-fact-h">Переписка с клиентом</div>'
-      +(items.length?items.map(function(c){return '<button class="dp-chat" onclick="kpChatFromDeal('+Number(c.id)+')">'+chIcon(c.channel)+'<span><b>'+esc((CH[c.channel]||CH.test).n)+'</b> · '+when(c.lastAt)
+      +(items.length?items.map(function(c){return '<button class="dp-chat" data-kp-click="kpChatFromDeal('+Number(c.id)+')">'+chIcon(c.channel)+'<span><b>'+esc((CH[c.channel]||CH.test).n)+'</b> · '+when(c.lastAt)
         +(c.unread?' <span class="ch-unread">'+c.unread+'</span>':'')+'<br><small>'+esc(c.lastText||'')+'</small></span></button>';}).join('')
         :'<span class="fin-muted fin-small">Чатов с этой сделкой нет. Чат привязывается в разделе «Чаты» → «Привязать».</span>')+'</div>');
   }
@@ -764,18 +764,18 @@
       var pv=PROV[c.provider]||PROV.test,info=c.info||{};
       return '<div class="ch-conn"><div class="ch-conn-top">'+chIcon(pv.ch,18)+'<b>'+esc(c.title||pv.n)+'</b><span class="settings-note">'+esc(pv.n)+(info.account?' · '+esc(info.account):'')+' · чатов: '+Number(c.chats||0)+'</span></div>'
         +'<div>'+connState(c)+'</div>'
-        +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" onclick="kpChatConnCheck('+c.id+',this)">Проверить</button>'
-        +'<button class="btn btn-ghost btn-sm" onclick="kpChatConnEdit('+c.id+')">Настроить</button>'
-        +'<button class="btn btn-ghost btn-sm" onclick="kpChatConnToggle('+c.id+')">'+(c.active?'Выключить':'Включить')+'</button>'
-        +(c.provider==='test'&&c.active?'<button class="btn btn-ghost btn-sm" onclick="kpChatTestMsg('+c.id+')">Написать от имени клиента</button>':'')
-        +'<button class="btn btn-ghost btn-sm ch-danger" onclick="kpChatConnDel('+c.id+')">Удалить</button></div>'
+        +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" data-kp-click="kpChatConnCheck('+c.id+',this)">Проверить</button>'
+        +'<button class="btn btn-ghost btn-sm" data-kp-click="kpChatConnEdit('+c.id+')">Настроить</button>'
+        +'<button class="btn btn-ghost btn-sm" data-kp-click="kpChatConnToggle('+c.id+')">'+(c.active?'Выключить':'Включить')+'</button>'
+        +(c.provider==='test'&&c.active?'<button class="btn btn-ghost btn-sm" data-kp-click="kpChatTestMsg('+c.id+')">Написать от имени клиента</button>':'')
+        +'<button class="btn btn-ghost btn-sm ch-danger" data-kp-click="kpChatConnDel('+c.id+')">Удалить</button></div>'
         +'<div id="chConnX'+c.id+'"></div></div>';}).join(''):'<div class="settings-note">Пока ни одного канала. Добавьте первый — сообщения клиентов начнут приходить в раздел «Чаты».</div>')+'</div>';
     if(form)html+=formHtml();
     else html+='<div class="lead-label" style="margin-top:14px">Добавить канал</div><div class="ch-provs">'+Object.keys(PROV).map(function(p){var x=PROV[p];
-      return '<button class="ch-prov" onclick="kpChatConnNew(\''+kpJs(p)+'\')">'+chIcon(x.ch,20)+'<span><b>'+esc(x.n)+'</b><small>'+esc(x.d)+'</small></span></button>';}).join('')+'</div>';
+      return '<button class="ch-prov" data-kp-click="kpChatConnNew(\''+kpJs(p)+'\')">'+chIcon(x.ch,20)+'<span><b>'+esc(x.n)+'</b><small>'+esc(x.d)+'</small></span></button>';}).join('')+'</div>';
     html+='<div class="lead-label" style="margin-top:16px">Как работать</div>'
-      +'<label class="ch-check"><input type="checkbox" '+(s.autoLead!==false?'checked':'')+' onchange="kpChatSet(\'autoLead\',this.checked)"> Новый клиент написал — сразу создать сделку в колонке «Новые»</label>'
-      +'<label class="ch-check"><input type="checkbox" '+(s.sign?'checked':'')+' onchange="kpChatSet(\'sign\',this.checked)"> Подписывать сообщения клиенту именем сотрудника («— Ирина»)</label>'
+      +'<label class="ch-check"><input type="checkbox" '+(s.autoLead!==false?'checked':'')+' data-kp-change="kpChatSet(\'autoLead\',this.checked)"> Новый клиент написал — сразу создать сделку в колонке «Новые»</label>'
+      +'<label class="ch-check"><input type="checkbox" '+(s.sign?'checked':'')+' data-kp-change="kpChatSet(\'sign\',this.checked)"> Подписывать сообщения клиенту именем сотрудника («— Ирина»)</label>'
       +'<p class="settings-note">Чаты видят директор, администраторы и менеджеры. Мастер, склад и бухгалтер чатов не видят. Если клиент удалит или изменит сообщение — у нас оно останется с пометкой.</p>';
     box.innerHTML=html;
   }
@@ -789,7 +789,7 @@
       return '<label class="tel-field"><span>'+esc(x[1])+'</span><input type="'+x[2]+'" id="chcF_'+x[0]+'" autocomplete="off" value="'+esc(x[2]==='password'?'':(pub||''))+'" placeholder="'+esc(ph)+'"></label>';}).join('')+'</div>';
     h+='<details class="lead-guide" style="margin-top:10px" open><summary>Как подключить</summary><div class="lead-guide-body">'+guide(p,c)+'</div></details>';
     if(c&&c.info&&Array.isArray(c.info.channels)&&c.info.channels.length)h+='<div class="settings-note">Номера в Wazzup: '+c.info.channels.map(function(x){return esc((x.kind||'')+' '+(x.name||'')+' (ID '+(x.id||'')+')');}).join(', ')+'</div>';
-    h+='<div class="lead-btns"><button class="btn btn-primary btn-sm" id="chcSave" onclick="kpChatConnSave()">Сохранить</button><button class="btn btn-ghost btn-sm" onclick="kpChatConnCancel()">Отмена</button></div></div>';
+    h+='<div class="lead-btns"><button class="btn btn-primary btn-sm" id="chcSave" data-kp-click="kpChatConnSave()">Сохранить</button><button class="btn btn-ghost btn-sm" data-kp-click="kpChatConnCancel()">Отмена</button></div></div>';
     return h;
   }
   async function connSave(){
@@ -825,7 +825,7 @@
   }
   function del(id,yes){
     var x=document.getElementById('chConnX'+id);
-    if(!yes){if(x)x.innerHTML='<div class="lead-confirm">Удалить канал? Переписка останется в «Чатах», но ответить по ней будет нельзя. <button class="btn btn-danger btn-sm" onclick="kpChatConnDel('+id+',true)">Удалить</button> <button class="btn btn-ghost btn-sm" onclick="this.closest(\'.lead-confirm\').remove()">Отмена</button></div>';return;}
+    if(!yes){if(x)x.innerHTML='<div class="lead-confirm">Удалить канал? Переписка останется в «Чатах», но ответить по ней будет нельзя. <button class="btn btn-danger btn-sm" data-kp-click="kpChatConnDel('+id+',true)">Удалить</button> <button class="btn btn-ghost btn-sm" data-kp-click="this.closest(\'.lead-confirm\').remove()">Отмена</button></div>';return;}
     rpc('kp_chat_conn_del',{p_id:id}).then(function(res){if(!ok(res)){toast(msg(res,'Не удалилось'),'error');return;}cf=res.data;form=null;drawCard();toast('Канал удалён','success');});
   }
   async function setOpt(k,v){
@@ -839,7 +839,7 @@
     x.innerHTML='<div class="ch-form"><div class="tel-fields"><label class="tel-field"><span>Клиент</span><input id="chtName" value="Тестовый клиент" maxlength="60"></label>'
       +'<label class="tel-field"><span>Телефон</span><input id="chtPhone" value="+7 900 123-45-67" maxlength="30"></label></div>'
       +'<label class="tel-field" style="margin-top:8px"><span>Сообщение</span><textarea id="chtText" rows="2" maxlength="1000">Здравствуйте! Сколько стоит установка кондиционера в однокомнатной квартире?</textarea></label>'
-      +'<div class="lead-btns"><button class="btn btn-primary btn-sm" id="chtSend">Отправить как клиент</button><button class="btn btn-ghost btn-sm" onclick="this.closest(\'.ch-form\').remove()">Закрыть</button></div></div>';
+      +'<div class="lead-btns"><button class="btn btn-primary btn-sm" id="chtSend">Отправить как клиент</button><button class="btn btn-ghost btn-sm" data-kp-click="this.closest(\'.ch-form\').remove()">Закрыть</button></div></div>';
     document.getElementById('chtSend').onclick=async function(){
       var name=document.getElementById('chtName').value.trim()||'Тестовый клиент',phone=document.getElementById('chtPhone').value.trim();
       var text=document.getElementById('chtText').value.trim();if(!text)return;

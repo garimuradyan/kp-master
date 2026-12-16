@@ -86,34 +86,34 @@
     var k=kindOf(c),who=c.contact&&c.contact.name&&c.contact.name!==c.phone?c.contact.name:'';
     var st=STATUS[c.status]||'';
     if((c.status==='ringing'||c.status==='talk')&&Date.now()-new Date(c.startedAt)>3600000)st='';  // АТС не прислала конец звонка
-    var deal=c.quoteId?'<button class="fin-link" onclick="kpCallOpenDeal('+Number(c.quoteId)+')">Открыть сделку</button>'
-      :(c.deals&&c.deals.length?'<button class="fin-link" onclick="kpCallOpenDeal('+Number(c.deals[0].id)+')">Сделка '+esc(c.deals[0].num||'')+'</button>'
-        :'<button class="fin-link" onclick="kpCallToDeal('+Number(c.id)+')">В сделку</button>');
+    var deal=c.quoteId?'<button class="fin-link" data-kp-click="kpCallOpenDeal('+Number(c.quoteId)+')">Открыть сделку</button>'
+      :(c.deals&&c.deals.length?'<button class="fin-link" data-kp-click="kpCallOpenDeal('+Number(c.deals[0].id)+')">Сделка '+esc(c.deals[0].num||'')+'</button>'
+        :'<button class="fin-link" data-kp-click="kpCallToDeal('+Number(c.id)+')">В сделку</button>');
     return '<tr id="callRow'+Number(c.id)+'"><td><span class="call-ic call-ic-'+k+'" title="'+(k==='in'?'Входящий':k==='out'?'Исходящий':'Пропущенный')+'">'+ICON[k]+'</span>'
       +'<span class="call-who">'+(who?'<b>'+esc(who)+'</b><br>':'')+(c.phone?'<a href="tel:'+esc(c.phone.replace(/[^\d+]/g,''))+'" class="contact-link">'+esc(c.phone)+'</a>':'<span class="contact-empty">номер скрыт</span>')
       +(st?' <span class="call-st call-st-'+esc(c.status)+'">'+st+'</span>':'')+'</span></td>'
       +'<td>'+(c.status==='ringing'&&(c.ringing||[]).length?'<span class="settings-note">звонит:</span> '+esc(c.ringing.join(', ')):esc(c.employee||(c.ext?'доб. '+c.ext:'—')))+'</td>'
       +'<td class="call-num">'+fmtTime(c.startedAt)+'</td>'
       +'<td class="call-num">'+fmtDur(c.duration)+'</td>'
-      +'<td class="call-acts">'+(c.hasRecord?'<button class="fin-link" onclick="kpCallPlay('+Number(c.id)+')">▶ Запись</button>':'')+deal+'</td></tr>';
+      +'<td class="call-acts">'+(c.hasRecord?'<button class="fin-link" data-kp-click="kpCallPlay('+Number(c.id)+')">▶ Запись</button>':'')+deal+'</td></tr>';
   }
   function draw(){
     var root=document.getElementById('callsRoot');if(!root)return;
     var tabs=[['all','Все'],['missed','Пропущенные'],['in','Входящие'],['out','Исходящие']];
     var head='';
     if(!tel.provider)head='<div class="lead-tg"><span><b>Телефония не подключена.</b><br>Подключите АТС — звонки будут сами попадать сюда, а при входящем звонке всплывёт карточка клиента.</span>'
-      +(canManage()?'<button class="btn btn-primary btn-sm" onclick="kpCallsSetup()">Подключить</button>':'<span class="settings-note">Подключает директор или администратор в Настройках.</span>')+'</div>';
+      +(canManage()?'<button class="btn btn-primary btn-sm" data-kp-click="kpCallsSetup()">Подключить</button>':'<span class="settings-note">Подключает директор или администратор в Настройках.</span>')+'</div>';
     var html=head+'<div class="contacts-toolbar io-toolbar"><div class="contacts-toolbar-actions">'
-      +'<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===filter?' on':'')+'" onclick="kpCallsFilter(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'
+      +'<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===filter?' on':'')+'" data-kp-click="kpCallsFilter(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'
       +'<div class="contacts-search-wrap"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="contacts-search-icon"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>'
-      +'<input class="contacts-search-input" id="callsSearch" type="text" placeholder="Телефон, клиент, сотрудник…" maxlength="60" value="'+esc(search)+'" oninput="kpCallsSearch(this.value)"/></div>'
-      +'<button class="btn btn-ghost btn-sm" onclick="kpCallsExport()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v10M4 7l4 4 4-4"/><path d="M2 13h12"/></svg> Экспорт</button>'
+      +'<input class="contacts-search-input" id="callsSearch" type="text" placeholder="Телефон, клиент, сотрудник…" maxlength="60" value="'+esc(search)+'" data-kp-input="kpCallsSearch(this.value)"/></div>'
+      +'<button class="btn btn-ghost btn-sm" data-kp-click="kpCallsExport()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v10M4 7l4 4 4-4"/><path d="M2 13h12"/></svg> Экспорт</button>'
       +'</div></div>'
       +'<div id="callsPlayer"></div>'
       +'<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl calls-tbl"><thead><tr><th>Клиент</th><th>Сотрудник</th><th>Когда</th><th>Разговор</th><th></th></tr></thead><tbody>'
       +(list.length?list.map(row).join(''):'<tr><td colspan="5" class="wh-empty">'+(search||filter!=='all'?'Ничего не найдено':tel.provider?'Звонков пока не было':'Здесь будут звонки после подключения АТС')+'</td></tr>')
       +'</tbody></table></div></div>'
-      +(more?'<div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="kpCallsMore()">Показать ещё</button></div>':'');
+      +(more?'<div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-sm" data-kp-click="kpCallsMore()">Показать ещё</button></div>':'');
     var had=document.activeElement&&document.activeElement.id==='callsSearch';
     root.innerHTML=html;
     if(player)showPlayer(player.id,player.url);
@@ -124,7 +124,7 @@
     var c=list.find(function(x){return x.id===id;})||{};
     player={id:id,url:url};
     box.innerHTML='<div class="call-player"><span>Запись: '+esc(c.phone||'')+' · '+fmtTime(c.startedAt)+'</span><audio controls autoplay src="'+esc(url)+'"></audio>'
-      +'<button class="fin-link" onclick="kpCallStop()">Закрыть</button></div>';
+      +'<button class="fin-link" data-kp-click="kpCallStop()">Закрыть</button></div>';
   }
   async function play(id){
     toast('Загружаю запись…','success');
@@ -174,18 +174,18 @@
     var k=kindOf(c),who=c.contact&&c.contact.name&&c.contact.name!==c.phone?c.contact.name:'';
     var title=c.status==='ringing'?(c.direction==='out'?'Исходящий звонок':'Входящий звонок'):c.status==='talk'?'Идёт разговор':c.status==='missed'?'Пропущенный звонок':'Звонок завершён';
     var deals=(c.deals||[]).slice(0,3).map(function(d){
-      return '<button class="call-pop-deal" onclick="kpCallOpenDeal('+Number(d.id)+')"><b>'+esc(d.num||('№'+d.id))+'</b>'
+      return '<button class="call-pop-deal" data-kp-click="kpCallOpenDeal('+Number(d.id)+')"><b>'+esc(d.num||('№'+d.id))+'</b>'
         +(d.total?' · '+Math.round(d.total).toLocaleString('ru-RU')+' ₽':'')+(d.responsible?'<br><span>'+esc(d.responsible)+'</span>':'')+'</button>';}).join('');
     el.className='call-pop call-pop-'+esc(c.status);
     el.innerHTML='<div class="call-pop-head"><span class="call-ic call-ic-'+k+'">'+ICON[k]+'</span><span>'+title+(c.line?' · на '+esc(c.line):'')+'</span>'
-      +'<button class="call-pop-x" onclick="kpCallPopClose()" aria-label="Закрыть">×</button></div>'
+      +'<button class="call-pop-x" data-kp-click="kpCallPopClose()" aria-label="Закрыть">×</button></div>'
       +'<div class="call-pop-name">'+(who?esc(who):'Новый клиент')+'</div>'
       +'<div class="call-pop-phone">'+esc(c.phone||'номер скрыт')+(c.employee?' · '+esc(c.employee):'')+'</div>'
       +(deals?'<div class="call-pop-label">Сделки клиента</div><div class="call-pop-deals">'+deals+'</div>':'<div class="call-pop-label">Раньше не обращался</div>')
       +'<div class="call-pop-acts">'
-      +(c.quoteId?'<button class="btn btn-primary btn-sm" onclick="kpCallOpenDeal('+Number(c.quoteId)+')">Открыть сделку</button>'
-        :'<button class="btn btn-primary btn-sm" onclick="kpCallToDeal('+Number(c.id)+')">'+(deals?'Новая сделка':'В сделку')+'</button>')
-      +(c.status==='missed'&&c.phone?'<button class="btn btn-ghost btn-sm" onclick="kpCallDial(\''+kpJs(c.phone)+'\')">Перезвонить</button>':'')
+      +(c.quoteId?'<button class="btn btn-primary btn-sm" data-kp-click="kpCallOpenDeal('+Number(c.quoteId)+')">Открыть сделку</button>'
+        :'<button class="btn btn-primary btn-sm" data-kp-click="kpCallToDeal('+Number(c.id)+')">'+(deals?'Новая сделка':'В сделку')+'</button>')
+      +(c.status==='missed'&&c.phone?'<button class="btn btn-ghost btn-sm" data-kp-click="kpCallDial(\''+kpJs(c.phone)+'\')">Перезвонить</button>':'')
       +'</div>';
   }
   var missedSeen={};
@@ -280,7 +280,7 @@
     var box=document.getElementById('telCardBody');if(!box||!st)return;
     var p=draft?draft.provider:st.provider,same=p===st.provider;
     var byName={};Object.keys(st.extMap||{}).forEach(function(e){byName[st.extMap[e]]=e;});
-    var html='<div class="lead-label">Ваша АТС</div><select id="telProv" class="tel-select" onchange="kpTelProv(this.value)">'
+    var html='<div class="lead-label">Ваша АТС</div><select id="telProv" class="tel-select" data-kp-change="kpTelProv(this.value)">'
       +PROV.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===p?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select>';
     if(!same&&st.provider)html+='<p class="settings-note lead-warn" style="margin:6px 0 0">При сохранении ключи прежней АТС сотрутся.</p>';
     var f=FIELDS[p]||[];
@@ -292,24 +292,24 @@
       var url=hookUrl(p);
       html+='<div class="lead-label" style="margin-top:14px">'+(p==='test'?'Адрес тестовой АТС':'Адрес для уведомлений о звонках')+'</div>'
         +'<div class="lead-code">'+esc(url)+'</div>'
-        +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" onclick="kpTelCopy()">Копировать адрес</button></div>'
-        +'<details class="lead-guide" style="margin-top:10px"'+(guideOpen===p?' open':'')+' ontoggle="kpTelGuide(this.open)"><summary>Как подключить</summary><div class="lead-guide-body">'+guide(p,url)+'</div></details>';
+        +'<div class="lead-btns"><button class="btn btn-ghost btn-sm" data-kp-click="kpTelCopy()">Копировать адрес</button></div>'
+        +'<details class="lead-guide" style="margin-top:10px"'+(guideOpen===p?' open':'')+' data-kp-toggle="kpTelGuide(this.open)"><summary>Как подключить</summary><div class="lead-guide-body">'+guide(p,url)+'</div></details>';
       var people=st.people||[];
       html+='<div class="lead-label" style="margin-top:14px">Внутренние номера сотрудников</div>'
         +'<p class="settings-note" style="margin:0 0 8px">Чей номер — тому всплывает карточка входящего звонка. С этого же номера программа звонит клиентам по кнопке «Позвонить».</p>'
         +'<div class="tel-ext">'+people.map(function(n,i){
           return '<label class="tel-ext-row"><span>'+esc(n)+(i===0?' <span class="settings-note">(директор)</span>':'')+'</span><input type="text" inputmode="numeric" maxlength="20" data-name="'+esc(n)+'" class="tel-ext-in" value="'+esc(byName[n]||'')+'" placeholder="—"></label>';}).join('')+'</div>';
     }
-    html+='<div class="lead-btns" style="margin-top:14px"><button class="btn btn-primary btn-sm" id="telSaveBtn" onclick="kpTelSave()">Сохранить</button></div>';
+    html+='<div class="lead-btns" style="margin-top:14px"><button class="btn btn-primary btn-sm" id="telSaveBtn" data-kp-click="kpTelSave()">Сохранить</button></div>';
     if(same&&p==='test')html+='<div class="lead-label" style="margin-top:14px">Проверка</div><div class="lead-btns">'
-      +'<button class="btn btn-ghost btn-sm" onclick="kpTelTest(\'in\')">Входящий звонок</button>'
-      +'<button class="btn btn-ghost btn-sm" onclick="kpTelTest(\'missed\')">Пропущенный звонок</button>'
-      +'<button class="btn btn-ghost btn-sm" onclick="kpCallDial(\'+7 900 000-00-00\')">Исходящий из программы</button></div>';
+      +'<button class="btn btn-ghost btn-sm" data-kp-click="kpTelTest(\'in\')">Входящий звонок</button>'
+      +'<button class="btn btn-ghost btn-sm" data-kp-click="kpTelTest(\'missed\')">Пропущенный звонок</button>'
+      +'<button class="btn btn-ghost btn-sm" data-kp-click="kpCallDial(\'+7 900 000-00-00\')">Исходящий из программы</button></div>';
     if(same&&p&&p!=='test'){
       html+='<div class="tel-state">'+(st.lastEventAt?'Последнее событие от АТС: '+fmtTime(st.lastEventAt):'От АТС ещё ничего не приходило — проверьте адрес для уведомлений.')
         +(st.lastError?'<br><span class="lead-warn">'+esc(st.lastError)+'</span>':'')+'</div>';
     }
-    if(same&&p)html+='<div class="lead-rotate"><button class="fin-link" onclick="kpTelRotate(false)">Сменить адрес</button> <span class="settings-note">— если адрес узнали посторонние.</span><span id="telRotateConfirm"></span></div>';
+    if(same&&p)html+='<div class="lead-rotate"><button class="fin-link" data-kp-click="kpTelRotate(false)">Сменить адрес</button> <span class="settings-note">— если адрес узнали посторонние.</span><span id="telRotateConfirm"></span></div>';
     box.innerHTML=html;
   }
   function setProv(v){draft={provider:v};drawCard();}
@@ -335,7 +335,7 @@
   }
   function rotate(confirmed){
     var c=document.getElementById('telRotateConfirm');
-    if(!confirmed){if(c)c.innerHTML='<div class="lead-confirm">Старый адрес перестанет работать — новый нужно будет вставить в настройки АТС. <button class="btn btn-danger btn-sm" onclick="kpTelRotate(true)">Сменить</button> <button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'telRotateConfirm\').innerHTML=\'\'">Отмена</button></div>';return;}
+    if(!confirmed){if(c)c.innerHTML='<div class="lead-confirm">Старый адрес перестанет работать — новый нужно будет вставить в настройки АТС. <button class="btn btn-danger btn-sm" data-kp-click="kpTelRotate(true)">Сменить</button> <button class="btn btn-ghost btn-sm" data-kp-click="document.getElementById(\'telRotateConfirm\').innerHTML=\'\'">Отмена</button></div>';return;}
     sb.rpc('kp_tel_rotate',rpcAuthParams()).then(function(res){
       if(ok(res)){renderCard();toast('Адрес заменён. Вставьте новый в настройки АТС.','success');}else toast('Не удалось','error');
     });

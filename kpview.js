@@ -224,7 +224,7 @@
   function docHtml(d, tpl, title, forPrint) {
     return '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">' +
       '<title>' + e(title || 'Коммерческое предложение') + '</title>' + FONT + '<style>' + CSS + (forPrint ? PRINT_CSS : 'body{padding:0}') + '</style></head><body>' +
-      (forPrint ? '<button class="pbtn" onclick="window.print()">Сохранить как PDF</button>' : '') + pageHtml(d, tpl) + '</body></html>';
+      (forPrint ? '<button class="pbtn" data-kp-click="window.print()">Сохранить как PDF</button>' : '') + pageHtml(d, tpl) + '</body></html>';
   }
 
   // окно просмотра в форме КП (шаг 3): документ в iframe, высота по содержимому
@@ -252,7 +252,7 @@
     var title = 'КП_' + (typeof safeFileName === 'function' ? safeFileName(getClientData().name || 'Клиент') : 'Клиент') + '_' + d.num;
     var w = window.open('', '_blank');
     if (!w) { toast('Разрешите всплывающие окна', 'error'); return; }
-    w.document.write(docHtml(d, tplOf(settings), title, true)); w.document.close();
+    w.document.write(docHtml(d, tplOf(settings), title, true)); w.document.close(); if (window.kpOn) kpOn.attach(w);
     try { w.document.title = title; } catch (x) { }
   };
 
@@ -307,7 +307,7 @@
     var d = sample(); d.banner = cur.banner;
     var w = window.open('', '_blank');
     if (!w) { toast('Разрешите всплывающие окна', 'error'); return; }
-    w.document.write(docHtml(d, cur.tpl, 'Пример КП', true)); w.document.close();
+    w.document.write(docHtml(d, cur.tpl, 'Пример КП', true)); w.document.close(); if (window.kpOn) kpOn.attach(w);
   }
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest && ev.target.closest('[data-kpv-tpl],[data-kpv-up],[data-kpv-rm],[data-kpv-pv]');

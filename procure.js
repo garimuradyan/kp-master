@@ -839,7 +839,7 @@
     close(); msg('Добавлено позиций: ' + ids.length);
   }
   function whBtn() {
-    var b = document.querySelector('button[onclick="addFromEquipmentList()"]');
+    var b = document.querySelector('button[data-kp-click="addFromEquipmentList()"]');
     if (!b) return false;
     if (!document.querySelector('[data-pc-fromwh]')) b.insertAdjacentHTML('afterend', '<button class="btn btn-ghost btn-sm" data-pc-fromwh><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5l6 3v7l-6 3-6-3v-7z"/><path d="M2 4.5l6 3 6-3"/><line x1="8" y1="7.5" x2="8" y2="14.5"/></svg> Со склада</button>');
     return true;

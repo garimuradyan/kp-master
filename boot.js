@@ -1,0 +1,3 @@
+/* Ранний запуск: защита от встраивания и тема до отрисовки — вынесено из index.html (пункт 15в, 16.12.2026: встроенные <script> запрещены правилом страницы). LF. */
+if(window.top!==window.self){try{window.top.location.replace(window.location.href)}catch(e){}document.documentElement.style.display='none'}
+!function(){var t=localStorage.getItem('kpmaster-theme')||'light';document.documentElement.setAttribute('data-theme',t);try{if(localStorage.getItem('kp_employee_id')||(localStorage.getItem('kp_access_key')&&localStorage.getItem('kp_key_id')))document.documentElement.classList.add('kp-restoring')}catch(e){}}();

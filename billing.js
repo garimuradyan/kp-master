@@ -87,18 +87,18 @@
     var t=b.conf.tariffs||[],ms=b.conf.methods||[];
     var comps=b.companies.slice().sort(function(a,x){return String(a.name).localeCompare(String(x.name),'ru');});
     return '<div class="bill-form"><div class="news-lbl span2">Внести оплату</div>'+
-      '<div class="field span2"><label for="bfComp">Компания</label><select id="bfComp" onchange="kpBillPrev()"><option value="">— выберите —</option>'+
+      '<div class="field span2"><label for="bfComp">Компания</label><select id="bfComp" data-kp-change="kpBillPrev()"><option value="">— выберите —</option>'+
         comps.map(function(c){return '<option value="'+Number(c.id)+'">'+esc(c.name||('#'+c.id))+' (№'+Number(c.id)+')</option>';}).join('')+'</select></div>'+
-      '<div class="field"><label for="bfTariff">Тариф</label><select id="bfTariff" onchange="kpBillTariff()">'+
+      '<div class="field"><label for="bfTariff">Тариф</label><select id="bfTariff" data-kp-change="kpBillTariff()">'+
         t.map(function(x,i){return '<option value="'+i+'">'+esc(x.name)+' — '+rub(x.amount)+'</option>';}).join('')+'<option value="own">Своя сумма и срок</option></select></div>'+
-      '<div class="field"><label for="bfAmount">Сумма, ₽</label><input id="bfAmount" type="number" min="0" step="1" inputmode="numeric" oninput="kpBillPrev()"/></div>'+
-      '<div class="field"><label for="bfMonths">Месяцев</label><input id="bfMonths" type="number" min="0" step="1" inputmode="numeric" oninput="kpBillPrev()"/></div>'+
-      '<div class="field"><label for="bfDays">Дней (бонус)</label><input id="bfDays" type="number" min="0" step="1" inputmode="numeric" value="0" oninput="kpBillPrev()"/></div>'+
+      '<div class="field"><label for="bfAmount">Сумма, ₽</label><input id="bfAmount" type="number" min="0" step="1" inputmode="numeric" data-kp-input="kpBillPrev()"/></div>'+
+      '<div class="field"><label for="bfMonths">Месяцев</label><input id="bfMonths" type="number" min="0" step="1" inputmode="numeric" data-kp-input="kpBillPrev()"/></div>'+
+      '<div class="field"><label for="bfDays">Дней (бонус)</label><input id="bfDays" type="number" min="0" step="1" inputmode="numeric" value="0" data-kp-input="kpBillPrev()"/></div>'+
       '<div class="field"><label for="bfMethod">Как оплатили</label><select id="bfMethod">'+ms.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></div>'+
       '<div class="field"><label for="bfDate">Дата оплаты</label><input id="bfDate" type="date" value="'+iso(new Date())+'"/></div>'+
       '<div class="field span2"><label for="bfNote">Заметка</label><input id="bfNote" maxlength="300" placeholder="Например: перевод от Иванова, чек №…"/></div>'+
       '<div class="span2 bill-prev" id="bfPrev"></div>'+
-      '<div class="span2 bill-form-foot"><button class="btn btn-primary" onclick="kpBillAdd(this)">Внести и продлить доступ</button>'+
+      '<div class="span2 bill-form-foot"><button class="btn btn-primary" data-kp-click="kpBillAdd(this)">Внести и продлить доступ</button>'+
         '<span class="fin-muted fin-small">Не забудьте выбить чек в «Мой налог»</span></div></div>';
   }
 
@@ -112,7 +112,7 @@
         var row='<tr><td><b>'+esc(c.name||'—')+'</b> <span class="fin-muted fin-small">№'+Number(c.id)+'</span></td>'+
           '<td><span class="bill-st '+s[1]+'">'+s[0]+'</span>'+(r.i.returned?' <span class="bill-st bill-st-back">вернулась</span>':'')+'</td>'+
           '<td>'+dRu(c.expires)+'</td><td class="bill-num">'+(r.i.total?rub(r.i.total):'—')+'</td>'+
-          '<td><button class="btn btn-ghost btn-sm" onclick="kpBillOpen('+Number(c.id)+')">'+(b.open===c.id?'Скрыть':'Оплаты')+'</button></td></tr>';
+          '<td><button class="btn btn-ghost btn-sm" data-kp-click="kpBillOpen('+Number(c.id)+')">'+(b.open===c.id?'Скрыть':'Оплаты')+'</button></td></tr>';
         if(b.open===c.id)row+='<tr class="bill-open-row"><td colspan="5">'+hist(c,r.i)+'</td></tr>';
         return row;
       }).join('')+'</tbody></table></div>';
@@ -128,8 +128,8 @@
         (p.canceled?'<div class="fin-muted fin-small">Отменена '+dRu(p.canceled)+'</div>':'')+
         (p.refund!=null?'<div class="bill-warn fin-small">Возврат '+rub(p.refund)+' от '+dRu(p.refundAt)+'</div>':'')+'</div>';
       if(!p.canceled){
-        h+='<div class="bill-pay-act">'+(p.refund==null&&new Date(p.expAfter)>new Date()?'<button class="btn btn-ghost btn-sm" onclick="kpBillRefund('+Number(p.id)+')">Посчитать возврат</button>':'')+
-          '<button class="btn btn-ghost btn-sm" onclick="kpBillCancel('+Number(p.id)+')">Отменить (ошибка)</button></div>';
+        h+='<div class="bill-pay-act">'+(p.refund==null&&new Date(p.expAfter)>new Date()?'<button class="btn btn-ghost btn-sm" data-kp-click="kpBillRefund('+Number(p.id)+')">Посчитать возврат</button>':'')+
+          '<button class="btn btn-ghost btn-sm" data-kp-click="kpBillCancel('+Number(p.id)+')">Отменить (ошибка)</button></div>';
       }
       h+='</div>';
       if(b.refund===p.id)h+=refundBox(p);
@@ -156,15 +156,15 @@
       '<div class="bill-form"><div class="field"><label for="brAmount">Сумма возврата, ₽</label><input id="brAmount" type="number" min="0" step="1" value="'+r.back+'"/></div>'+
       '<div class="field"><label for="brDate">Дата возврата</label><input id="brDate" type="date" value="'+iso(new Date())+'"/></div>'+
       '<label class="news-ack-chk span2"><input type="checkbox" id="brClose" checked/> Закрыть доступ компании сейчас</label>'+
-      '<div class="span2 bill-form-foot"><button class="btn btn-primary btn-sm" onclick="kpBillRefundSave('+Number(p.id)+',this)">Записать возврат</button>'+
-      '<button class="btn btn-ghost btn-sm" onclick="kpBillRefund(0)">Отмена</button>'+
+      '<div class="span2 bill-form-foot"><button class="btn btn-primary btn-sm" data-kp-click="kpBillRefundSave('+Number(p.id)+',this)">Записать возврат</button>'+
+      '<button class="btn btn-ghost btn-sm" data-kp-click="kpBillRefund(0)">Отмена</button>'+
       '<span class="fin-muted fin-small">Деньги переводите сами; в «Мой налог» — сторнировать чек</span></div></div></div>';
   }
 
   function render(){
     var body=document.getElementById('adminBillBody');if(!body)return;
     body.innerHTML=stats()+chart()+form()+
-      '<div class="bill-list-head"><div class="news-lbl">Компании</div><button class="btn btn-ghost btn-sm" onclick="kpBillExport()">Выгрузить оплаты в Excel</button></div>'+table();
+      '<div class="bill-list-head"><div class="news-lbl">Компании</div><button class="btn btn-ghost btn-sm" data-kp-click="kpBillExport()">Выгрузить оплаты в Excel</button></div>'+table();
     tariff();
   }
 

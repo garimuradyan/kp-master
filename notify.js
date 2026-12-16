@@ -42,8 +42,8 @@
     // панель перерисовывается внутри — щелчок не должен считаться «мимо панели»
     p.addEventListener('click',function(e){e.stopPropagation();});
     p.innerHTML='<div class="notif-panel-header"><span class="np-title">Уведомления</span>'
-      +'<span class="np-acts"><span onclick="kpNotifReadAll()">Прочитать все</span>'
-      +'<button class="np-gear" onclick="kpNotifView(\'prefs\')" title="Какие уведомления присылать" aria-label="Настройки уведомлений"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></div>'
+      +'<span class="np-acts"><span data-kp-click="kpNotifReadAll()">Прочитать все</span>'
+      +'<button class="np-gear" data-kp-click="kpNotifView(\'prefs\')" title="Какие уведомления присылать" aria-label="Настройки уведомлений"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span></div>'
       +'<div id="notifFeed"></div>'
       +'<div class="np-remind"><div class="np-label">Напоминания</div><div id="notifList"></div></div>';
     if(typeof window._kpOrigRefreshNotifs==='function')window._kpOrigRefreshNotifs();
@@ -62,7 +62,7 @@
     if(r)r.style.display='';if(acts)acts.style.display=st.unread?'':'none';
     if(!loaded){f.innerHTML='<div class="np-empty">Загрузка…</div>';return;}
     f.innerHTML=st.items.length?st.items.map(function(n){
-      return '<div class="notif-item'+(n.read?'':' np-unread')+'" onclick="kpNotifOpen('+Number(n.id)+')">'+icon(n.kind)
+      return '<div class="notif-item'+(n.read?'':' np-unread')+'" data-kp-click="kpNotifOpen('+Number(n.id)+')">'+icon(n.kind)
         +'<div class="notif-body"><div class="notif-title">'+esc(n.title)+'</div><div class="notif-sub">'+esc(n.body)+'</div><div class="notif-time">'+ago(n.at)+'</div></div></div>';
     }).join(''):'<div class="np-empty">Новых событий нет. Здесь появятся пропущенные звонки, заявки и задачи для вас.</div>';
   }
@@ -113,10 +113,10 @@
   var standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   var pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
   function prefsHtml(){
-    return '<div class="np-prefs"><button class="fin-link" onclick="kpNotifView(\'feed\')">← Назад</button>'
+    return '<div class="np-prefs"><button class="fin-link" data-kp-click="kpNotifView(\'feed\')">← Назад</button>'
       +'<div class="np-label" style="margin-top:8px">Присылать push-уведомления</div>'
       +kinds().map(function(k){return '<label class="np-row"><span>'+esc(k[1])+'</span><input type="checkbox" '+(st.prefs[k[0]]!==false?'checked':'')
-        +' onchange="kpNotifPref(\''+k[0]+'\',this.checked)"></label>';}).join('')
+        +' data-kp-change="kpNotifPref(\''+k[0]+'\',this.checked)"></label>';}).join('')
       +'<p class="np-note">В колокольчике события видны всегда — эти галочки только про всплывающие уведомления.</p>'
       +'<div id="npPush"></div></div>';
   }
@@ -131,8 +131,8 @@
     if(Notification.permission==='denied'){box.innerHTML='<div class="np-warn">Уведомления запрещены в настройках браузера. Разрешите их для этого сайта (значок замка слева от адреса) и обновите страницу.</div>';return;}
     var sub=null;try{var reg=await navigator.serviceWorker.getRegistration('/');sub=reg&&await reg.pushManager.getSubscription();}catch(e){}
     box.innerHTML=sub&&Notification.permission==='granted'
-      ?'<div class="np-on">✓ Уведомления включены на этом устройстве</div><div class="np-btns"><button class="btn btn-ghost btn-sm" onclick="kpNotifTest()">Проверить</button><button class="btn btn-ghost btn-sm" onclick="kpNotifPushOff()">Выключить</button></div>'
-      :'<button class="btn btn-primary btn-sm np-wide" onclick="kpNotifPushOn()">Включить на этом устройстве</button>';
+      ?'<div class="np-on">✓ Уведомления включены на этом устройстве</div><div class="np-btns"><button class="btn btn-ghost btn-sm" data-kp-click="kpNotifTest()">Проверить</button><button class="btn btn-ghost btn-sm" data-kp-click="kpNotifPushOff()">Выключить</button></div>'
+      :'<button class="btn btn-primary btn-sm np-wide" data-kp-click="kpNotifPushOn()">Включить на этом устройстве</button>';
   }
   async function swReg(){
     if(!('serviceWorker' in navigator))return null;

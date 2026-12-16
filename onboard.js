@@ -55,11 +55,11 @@
       '<div class="ob-bar">'+STEPS.map(function(x,i){return '<span class="'+(i<=step?'on':'')+'"></span>';}).join('')+'</div>'+
       '<ol class="ob-list">'+STEPS.map(function(x,i){
         var ok=done(i);
-        return '<li class="'+(i===step?'cur':'')+(ok?' ok':'')+'"><button onclick="kpObGo('+i+')"><span class="ob-mark" aria-hidden="true">'+(ok?'✓':i+1)+'</span>'+esc(x.t)+'</button></li>';
+        return '<li class="'+(i===step?'cur':'')+(ok?' ok':'')+'"><button data-kp-click="kpObGo('+i+')"><span class="ob-mark" aria-hidden="true">'+(ok?'✓':i+1)+'</span>'+esc(x.t)+'</button></li>';
       }).join('')+'</ol><div class="ob-body">'+body()+'</div>'+
-      '<div class="ob-foot"><button class="btn btn-ghost btn-sm" onclick="kpObLater()">Позже</button>'+
-      (step<4?'<button class="btn btn-ghost btn-sm" onclick="kpObGo('+(step+1)+')">Пропустить шаг</button><button class="btn btn-primary btn-sm" onclick="kpObNext(this)">Дальше</button>'
-             :'<button class="btn btn-primary btn-sm" onclick="kpObFinish()">Создать первое КП</button>')+'</div>';
+      '<div class="ob-foot"><button class="btn btn-ghost btn-sm" data-kp-click="kpObLater()">Позже</button>'+
+      (step<4?'<button class="btn btn-ghost btn-sm" data-kp-click="kpObGo('+(step+1)+')">Пропустить шаг</button><button class="btn btn-primary btn-sm" data-kp-click="kpObNext(this)">Дальше</button>'
+             :'<button class="btn btn-primary btn-sm" data-kp-click="kpObFinish()">Создать первое КП</button>')+'</div>';
     document.getElementById('obInner').innerHTML=h;
   }
   function body(){
@@ -74,22 +74,22 @@
         '<div class="fin-muted fin-small">Банк, КПП, адрес и директора можно дописать позже в Настройках → «Реквизиты».</div>';
     }else if(step===1){
       h+='<div class="ob-items">'+
-        '<div class="ob-item"><span>'+(s.stampImage?'✓ Печать загружена':'Печать — картинка PNG или фото на белом фоне')+'</span><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'stampInput\').click()">'+(s.stampImage?'Заменить':'Загрузить печать')+'</button></div>'+
-        '<div class="ob-item"><span>'+(s.signatureImage?'✓ Подпись есть':'Подпись — рисуется пальцем или мышкой')+'</span><button class="btn btn-ghost btn-sm" onclick="kpObOpen(\'signatureCanvas\')">'+(s.signatureImage?'Изменить':'Нарисовать')+'</button></div>'+
-        '<div class="ob-item"><span>'+(window.logoDataURL||s.logo?'✓ Логотип есть':'Логотип — по желанию')+'</span><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'logoInput\').click()">Загрузить</button></div></div>';
+        '<div class="ob-item"><span>'+(s.stampImage?'✓ Печать загружена':'Печать — картинка PNG или фото на белом фоне')+'</span><button class="btn btn-ghost btn-sm" data-kp-click="document.getElementById(\'stampInput\').click()">'+(s.stampImage?'Заменить':'Загрузить печать')+'</button></div>'+
+        '<div class="ob-item"><span>'+(s.signatureImage?'✓ Подпись есть':'Подпись — рисуется пальцем или мышкой')+'</span><button class="btn btn-ghost btn-sm" data-kp-click="kpObOpen(\'signatureCanvas\')">'+(s.signatureImage?'Изменить':'Нарисовать')+'</button></div>'+
+        '<div class="ob-item"><span>'+(window.logoDataURL||s.logo?'✓ Логотип есть':'Логотип — по желанию')+'</span><button class="btn btn-ghost btn-sm" data-kp-click="document.getElementById(\'logoInput\').click()">Загрузить</button></div></div>';
     }else if(step===2){
       var n=catCount();
       h+='<div class="ob-items"><div class="ob-item"><span>'+(n?'✓ В каталоге позиций: '+n:'Каталог пока пустой')+'</span></div></div>'+
-        '<div class="lead-btns"><button class="btn btn-ghost btn-sm" onclick="catDownloadTemplate()">Скачать шаблон</button>'+
-        '<button class="btn btn-ghost btn-sm" onclick="kpObImport()">Загрузить из Excel</button>'+
-        '<button class="btn btn-ghost btn-sm" onclick="kpObPage(\'catalog\')">Заполнить вручную</button></div>'+
+        '<div class="lead-btns"><button class="btn btn-ghost btn-sm" data-kp-click="catDownloadTemplate()">Скачать шаблон</button>'+
+        '<button class="btn btn-ghost btn-sm" data-kp-click="kpObImport()">Загрузить из Excel</button>'+
+        '<button class="btn btn-ghost btn-sm" data-kp-click="kpObPage(\'catalog\')">Заполнить вручную</button></div>'+
         '<div class="fin-muted fin-small">Скачайте шаблон, вставьте свой прайс и загрузите обратно.</div>';
     }else if(step===3){
       h+='<div class="ob-items"><div class="ob-item"><span>'+(empCount?'✓ Сотрудников: '+empCount:'Пока работаете один')+'</span>'+
-        '<button class="btn btn-ghost btn-sm" onclick="kpObEmp()">Добавить сотрудника</button></div></div>'+
+        '<button class="btn btn-ghost btn-sm" data-kp-click="kpObEmp()">Добавить сотрудника</button></div></div>'+
         '<div class="fin-muted fin-small">Каждому — свой логин и пароль. Мастер видит только свои выезды, менеджер — сделки и КП.</div>';
     }else{
-      h+='<div class="ob-items">'+STEPS.slice(0,4).map(function(x,i){return '<div class="ob-item"><span>'+(done(i)?'✓ ':'— ')+esc(x.t)+'</span>'+(done(i)?'':'<button class="btn btn-ghost btn-sm" onclick="kpObGo('+i+')">Вернуться</button>')+'</div>';}).join('')+'</div>'+
+      h+='<div class="ob-items">'+STEPS.slice(0,4).map(function(x,i){return '<div class="ob-item"><span>'+(done(i)?'✓ ':'— ')+esc(x.t)+'</span>'+(done(i)?'':'<button class="btn btn-ghost btn-sm" data-kp-click="kpObGo('+i+')">Вернуться</button>')+'</div>';}).join('')+'</div>'+
         '<div class="fin-muted fin-small">Подсказки по работе — в «О сервисе» → «Как работать».</div>';
     }
     return h;
@@ -135,7 +135,7 @@
   function banner(){
     var old=document.getElementById('obBanner');
     if(!active()){if(old)old.remove();return;}
-    var n=doneCount(),h='<div class="ob-banner" id="obBanner"><span>Настройка компании: <b>'+n+' из 5</b></span><button class="btn btn-primary btn-sm" onclick="kpObOpen2()">Продолжить</button></div>';
+    var n=doneCount(),h='<div class="ob-banner" id="obBanner"><span>Настройка компании: <b>'+n+' из 5</b></span><button class="btn btn-primary btn-sm" data-kp-click="kpObOpen2()">Продолжить</button></div>';
     var host=document.querySelector('.page.active');if(!host)return;
     if(old&&old.parentNode===host){old.outerHTML=h;return;}
     if(old)old.remove();

@@ -140,8 +140,8 @@
     var fmtD = function(d){var m = String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'.'+m[2]+'.'+m[1].slice(2) : '';};
     list.innerHTML = allStages.map(function(st){
       var was = (st.idx in used), on = !was;
-      return '<label class="stage-picker-item'+(on?' selected':'')+'" onclick="toggleStagePickerItem(this)">'
-        +'<input type="checkbox"'+(on?' checked':'')+' data-idx="'+st.idx+'" onclick="event.stopPropagation()">'
+      return '<label class="stage-picker-item'+(on?' selected':'')+'" data-kp-click="toggleStagePickerItem(this)">'
+        +'<input type="checkbox"'+(on?' checked':'')+' data-idx="'+st.idx+'" data-kp-click="event.stopPropagation()">'
         +'<div class="stage-picker-item-info"><div class="stage-picker-item-name">'+esc(st.label)+'</div>'
         +'<div class="stage-picker-item-count">'+st.subtitle+(was?' · уже был выезд'+(used[st.idx]?' '+fmtD(used[st.idx]):''):'')+'</div></div>'
         +'<div class="stage-picker-item-sum">'+fmt(st.sum)+'</div>'
@@ -510,9 +510,9 @@
       return '<div class="schedule-item-row">'+
         '<div class="schedule-item-name">'+esc(it.name)+'</div>'+ 
         '<div class="schedule-item-price">'+fmt(it.price||0)+'</div>'+ 
-        '<input type="number" min="1" value="'+esc(it.qty||1)+'" '+(scheduleModalLockedByQuote?'readonly':'oninput="'+qtyFn+'('+i+',this.value)"')+'>'+ 
+        '<input type="number" min="1" value="'+esc(it.qty||1)+'" '+(scheduleModalLockedByQuote?'readonly':'data-kp-input="'+qtyFn+'('+i+',this.value)"')+'>'+ 
         '<div class="schedule-item-total">'+fmt((parseFloat(it.price)||0)*(parseFloat(it.qty)||1))+'</div>'+ 
-        (scheduleModalLockedByQuote?'':'<button class="delete-btn" onclick="'+removeFn+'('+i+')">✕</button>')+
+        (scheduleModalLockedByQuote?'':'<button class="delete-btn" data-kp-click="'+removeFn+'('+i+')">✕</button>')+
       '</div>';
     }).join('');
   }
@@ -559,7 +559,7 @@
       if(key===scheduleSelectedDate) classes.push('is-selected');
       if(key===dateKey(new Date())) classes.push('is-today');
       if(dayJobs.length) classes.push('has-jobs');
-      cells.push('<button class="'+classes.join(' ')+'" onclick="selectScheduleDate(\''+kpJs(key)+'\')" aria-label="'+d+' '+scheduleMonth.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+(dayJobs.length?'. Выездов: '+dayJobs.length:'')+'"><span class="day-num">'+d+'</span>'+(dayJobs.length?'<span class="day-count" title="Выездов: '+dayJobs.length+'">'+dayJobs.length+'</span>':'')+'</button>');
+      cells.push('<button class="'+classes.join(' ')+'" data-kp-click="selectScheduleDate(\''+kpJs(key)+'\')" aria-label="'+d+' '+scheduleMonth.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+(dayJobs.length?'. Выездов: '+dayJobs.length:'')+'"><span class="day-num">'+d+'</span>'+(dayJobs.length?'<span class="day-count" title="Выездов: '+dayJobs.length+'">'+dayJobs.length+'</span>':'')+'</button>');
     }
     grid.innerHTML = cells.join('');
   }
@@ -576,7 +576,7 @@
       if(masterFilter && j.assigned_master !== masterFilter) return false;
       return true;
     }).sort(function(a,b){return (a.start||'').localeCompare(b.start||'');});
-    if(!jobs.length){list.innerHTML='<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">' + kpIco('inbox', 40) + '</div><p>На этот день выездов нет</p><button class="btn btn-primary btn-sm" onclick="openScheduleModal()">+ Добавить</button></div>';return;}
+    if(!jobs.length){list.innerHTML='<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">' + kpIco('inbox', 40) + '</div><p>На этот день выездов нет</p><button class="btn btn-primary btn-sm" data-kp-click="openScheduleModal()">+ Добавить</button></div>';return;}
     list.innerHTML = jobs.map(function(j){
       var visitType = j.visitType || visitTypeFromLegacy(j.status);
       var typeLabel = visitType !== 'one_stage' ? (VISIT_LABELS[visitType] || 'Выезд') : '';
@@ -597,9 +597,9 @@
           var schRole = typeof getCrmRole === 'function' ? getCrmRole() : '';
           var schRO = (schRole === 'accountant' || schRole === 'warehouse' || schRole === 'master');
           return '<div class="schedule-actions">'
-            + (!schRO ? '<button class="btn btn-ghost btn-sm" onclick="openScheduleModal(\''+kpJs(j.id)+'\')">Изменить</button>' : '')
-            + (j.quoteSnapshot ? '<button class="btn btn-ghost btn-sm" onclick="loadScheduleQuote(\''+kpJs(j.id)+'\')">Открыть КП</button>' : '')
-            + (!schRO ? '<button class="btn btn-danger btn-sm" onclick="deleteScheduleJob(\''+kpJs(j.id)+'\')">Удалить</button>' : '')
+            + (!schRO ? '<button class="btn btn-ghost btn-sm" data-kp-click="openScheduleModal(\''+kpJs(j.id)+'\')">Изменить</button>' : '')
+            + (j.quoteSnapshot ? '<button class="btn btn-ghost btn-sm" data-kp-click="loadScheduleQuote(\''+kpJs(j.id)+'\')">Открыть КП</button>' : '')
+            + (!schRO ? '<button class="btn btn-danger btn-sm" data-kp-click="deleteScheduleJob(\''+kpJs(j.id)+'\')">Удалить</button>' : '')
             + '</div>';
         })()+ 
         '</div></div>';

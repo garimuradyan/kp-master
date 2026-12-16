@@ -109,33 +109,33 @@
       +'<label class="tel-field"><span>Адрес базы 1С</span><input type="url" id="c1Url" autocomplete="off" maxlength="300" placeholder="https://1cfresh.com/a/ea/1234567/ru/" value="'+esc(cf.url||'')+'"></label>'
       +'<label class="tel-field"><span>Пользователь 1С для программ (OData)</span><input type="text" id="c1Login" autocomplete="off" maxlength="100" value="'+esc(cf.login||'')+'"></label>'
       +'<label class="tel-field"><span>Пароль этого пользователя</span><input type="password" id="c1Pass" autocomplete="new-password" maxlength="200" placeholder="'+(cf.hasPassword?'сохранён — оставьте пустым, чтобы не менять':'')+'"></label>'
-      +'</div><div class="lead-btns"><button class="btn btn-primary btn-sm" id="c1SaveConn" onclick="kpC1SaveConn()">'+(cf.exists?'Сохранить и проверить':'Подключить 1С')+'</button>'
-      +(cf.exists?'<button class="btn btn-ghost btn-sm" onclick="kpC1Check(this)">Проверить подключение</button>'
-        +'<button class="btn btn-ghost btn-sm" onclick="kpC1Toggle()">'+(cf.enabled?'Выключить':'Включить')+'</button>'
-        +'<button class="btn btn-ghost btn-sm ch-danger" onclick="kpC1Forget()">Удалить подключение</button>':'')+'</div>';
+      +'</div><div class="lead-btns"><button class="btn btn-primary btn-sm" id="c1SaveConn" data-kp-click="kpC1SaveConn()">'+(cf.exists?'Сохранить и проверить':'Подключить 1С')+'</button>'
+      +(cf.exists?'<button class="btn btn-ghost btn-sm" data-kp-click="kpC1Check(this)">Проверить подключение</button>'
+        +'<button class="btn btn-ghost btn-sm" data-kp-click="kpC1Toggle()">'+(cf.enabled?'Выключить':'Включить')+'</button>'
+        +'<button class="btn btn-ghost btn-sm ch-danger" data-kp-click="kpC1Forget()">Удалить подключение</button>':'')+'</div>';
     if(checkInfo)h+=checkInfo;
     h+='<details class="lead-guide"'+(cf.exists?'':' open')+'><summary>Как подключить</summary><div class="lead-guide-body">'+guideHtml()+'</div></details></div>';
     if(!cf.exists){box.innerHTML=h;return;}
     // синхронизация
     var r=cf.lastResult||{};
     h+='<div class="c1-sec"><div class="c1-sec-h">Синхронизация</div>'
-      +'<div class="lead-btns"><button class="btn btn-primary btn-sm" id="c1SyncBtn" onclick="kpC1Sync()"'+(cf.enabled?'':' disabled')+'>Синхронизировать с 1С</button>'
+      +'<div class="lead-btns"><button class="btn btn-primary btn-sm" id="c1SyncBtn" data-kp-click="kpC1Sync()"'+(cf.enabled?'':' disabled')+'>Синхронизировать с 1С</button>'
       +(cf.lastSyncAt?'<span class="settings-note">последняя: '+esc(dt(cf.lastSyncAt))+'</span>':'<span class="settings-note">ещё не было</span>')+'</div>'
       +(cf.lastSyncAt?'<div class="c1-box">Из 1С: организаций '+n0(r.orgs)+', позиций номенклатуры '+n0(r.items)+(r.changed?', изменилось у нас '+r.changed:'')
         +'<br>Отправлено в 1С новых позиций: '+n0(r.sent)+(cf.waiting?' · ждут отправки: '+cf.waiting:'')
         +'<br>Связано с 1С позиций каталога: '+n0(cf.mapCount)+(r.pending?' · <span class="c1-warn">ждут решения: '+r.pending+'</span>':'')
         +(r.newIn1c?'<br>В 1С есть позиций, которых нет в каталоге КП Мастер: '+n0(r.newIn1c):'')
-        +' · <a href="#" onclick="kpC1OpenMatch();return false">открыть сопоставление</a></div>':'')
+        +' · <a href="#" data-kp-click="kpC1OpenMatch();return false">открыть сопоставление</a></div>':'')
       +'<div class="settings-note">Автоматически ничего не синхронизируется — только по этой кнопке. Новые позиции из КП Мастер уходят в 1С тоже по ней.</div></div>';
     // правила
     var orgs=(m.orgs||[]).map(function(o){return[o.ref,o.name];}),pts=(m.priceTypes||[]).map(function(o){return[o.ref,o.name];}),grs=(m.groups||[]).map(function(o){return[o.ref,o.name];});
     var hint='';
     if(m.hints&&m.hints.total){
       var hi=m.hints;
-      if(hi.slash>=50&&!s.phoneIn.name)hint='У '+hi.slash+'% ваших контрагентов телефон записан в названии после «/». Искать телефон там? <a href="#" onclick="kpC1Hint(\'name\');return false">Да</a>';
-      else if(hi.field>=50&&!s.phoneIn.field)hint='У '+hi.field+'% контрагентов телефон в поле «Телефон». Искать там? <a href="#" onclick="kpC1Hint(\'field\');return false">Да</a>';
-      else if(hi.comment>=30&&!s.phoneIn.comment)hint='У '+hi.comment+'% контрагентов телефон в комментарии. Искать там? <a href="#" onclick="kpC1Hint(\'comment\');return false">Да</a>';
-      if(hi.slash>=50&&!/\{телефон\}/.test(s.nameTpl))hint+=(hint?'<br>':'')+'Новых контрагентов называть как у вас: «ФИО / телефон»? <a href="#" onclick="kpC1Hint(\'tpl\');return false">Да</a>';
+      if(hi.slash>=50&&!s.phoneIn.name)hint='У '+hi.slash+'% ваших контрагентов телефон записан в названии после «/». Искать телефон там? <a href="#" data-kp-click="kpC1Hint(\'name\');return false">Да</a>';
+      else if(hi.field>=50&&!s.phoneIn.field)hint='У '+hi.field+'% контрагентов телефон в поле «Телефон». Искать там? <a href="#" data-kp-click="kpC1Hint(\'field\');return false">Да</a>';
+      else if(hi.comment>=30&&!s.phoneIn.comment)hint='У '+hi.comment+'% контрагентов телефон в комментарии. Искать там? <a href="#" data-kp-click="kpC1Hint(\'comment\');return false">Да</a>';
+      if(hi.slash>=50&&!/\{телефон\}/.test(s.nameTpl))hint+=(hint?'<br>':'')+'Новых контрагентов называть как у вас: «ФИО / телефон»? <a href="#" data-kp-click="kpC1Hint(\'tpl\');return false">Да</a>';
     }
     var fb=(s.findBy||[]).join(',');
     h+='<div class="c1-sec"><div class="c1-sec-h">Как ваша компания ведёт 1С</div>'
@@ -155,15 +155,15 @@
       +'<label class="c1-r"><span>Адрес объекта писать в</span><select id="c1rAddr">'+opt([['Тема','Тема'],['Комментарий','Комментарий'],['none','никуда']],s.addrTo)+'</select></label>'
       +'<label class="c1-r"><span>Сопоставлять позиции по</span><select id="c1rMatch">'+opt([['article','артикулу, потом названию'],['code','коду 1С, потом названию'],['name','названию'],['manual','только вручную']],s.matchBy)+'</select></label>'
       +'<label class="c1-r c1-r-wide"><span></span><span class="ch-check"><input type="checkbox" id="c1rShow"'+(s.showStatus?' checked':'')+'> Показывать в сделке, выставлен ли в 1С счёт и оплачен ли он</span></label>'
-      +'<label class="c1-r c1-r-wide"><span></span><span class="ch-check"><input type="checkbox" id="c1rAuto"'+(s.autoStage?' checked':'')+' onchange="kpC1AutoToggle(this)"> Сделка сама переходит на этап</span></label>'
+      +'<label class="c1-r c1-r-wide"><span></span><span class="ch-check"><input type="checkbox" id="c1rAuto"'+(s.autoStage?' checked':'')+' data-kp-change="kpC1AutoToggle(this)"> Сделка сама переходит на этап</span></label>'
       +'<div id="c1rStages" class="c1-rules-sub"'+(s.autoStage?'':' style="display:none"')+'>'
         +'<label class="c1-r"><span>Счёт выставлен →</span><select id="c1rStInv">'+opt(STAGES,s.stageInvoice,'не менять')+'</select></label>'
         +'<label class="c1-r"><span>Оплачен →</span><select id="c1rStPaid">'+opt(STAGES,s.stagePaid,'не менять')+'</select></label></div>'
       +'<div class="c1-r"><span>Кто может отправлять в 1С</span><span class="settings-note">директор, администратор, менеджеры</span></div>'
-      +'</div><div class="lead-btns"><button class="btn btn-primary btn-sm" onclick="kpC1SaveRules(this)">Сохранить правила</button></div></div>';
+      +'</div><div class="lead-btns"><button class="btn btn-primary btn-sm" data-kp-click="kpC1SaveRules(this)">Сохранить правила</button></div></div>';
     // проверить на примере
     h+='<div class="c1-sec"><div class="c1-sec-h">Проверить на примере</div>'
-      +'<div class="lead-btns"><input type="text" id="c1TryIn" class="c1-try-in" placeholder="Телефон клиента или № сделки"><button class="btn btn-ghost btn-sm" onclick="kpC1Try(this)">Проверить</button>'
+      +'<div class="lead-btns"><input type="text" id="c1TryIn" class="c1-try-in" placeholder="Телефон клиента или № сделки"><button class="btn btn-ghost btn-sm" data-kp-click="kpC1Try(this)">Проверить</button>'
       +'<span class="settings-note">в 1С ничего не записывается</span></div>'+(lastTry||'')+'</div>';
     box.innerHTML=h;
   }
@@ -306,14 +306,14 @@
     return '<option value="">— выберите позицию 1С —</option>'+(sync.all1c||[]).map(function(x){return '<option value="'+esc(x.ref)+'"'+(x.ref===sel?' selected':'')+'>'+esc(x.name+(x.art&&x.name.indexOf(x.art)<0?' ['+x.art+']':''))+'</option>';}).join('');
   }
   function drawMatch(){
-    var r=sync,h='<div class="c1-mhead"><b>Сопоставление с 1С</b><button class="modal-close c1-x" onclick="kpC1Close()" aria-label="Закрыть">✕</button></div>'
-      +'<div class="c1-mtools"><button class="btn btn-ghost btn-sm" onclick="kpC1MapExport()">Экспорт</button>'
-      +'<button class="btn btn-ghost btn-sm" onclick="kpC1MapImport()">Импорт</button><button class="btn btn-ghost btn-sm" onclick="kpC1MapTemplate()">Скачать шаблон</button></div>';
+    var r=sync,h='<div class="c1-mhead"><b>Сопоставление с 1С</b><button class="modal-close c1-x" data-kp-click="kpC1Close()" aria-label="Закрыть">✕</button></div>'
+      +'<div class="c1-mtools"><button class="btn btn-ghost btn-sm" data-kp-click="kpC1MapExport()">Экспорт</button>'
+      +'<button class="btn btn-ghost btn-sm" data-kp-click="kpC1MapImport()">Импорт</button><button class="btn btn-ghost btn-sm" data-kp-click="kpC1MapTemplate()">Скачать шаблон</button></div>';
     h+='<div class="c1-chips"><span class="c1-chip c1-chip-ok">Связано '+Object.keys(linked).length+'</span><span class="c1-chip c1-chip-ok">Совпало '+(r.suggest||[]).length+'</span>'
       +'<span class="c1-chip c1-chip-acc">Только в 1С '+(r.only1c||[]).length+'</span><span class="c1-chip c1-chip-warn">Только у нас '+(r.ours||[]).length+'</span></div>';
     if((r.ours||[]).length){
       h+='<div class="c1-g c1-warn">Только в КП Мастер — решите по каждой</div><table class="admin-table c1-tbl"><thead><tr><th>Позиция у нас</th><th>Что делать</th></tr></thead><tbody>'
-        +r.ours.map(function(o,i){return '<tr><td data-label="Позиция">'+esc(o.name)+' <small class="fin-muted">'+esc(TABN[o.tab]||'')+'</small></td><td data-label="Что делать"><select id="c1o'+i+'" onchange="kpC1OursMode('+i+',this.value)">'
+        +r.ours.map(function(o,i){return '<tr><td data-label="Позиция">'+esc(o.name)+' <small class="fin-muted">'+esc(TABN[o.tab]||'')+'</small></td><td data-label="Что делать"><select id="c1o'+i+'" data-kp-change="kpC1OursMode('+i+',this.value)">'
           +'<option value="create">Создать в 1С</option><option value="link">Связать с позицией 1С…</option><option value="skip">Не отправлять в 1С</option><option value="">Решить потом</option></select>'
           +'<select id="c1ol'+i+'" class="c1-link-sel" style="display:none">'+c1Options('')+'</select></td></tr>';}).join('')+'</tbody></table>';
     }
@@ -322,14 +322,14 @@
         +r.suggest.map(function(o,i){return '<tr><td data-label="У нас"><label class="ch-check"><input type="checkbox" id="c1s'+i+'" checked> <span>'+esc(o.name)+'</span></label></td><td data-label="В 1С"><select id="c1sl'+i+'" class="c1-link-sel">'+c1Options(o.ref)+'</select></td></tr>';}).join('')+'</tbody></table>';
     }
     if((r.only1c||[]).length){
-      h+='<div class="c1-g c1-acc">Только в 1С — отметьте, что добавить в каталог КП Мастер</div><div class="c1-mtools"><button class="btn btn-ghost btn-sm" onclick="kpC1All(true)">Отметить все</button><button class="btn btn-ghost btn-sm" onclick="kpC1All(false)">Снять все</button></div>'
+      h+='<div class="c1-g c1-acc">Только в 1С — отметьте, что добавить в каталог КП Мастер</div><div class="c1-mtools"><button class="btn btn-ghost btn-sm" data-kp-click="kpC1All(true)">Отметить все</button><button class="btn btn-ghost btn-sm" data-kp-click="kpC1All(false)">Снять все</button></div>'
         +'<table class="admin-table c1-tbl"><thead><tr><th>Позиция 1С</th><th>Куда</th></tr></thead><tbody>'
         +r.only1c.map(function(o,i){return '<tr><td data-label="Позиция 1С"><label class="ch-check"><input type="checkbox" class="c1-add" id="c1a'+i+'"> <span>'+esc(o.name)+' <small class="fin-muted">'+esc(o.c1Unit||'')+(o.price?' · '+money(o.price):'')+'</small></span></label></td>'
           +'<td data-label="Куда"><select id="c1at'+i+'">'+opt([['works','Работы'],['equipment','Оборудование'],['materials','Материалы']],o.service?'works':'equipment')+'</select></td></tr>';}).join('')+'</tbody></table>';
     }
     if((r.gone||[]).length)h+='<div class="c1-box c1-box-err">В 1С удалены или помечены на удаление: '+r.gone.map(function(x){return esc(x.name);}).join(', ')+'. Свяжите их заново или уберите из каталога.</div>';
     if(!(r.ours||[]).length&&!(r.suggest||[]).length&&!(r.only1c||[]).length)h+='<div class="wh-empty">Все позиции сопоставлены.</div>';
-    h+='<div class="lead-btns c1-mfoot"><button class="btn btn-primary btn-sm" id="c1Apply" onclick="kpC1Apply()">Применить</button><button class="btn btn-ghost btn-sm" onclick="kpC1Close()">Закрыть</button></div>';
+    h+='<div class="lead-btns c1-mfoot"><button class="btn btn-primary btn-sm" id="c1Apply" data-kp-click="kpC1Apply()">Применить</button><button class="btn btn-ghost btn-sm" data-kp-click="kpC1Close()">Закрыть</button></div>';
     document.getElementById('c1Inner').innerHTML=h;
   }
   function oursMode(i,v){var el=document.getElementById('c1ol'+i);if(el)el.style.display=v==='link'?'':'none';}
@@ -444,7 +444,7 @@
       lines(h).lines.forEach(function(l){if(!byName[low(l.name)])miss++;});
       html+=(orgs.length>1?'<label class="c1-from"><span>От кого</span><select id="c1Org">'+opt(orgs.map(function(o){return[o.ref,o.name];}),s.org)+'</select></label>':'')
         +(miss?'<div class="c1-warn c1-small">Позиций ещё нет в 1С: '+miss+' — при отправке предложим создать</div>':'')
-        +'<button class="btn btn-primary btn-sm c1-wbtn" id="c1SendBtn" onclick="kpC1Send('+Number(h.id)+')">Отправить в 1С</button>';
+        +'<button class="btn btn-primary btn-sm c1-wbtn" id="c1SendBtn" data-kp-click="kpC1Send('+Number(h.id)+')">Отправить в 1С</button>';
     }else{
       var inv=x.kind==='invoice'?{num:x.num,date:x.date,link:x.link}:x.invoice;
       html+=stLine(true,(x.kind==='invoice'?'Счёт':'КП')+' № '+esc(num1c(x.num))+' от '+esc(day(x.date))+' · '+money(x.sum));
@@ -456,10 +456,10 @@
       html+='<div class="c1-small fin-muted">Контрагент: '+esc(x.kontr&&x.kontr.name||'')+(x.orgName?' · от '+esc(x.orgName):'')+'</div>';
       var changed=hash(h)!==x.hash;
       if(changed&&(inv||x.kind==='invoice'))html+='<div class="c1-box c1-box-warn">КП изменено после отправки, а счёт уже выставлен — правьте в 1С</div>';
-      else if(changed)html+='<div class="c1-box c1-box-warn">КП изменено после отправки в 1С</div><button class="btn btn-primary btn-sm c1-wbtn" onclick="kpC1Send('+Number(h.id)+')">Обновить '+docName+' в 1С</button>';
+      else if(changed)html+='<div class="c1-box c1-box-warn">КП изменено после отправки в 1С</div><button class="btn btn-primary btn-sm c1-wbtn" data-kp-click="kpC1Send('+Number(h.id)+')">Обновить '+docName+' в 1С</button>';
       var link=(inv&&inv.link)||x.link;
       html+='<div class="lead-btns">'+(link?'<a class="btn btn-ghost btn-sm" href="'+esc(link)+'" target="_blank" rel="noopener">Открыть в 1С</a>':'')
-        +'<button class="btn btn-ghost btn-sm" id="c1StBtn" onclick="kpC1Status('+Number(h.id)+')">Обновить статус</button></div>'
+        +'<button class="btn btn-ghost btn-sm" id="c1StBtn" data-kp-click="kpC1Status('+Number(h.id)+')">Обновить статус</button></div>'
         +(x.checkedAt?'<div class="c1-small fin-muted">проверено '+esc(dt(x.checkedAt))+'</div>':'');
     }
     body.innerHTML=('<div class="dp-fact c1-deal" id="dpC1"><div class="dp-fact-h">1С</div>'+html+'</div>');
@@ -486,20 +486,20 @@
     }
     if(r.code==='missing'){
       shell().style.display='flex';
-      document.getElementById('c1Inner').innerHTML='<div class="c1-mhead"><b>Этих позиций нет в 1С</b><button class="modal-close c1-x" onclick="kpC1Close()" aria-label="Закрыть">✕</button></div>'
+      document.getElementById('c1Inner').innerHTML='<div class="c1-mhead"><b>Этих позиций нет в 1С</b><button class="modal-close c1-x" data-kp-click="kpC1Close()" aria-label="Закрыть">✕</button></div>'
         +'<ul class="c1-list">'+r.items.map(function(n){return '<li>'+esc(n)+'</li>';}).join('')+'</ul>'
         +'<div class="settings-note">Создадим их в номенклатуре 1С (работы — как услуги, остальное — как товары) и отправим '+(S().docKind==='invoice'?'счёт':'КП')+'.</div>'
-        +'<div class="lead-btns c1-mfoot"><button class="btn btn-primary btn-sm" id="c1MissBtn" onclick="kpC1SendMore('+id+',{create_missing:true},this)">Создать в 1С и отправить</button><button class="btn btn-ghost btn-sm" onclick="kpC1Close()">Отмена</button></div>';
+        +'<div class="lead-btns c1-mfoot"><button class="btn btn-primary btn-sm" id="c1MissBtn" data-kp-click="kpC1SendMore('+id+',{create_missing:true},this)">Создать в 1С и отправить</button><button class="btn btn-ghost btn-sm" data-kp-click="kpC1Close()">Отмена</button></div>';
       pending={create_missing:true};
       return;
     }
     if(r.code==='choose'){
       shell().style.display='flex';
-      document.getElementById('c1Inner').innerHTML='<div class="c1-mhead"><b>Кого выбрать в 1С?</b><button class="modal-close c1-x" onclick="kpC1Close()" aria-label="Закрыть">✕</button></div>'
+      document.getElementById('c1Inner').innerHTML='<div class="c1-mhead"><b>Кого выбрать в 1С?</b><button class="modal-close c1-x" data-kp-click="kpC1Close()" aria-label="Закрыть">✕</button></div>'
         +'<div class="settings-note">Нашлось контрагентов: '+r.list.length+'</div><div class="c1-choose">'
         +r.list.map(function(k,i){return '<label class="c1-opt"><input type="radio" name="c1k" value="'+esc(k.ref)+'" data-name="'+esc(k.name)+'"'+(i===0?' checked':'')+'><span>'+esc(k.name)+(k.inn?' <small class="fin-muted">ИНН '+esc(k.inn)+'</small>':'')+'</span></label>';}).join('')
         +'<label class="c1-opt"><input type="radio" name="c1k" value="new"><span>Создать нового</span></label></div>'
-        +'<div class="lead-btns c1-mfoot"><button class="btn btn-primary btn-sm" onclick="kpC1Chosen('+id+',this)">Отправить</button><button class="btn btn-ghost btn-sm" onclick="kpC1Close()">Отмена</button></div>';
+        +'<div class="lead-btns c1-mfoot"><button class="btn btn-primary btn-sm" data-kp-click="kpC1Chosen('+id+',this)">Отправить</button><button class="btn btn-ghost btn-sm" data-kp-click="kpC1Close()">Отмена</button></div>';
       return;
     }
     if(r.code==='locked'){toast(r.message,'error');status(id);return;}

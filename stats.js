@@ -248,14 +248,14 @@
     var hot=hotData();
     var hotHtml='<div class="st-hot">'+hot.map(function(x){
       var on=hotOpen===x.k;
-      return '<button class="st-hot-tile'+(x.n&&x.n!=='0'?' is-on':'')+(on?' open':'')+'" style="--c:'+x.col+'" onclick="kpStatHot(\''+kpJs(x.k)+'\')">'
+      return '<button class="st-hot-tile'+(x.n&&x.n!=='0'?' is-on':'')+(on?' open':'')+'" style="--c:'+x.col+'" data-kp-click="kpStatHot(\''+kpJs(x.k)+'\')">'
         +ico(x.ic,x.col)+'<div class="st-hot-n">'+x.n+'</div><div class="st-hot-l">'+E(x.l)+'</div><div class="st-hot-s">'+E(x.s)+'</div></button>';
     }).join('')+'</div>';
     var op=hot.filter(function(x){return x.k===hotOpen;})[0],listHtml='';
     if(op&&op.items){
       listHtml='<div class="st-hot-list">'+(op.items.length?op.items.map(function(it){
         var click=it.id?'kpOpenDealById('+(+it.id||0)+')':'navTo(\''+(it.go||'deals')+'\')';
-        return '<div class="st-hot-row" onclick="'+click+'"><div><b>'+E(it.a)+'</b><span>'+E(it.b)+'</span></div><em>'+E(it.c)+'</em></div>';
+        return '<div class="st-hot-row" data-kp-click="'+click+'"><div><b>'+E(it.a)+'</b><span>'+E(it.b)+'</span></div><em>'+E(it.c)+'</em></div>';
       }).join(''):'<div class="st-empty">Пусто — всё хорошо</div>')+'</div>';
     }
     var r=role(),showMoney=canMoney(),M=monthStats(scoped),nw=new Date(),ma=new Date(nw.getFullYear(),nw.getMonth(),1),mb=new Date(nw.getFullYear(),nw.getMonth(),nw.getDate()+1),mpa=new Date(nw.getFullYear(),nw.getMonth()-1,1),mpb=sameSpan(ma,mb,mpa),lab=spanLabel(mpa,mpb),pays0=showMoney?payments(scoped):[],c=rangeStats(scoped,ma,mb,pays0),p=rangeStats(scoped,mpa,mpb,pays0);
@@ -271,13 +271,13 @@
     var recent=quotes().filter(scoped).slice().sort(function(a,b){return (created(b)||0)-(created(a)||0)||(+b.id||0)-(+a.id||0);}).slice(0,6);
     var stL={};ST.forEach(function(s){stL[s[0]]=s;});
     var recHtml=recent.length?recent.map(function(h){var s=stL[status(h)]||ST[0],d=created(h);
-      return '<div class="st-rec" onclick="kpOpenDealById('+(+h.id||0)+')"><div><b>'+E(h.clientName||'Клиент')+'</b><span>№ '+E(h.num||'')+(d?' · '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'')+'</span></div>'
+      return '<div class="st-rec" data-kp-click="kpOpenDealById('+(+h.id||0)+')"><div><b>'+E(h.clientName||'Клиент')+'</b><span>№ '+E(h.num||'')+(d?' · '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'')+'</span></div>'
         +'<div class="st-rec-r"><i style="background:'+s[2]+'"></i>'+E(s[1])+'<b>'+(h.total?money(h.total):'')+'</b></div></div>';}).join(''):'<div class="st-empty">Сделок пока нет</div>';
     // сделки в работе сейчас: незакрытые по стадиям (менеджеру — только свои)
     var PIPE=ST.slice(0,4),pc={},ps={},pTot=0,pSum=0;PIPE.forEach(function(x){pc[x[0]]=0;ps[x[0]]=0;});
     quotes().filter(ownOnly).forEach(function(h){var k=status(h);if(pc[k]==null)return;pc[k]++;ps[k]+=N(h.total);pTot++;pSum+=N(h.total);});
     var pipeHtml=pTot?'<div class="st-ch" style="height:190px"><canvas id="stDashPipe" role="img" aria-label="Сделки в работе по стадиям"></canvas></div>'
-      +'<div class="st-pipe">'+PIPE.map(function(x){return '<div class="st-pipe-row" onclick="kpStatStage(\''+x[0]+'\')"><i style="background:'+x[2]+'"></i><span>'+E(x[1])+'</span><b>'+pc[x[0]]+'</b><em>'+(ps[x[0]]?money(ps[x[0]]):'—')+'</em></div>';}).join('')+'</div>'
+      +'<div class="st-pipe">'+PIPE.map(function(x){return '<div class="st-pipe-row" data-kp-click="kpStatStage(\''+x[0]+'\')"><i style="background:'+x[2]+'"></i><span>'+E(x[1])+'</span><b>'+pc[x[0]]+'</b><em>'+(ps[x[0]]?money(ps[x[0]]):'—')+'</em></div>';}).join('')+'</div>'
       :'<div class="st-empty">Открытых сделок нет</div>';
     box.innerHTML='<div class="st-sec-t">Что горит сегодня</div>'+hotHtml+listHtml+kpis
       +'<div class="st-grid2 st-wide">'
@@ -303,7 +303,7 @@
       var c=document.getElementById('kbcol-'+id);if(c&&c.offsetParent)c.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});},80);
   }
   function kpStatHot(k){
-    if(k==='tasks'){navTo('tasks');setTimeout(function(){var b=document.querySelector('.task-filter-btn[onclick*="overdue"]');if(b&&typeof filterTasks==='function')filterTasks('overdue',b);},50);return;}
+    if(k==='tasks'){navTo('tasks');setTimeout(function(){var b=document.querySelector('.task-filter-btn[data-kp-click*="overdue"]');if(b&&typeof filterTasks==='function')filterTasks('overdue',b);},50);return;}
     hotOpen=hotOpen===k?'':k;renderDashboard();
   }
 

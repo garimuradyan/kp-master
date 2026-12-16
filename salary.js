@@ -41,7 +41,7 @@
     var m = list.filter(function (x) { return x.month === month; })[0] || empty(month);
     var hand = cash ? N(cash.balance) : null;
 
-    var h = '<div class="res-top"><select class="emp-input res-month" onchange="kpMySalMonth(this.value)" aria-label="Месяц">' +
+    var h = '<div class="res-top"><select class="emp-input res-month" data-kp-change="kpMySalMonth(this.value)" aria-label="Месяц">' +
       ms.map(function (x) { return '<option value="' + x + '"' + (x === month ? ' selected' : '') + '>' + mLabel(x) + '</option>'; }).join('') + '</select></div>';
     h += '<div class="res-tiles">' + tile('К выплате', money(m.toPay), m.toPay < 0 ? 'res-neg' : 'res-pos') +
       tile('Монтажей', String(m.montages)) +
@@ -71,7 +71,7 @@
     var past = list.filter(function (x) { return x.month !== month; });
     if (past.length) {
       h += '<div class="res-card"><h4>Другие месяцы</h4>' + past.map(function (x) {
-        return '<button type="button" class="sal-month" onclick="kpMySalMonth(\''+kpJs(x.month)+'\')"><span>' + mLabel(x.month) + ' · ' + x.montages + ' ' +
+        return '<button type="button" class="sal-month" data-kp-click="kpMySalMonth(\''+kpJs(x.month)+'\')"><span>' + mLabel(x.month) + ' · ' + x.montages + ' ' +
           plural(x.montages, 'монтаж', 'монтажа', 'монтажей') + '</span><span class="sal-amt">' + money(x.toPay) + ' ›</span></button>';
       }).join('') + '</div>';
     }

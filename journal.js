@@ -198,7 +198,7 @@
     if (about && !document.querySelector('.sidebar-nav-item[data-page="journal"]')) {
       var b = document.createElement('button');
       b.className = 'sidebar-nav-item'; b.setAttribute('data-page', 'journal');
-      b.setAttribute('onclick', "navTo('journal')");
+      b.setAttribute('data-kp-click', "navTo('journal')");
       b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>Журнал';
       about.parentNode.insertBefore(b, about);
     }
@@ -523,7 +523,8 @@
     var r = await api('/journal/preview', {id: p.id});
     if (!r.ok) { if (w) w.close(); toastMsg(r.message || 'Предпросмотр не открылся', 'error'); return; }
     if (!w) { toastMsg('Разрешите всплывающие окна для предпросмотра', 'error'); return; }
-    w.document.open(); w.document.write(r.html); w.document.close();
+    // окно предпросмотра живёт по правилу CRM (встроенный код запрещён) — скрипты публичной страницы убираем, вид тот же
+    w.document.open(); w.document.write(String(r.html).replace(/<script>[\s\S]*?<\/script>/g, '')); w.document.close();
   }
   async function del() {
     var go = async function () {

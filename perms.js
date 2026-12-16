@@ -150,11 +150,11 @@
     var b=ensureBox();if(!b)return;
     var list=LBL[role];
     var h='<div class="perm-head"><span class="emp-label">Доступ</span>'
-      +(list?'<button type="button" class="fin-link" onclick="kpPermDefault()">По умолчанию</button>':'')+'</div>'
+      +(list?'<button type="button" class="fin-link" data-kp-click="kpPermDefault()">По умолчанию</button>':'')+'</div>'
       +'<div class="emp-hint" style="margin-top:0">'+esc(BASE[role]||'')+'</div>';
     if(list){
       h+='<div class="perm-list">'+list.map(function(x){
-        return '<label class="ch-check"><input type="checkbox" data-perm="'+x[0]+'"'+(vals[x[0]]?' checked':'')+' onchange="kpPermSet(this)">'
+        return '<label class="ch-check"><input type="checkbox" data-perm="'+x[0]+'"'+(vals[x[0]]?' checked':'')+' data-kp-change="kpPermSet(this)">'
           +'<span>'+esc(x[1])+(x[2]?'<span class="perm-sub">'+esc(x[2])+'</span>':'')+'</span></label>';
       }).join('')+'</div>';
     }
@@ -174,7 +174,7 @@
     var others=(window.employeesData||[]).filter(function(e){return e.role==='manager'&&e.id!==cur.id;});
     var list=(cur.subst||[]).map(function(s){
       return '<div class="perm-subst-row"><span>Замещает <b>'+esc(s.name)+'</b> до '+fmtD(s.until)+'</span>'
-        +'<button type="button" class="fin-link" onclick="kpSubstDel(\''+kpJs(s.for)+'\')">Снять</button></div>';
+        +'<button type="button" class="fin-link" data-kp-click="kpSubstDel(\''+kpJs(s.for)+'\')">Снять</button></div>';
     }).join('');
     if(!others.length)return h+list+'<div class="emp-hint" style="margin-top:0">Других менеджеров нет.</div>';
     var t=new Date(),mx=new Date();mx.setFullYear(mx.getFullYear()+1);
@@ -183,7 +183,7 @@
       +'<div class="perm-subst-add"><span>'+esc(cur.name)+' замещает</span>'
       +'<select class="emp-input" id="substFor">'+others.map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.name)+'</option>';}).join('')+'</select>'
       +'<span>до</span><input class="emp-input" type="date" id="substUntil" min="'+iso(t)+'" max="'+iso(mx)+'">'
-      +'<button type="button" class="btn btn-ghost btn-sm" onclick="kpSubstAdd()">Добавить</button></div>'
+      +'<button type="button" class="btn btn-ghost btn-sm" data-kp-click="kpSubstAdd()">Добавить</button></div>'
       +'<div class="emp-hint">Видит сделки, заявки, чаты и звонки коллеги и получает его уведомления. Само закончится после даты. Пока коллегу замещают, новые заявки по очереди ему не идут.</div>';
   }
   async function substSave(forId,until){
@@ -213,7 +213,7 @@
     var hdr=document.querySelector('#page-deals .page-header-row');if(!hdr)return;
     var b=document.getElementById('rrToggle');
     if(!rr||!rr.queue){if(b)b.remove();return;}
-    if(!b){hdr.insertAdjacentHTML('beforeend','<button type="button" id="rrToggle" class="btn btn-sm rr-toggle" onclick="kpRrToggle()"></button>');b=document.getElementById('rrToggle');}
+    if(!b){hdr.insertAdjacentHTML('beforeend','<button type="button" id="rrToggle" class="btn btn-sm rr-toggle" data-kp-click="kpRrToggle()"></button>');b=document.getElementById('rrToggle');}
     var p=!!rr.paused;
     b.classList.toggle('rr-paused',p);
     b.textContent=p?'Пауза — новые не идут':'Принимаю новые';

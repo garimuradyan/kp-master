@@ -450,10 +450,10 @@ var _kpPayMethods=[];
 function renderPayMethods(){
   var w=document.getElementById('payMethodsList');if(!w)return;
   w.innerHTML=_kpPayMethods.length?_kpPayMethods.map(function(m,i){
-    return '<div class="pm-row"><input class="fin-in" maxlength="40" placeholder="Название" value="'+esc(m.name)+'" oninput="_kpPayMethods['+i+'].name=this.value"/>'+
-      '<input class="fin-in pm-pct" type="number" min="0" max="100" step="0.1" placeholder="0" value="'+esc(m.pct)+'" oninput="_kpPayMethods['+i+'].pct=this.value" aria-label="Комиссия, %"/><span>%</span>'+
-      '<label class="pm-tax"><input type="checkbox"'+(m.taxed!==false?' checked':'')+' onchange="_kpPayMethods['+i+'].taxed=this.checked"/> налог</label>'+
-      '<button class="fin-x" onclick="_kpPayMethods.splice('+i+',1);renderPayMethods()" aria-label="Удалить">×</button></div>';
+    return '<div class="pm-row"><input class="fin-in" maxlength="40" placeholder="Название" value="'+esc(m.name)+'" data-kp-input="_kpPayMethods['+i+'].name=this.value"/>'+
+      '<input class="fin-in pm-pct" type="number" min="0" max="100" step="0.1" placeholder="0" value="'+esc(m.pct)+'" data-kp-input="_kpPayMethods['+i+'].pct=this.value" aria-label="Комиссия, %"/><span>%</span>'+
+      '<label class="pm-tax"><input type="checkbox"'+(m.taxed!==false?' checked':'')+' data-kp-change="_kpPayMethods['+i+'].taxed=this.checked"/> налог</label>'+
+      '<button class="fin-x" data-kp-click="_kpPayMethods.splice('+i+',1);renderPayMethods()" aria-label="Удалить">×</button></div>';
   }).join(''):'<div class="settings-note">Пока не задано</div>';
 }
 function addPayMethod(){_kpPayMethods.push({name:'',pct:'',taxed:true});renderPayMethods();var l=document.querySelectorAll('#payMethodsList .pm-row input');if(l.length)l[l.length-2].focus();}
@@ -609,7 +609,7 @@ function normalizeUnit(unit){
 }
 function unitSelectHtml(value,onchange){
   var current=normalizeUnit(value);
-  return '<select class="unit-select" onchange="'+onchange+'">'+UNIT_OPTIONS.map(function(u){return '<option value="'+esc(u)+'" '+(u===current?'selected':'')+'>'+esc(u)+'</option>';}).join('')+'</select>';
+  return '<select class="unit-select" data-kp-change="'+onchange+'">'+UNIT_OPTIONS.map(function(u){return '<option value="'+esc(u)+'" '+(u===current?'selected':'')+'>'+esc(u)+'</option>';}).join('')+'</select>';
 }
 function addServiceRow(name,price,qty,unit,locked){services.push({name:name||'',price:clampMoneyValue(price),qty:clampQtyValue(qty),unit:normalizeUnit(unit),locked:!!locked});renderServices();}
 function addEquipmentRow(name,price,qty,unit,locked){equipment.push({name:name||'',price:clampMoneyValue(price),qty:clampQtyValue(qty),unit:normalizeUnit(unit),locked:!!locked});renderEquipment();}
@@ -630,12 +630,12 @@ function renderServices(){
   if(!services.length){list.innerHTML='<div class="empty-state" style="padding:24px"><div class="empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><p>Добавьте услуги</p></div>';renderExtraStages();return;}
   list.innerHTML=services.map(function(s,i){
     return'<div class="service-row" data-idx="'+i+'">'+
-    '<textarea class="svc-name" rows="2" maxlength="120" placeholder="Наименование" oninput="services['+i+'].name=this.value">'+esc(s.name)+'</textarea>'+
-    '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);services['+i+'].price=parseFloat(this.value)||0;recalc()">'+
+    '<textarea class="svc-name" rows="2" maxlength="120" placeholder="Наименование" data-kp-input="services['+i+'].name=this.value">'+esc(s.name)+'</textarea>'+
+    '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" data-kp-beforeinput="return limitNumericBeforeInput(event,this,8)" data-kp-paste="setTimeout(()=>clampMoneyInput(this),0)" data-kp-input="clampMoneyInput(this);services['+i+'].price=parseFloat(this.value)||0;recalc()">'+
     '<span class="svc-ml svc-ml-u">Ед.</span>'+(s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'services['+i+'].unit=this.value;recalc()'))+
-    '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);services['+i+'].qty=parseFloat(this.value)||1;recalc()">'+
+    '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" data-kp-beforeinput="return limitNumericBeforeInput(event,this,4)" data-kp-paste="setTimeout(()=>clampQtyInput(this),0)" data-kp-input="clampQtyInput(this);services['+i+'].qty=parseFloat(this.value)||1;recalc()">'+
     '<div class="svc-total" id="svcTotal'+i+'" title="'+esc(fmt((parseFloat(s.price)||0)*(parseFloat(s.qty)||1)))+'">'+appMoneyHtml((parseFloat(s.price)||0)*(parseFloat(s.qty)||1))+'</div>'+
-    '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" onclick="removeService('+i+')">✕</button></div></div>';
+    '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" data-kp-click="removeService('+i+')">✕</button></div></div>';
   }).join('');
   _initSortable('servicesList', services, renderServices);
   renderExtraStages();
@@ -648,12 +648,12 @@ function renderEquipment(){
   if(!equipment.length){list.innerHTML='<div class="empty-state" style="padding:20px"><div class="empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M3 9h18M9 21V9"/></svg></div><p>Оборудование не добавлено</p></div>';recalc();return;}
   list.innerHTML=equipment.map(function(s,i){
     return'<div class="service-row equipment-row" data-idx="'+i+'">'+
-    '<textarea class="svc-name" rows="2" maxlength="140" placeholder="Оборудование" oninput="equipment['+i+'].name=this.value">'+esc(s.name)+'</textarea>'+
-    '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);equipment['+i+'].price=parseFloat(this.value)||0;recalc()">'+
+    '<textarea class="svc-name" rows="2" maxlength="140" placeholder="Оборудование" data-kp-input="equipment['+i+'].name=this.value">'+esc(s.name)+'</textarea>'+
+    '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" data-kp-beforeinput="return limitNumericBeforeInput(event,this,8)" data-kp-paste="setTimeout(()=>clampMoneyInput(this),0)" data-kp-input="clampMoneyInput(this);equipment['+i+'].price=parseFloat(this.value)||0;recalc()">'+
     '<span class="svc-ml svc-ml-u">Ед.</span>'+(s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'equipment['+i+'].unit=this.value;recalc()'))+
-    '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);equipment['+i+'].qty=parseFloat(this.value)||1;recalc()">'+
+    '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" data-kp-beforeinput="return limitNumericBeforeInput(event,this,4)" data-kp-paste="setTimeout(()=>clampQtyInput(this),0)" data-kp-input="clampQtyInput(this);equipment['+i+'].qty=parseFloat(this.value)||1;recalc()">'+
     '<div class="svc-total" id="eqTotal'+i+'" title="'+esc(fmt((parseFloat(s.price)||0)*(parseFloat(s.qty)||1)))+'">'+appMoneyHtml((parseFloat(s.price)||0)*(parseFloat(s.qty)||1))+'</div>'+
-    '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" onclick="removeEquipment('+i+')">✕</button></div></div>';
+    '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" data-kp-click="removeEquipment('+i+')">✕</button></div></div>';
   }).join('');
   _initSortable('equipmentList', equipment, renderEquipment);
   recalc();
@@ -670,22 +670,22 @@ function renderExtraStages(){
     var rowsHtml=stage.items.length?stage.items.map(function(s,ri){
       var v=(parseFloat(s.price)||0)*(parseFloat(s.qty)||1);
       return'<div class="service-row" data-idx="'+ri+'">'+
-      '<textarea class="svc-name" rows="2" maxlength="120" placeholder="Наименование" oninput="extraStages['+si+'].items['+ri+'].name=this.value">'+esc(s.name)+'</textarea>'+
-      '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" onpaste="setTimeout(()=>clampMoneyInput(this),0)" oninput="clampMoneyInput(this);extraStages['+si+'].items['+ri+'].price=parseFloat(this.value)||0;recalc()">'+
+      '<textarea class="svc-name" rows="2" maxlength="120" placeholder="Наименование" data-kp-input="extraStages['+si+'].items['+ri+'].name=this.value">'+esc(s.name)+'</textarea>'+
+      '<span class="svc-ml svc-ml-p">Цена</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+s.price+'" data-kp-beforeinput="return limitNumericBeforeInput(event,this,8)" data-kp-paste="setTimeout(()=>clampMoneyInput(this),0)" data-kp-input="clampMoneyInput(this);extraStages['+si+'].items['+ri+'].price=parseFloat(this.value)||0;recalc()">'+
       '<span class="svc-ml svc-ml-u">Ед.</span>'+(s.locked?'<div class="svc-unit-locked" title="Единица задана в прайсе">'+esc(normalizeUnit(s.unit))+'</div>':unitSelectHtml(s.unit,'extraStages['+si+'].items['+ri+'].unit=this.value;recalc()'))+
-      '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" onbeforeinput="return limitNumericBeforeInput(event,this,4)" onpaste="setTimeout(()=>clampQtyInput(this),0)" oninput="clampQtyInput(this);extraStages['+si+'].items['+ri+'].qty=parseFloat(this.value)||1;recalc()">'+
+      '<span class="svc-ml svc-ml-q">Кол-во</span>'+'<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="'+s.qty+'" data-kp-beforeinput="return limitNumericBeforeInput(event,this,4)" data-kp-paste="setTimeout(()=>clampQtyInput(this),0)" data-kp-input="clampQtyInput(this);extraStages['+si+'].items['+ri+'].qty=parseFloat(this.value)||1;recalc()">'+
       '<div class="svc-total" id="stg'+si+'r'+ri+'Total" title="'+esc(fmt(v))+'">'+appMoneyHtml(v)+'</div>'+
-      '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" onclick="removeStageRow('+si+','+ri+')">✕</button></div></div>';
+      '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" data-kp-click="removeStageRow('+si+','+ri+')">✕</button></div></div>';
     }).join(''):'<div class="empty-state" style="padding:24px"><div class="empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><p>Добавьте услуги</p></div>';
     return'<div class="stage-block">'+
     '<div class="stage-header">'+
     '<span class="stage-num">Этап '+stageNum+'</span>'+
-    '<input class="stage-title-input" type="text" maxlength="60" placeholder="Название этапа" value="'+esc(stage.title)+'" oninput="extraStages['+si+'].title=this.value">'+
-    '<button class="delete-btn stage-remove-btn" onclick="removeExtraStage('+si+')" title="Удалить этап">✕</button>'+
+    '<input class="stage-title-input" type="text" maxlength="60" placeholder="Название этапа" value="'+esc(stage.title)+'" data-kp-input="extraStages['+si+'].title=this.value">'+
+    '<button class="delete-btn stage-remove-btn" data-kp-click="removeExtraStage('+si+')" title="Удалить этап">✕</button>'+
     '</div>'+
     '<div class="services-header"><span>Наименование</span><span>Цена</span><span>Ед.</span><span>Кол-во</span><span>Сумма</span><span></span></div>'+
     '<div class="services-list" data-stage-idx="'+si+'">'+rowsHtml+'</div>'+
-    '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="addStageRow('+si+')">+ Добавить строку</button><button class="btn btn-ghost btn-sm" onclick="addFromPriceListToStage('+si+')"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="10" height="13" rx="1"/><path d="M6 2V1h4v1"/><line x1="5" y1="7" x2="11" y2="7"/><line x1="5" y1="10" x2="9" y2="10"/></svg> Из прайса</button></div>'+
+    '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-kp-click="addStageRow('+si+')">+ Добавить строку</button><button class="btn btn-ghost btn-sm" data-kp-click="addFromPriceListToStage('+si+')"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="10" height="13" rx="1"/><path d="M6 2V1h4v1"/><line x1="5" y1="7" x2="11" y2="7"/><line x1="5" y1="10" x2="9" y2="10"/></svg> Из прайса</button></div>'+
     '</div>';
   }).join('');
   // Init Sortable on each stage's items list
@@ -760,10 +760,10 @@ function renderPriceList(){
   var list=document.getElementById('priceList');if(!list)return;
   list.innerHTML=priceItems.map(function(p,i){
     return'<div class="service-row settings-price-row" data-idx="'+i+'">'+
-    '<label class="settings-price-cell settings-name-cell"><em class="settings-row-label">Услуга</em><input type="text" maxlength="120" placeholder="Услуга" value="'+esc(p.name)+'" oninput="priceItems['+i+'].name=this.value"></label>'+
-    '<label class="settings-price-cell settings-price-cell-price"><em class="settings-row-label">Цена</em><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+p.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" placeholder="Цена" oninput="clampMoneyInput(this);priceItems['+i+'].price=parseFloat(this.value)||0"></label>'+
+    '<label class="settings-price-cell settings-name-cell"><em class="settings-row-label">Услуга</em><input type="text" maxlength="120" placeholder="Услуга" value="'+esc(p.name)+'" data-kp-input="priceItems['+i+'].name=this.value"></label>'+
+    '<label class="settings-price-cell settings-price-cell-price"><em class="settings-row-label">Цена</em><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+p.price+'" data-kp-beforeinput="return limitNumericBeforeInput(event,this,8)" placeholder="Цена" data-kp-input="clampMoneyInput(this);priceItems['+i+'].price=parseFloat(this.value)||0"></label>'+
     '<label class="settings-price-cell settings-price-cell-unit"><em class="settings-row-label">Ед.</em>'+unitSelectHtml(p.unit,'priceItems['+i+'].unit=this.value')+'</label>'+
-    '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" onclick="removePriceItem('+i+')">✕</button></div></div>';
+    '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" data-kp-click="removePriceItem('+i+')">✕</button></div></div>';
   }).join('');
   _initSortable('priceList', priceItems, renderPriceList);
 }
@@ -801,10 +801,10 @@ function renderEquipmentList(){
   var list=document.getElementById('equipmentPriceList');if(!list)return;
   list.innerHTML=equipmentItems.map(function(p,i){
     return'<div class="service-row settings-price-row" data-idx="'+i+'">'+
-    '<label class="settings-price-cell settings-name-cell"><em class="settings-row-label">Оборудование</em><input type="text" maxlength="140" placeholder="Оборудование" value="'+esc(p.name)+'" oninput="equipmentItems['+i+'].name=this.value"></label>'+
-    '<label class="settings-price-cell settings-price-cell-price"><em class="settings-row-label">Цена</em><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+p.price+'" onbeforeinput="return limitNumericBeforeInput(event,this,8)" placeholder="Цена" oninput="clampMoneyInput(this);equipmentItems['+i+'].price=parseFloat(this.value)||0"></label>'+
+    '<label class="settings-price-cell settings-name-cell"><em class="settings-row-label">Оборудование</em><input type="text" maxlength="140" placeholder="Оборудование" value="'+esc(p.name)+'" data-kp-input="equipmentItems['+i+'].name=this.value"></label>'+
+    '<label class="settings-price-cell settings-price-cell-price"><em class="settings-row-label">Цена</em><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="'+p.price+'" data-kp-beforeinput="return limitNumericBeforeInput(event,this,8)" placeholder="Цена" data-kp-input="clampMoneyInput(this);equipmentItems['+i+'].price=parseFloat(this.value)||0"></label>'+
     '<label class="settings-price-cell settings-price-cell-unit"><em class="settings-row-label">Ед.</em>'+unitSelectHtml(p.unit,'equipmentItems['+i+'].unit=this.value')+'</label>'+
-    '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" onclick="removeEquipmentItem('+i+')">✕</button></div></div>';
+    '<div class="row-actions"><span class="drag-handle" title="Перетащить">⠿</span><button class="delete-btn" data-kp-click="removeEquipmentItem('+i+')">✕</button></div></div>';
   }).join('');
   _initSortable('equipmentPriceList', equipmentItems, renderEquipmentList);
 }
@@ -1038,7 +1038,7 @@ function renderPhotos(){
   g.innerHTML=quotePhotos.map(function(p,i){
     return'<div class="photo-card" data-idx="'+i+'">'
       +'<img src="'+p.dataURL+'">'
-      +'<button class="photo-del" onclick="removePhoto('+i+')">✕</button>'
+      +'<button class="photo-del" data-kp-click="removePhoto('+i+')">✕</button>'
     +'</div>';
   }).join('');
   if(window.Sortable){
@@ -1232,7 +1232,7 @@ function printPDF(){
     '@media(max-width:520px){body{padding:10px;font-size:10.5px}.hdr{gap:8px}.hdr>div:first-child{max-width:55%}.hdr>div:last-child{flex:0 0 148px;max-width:148px;min-width:148px}.kpt{font-size:12px;word-break:normal;overflow-wrap:normal;hyphens:none;word-break:keep-all}.cg{grid-template-columns:minmax(0,1fr);font-size:10px}thead th{font-size:8.5px;padding:6px 3px}tbody td{font-size:9.5px;padding:5px 3px}thead th:nth-child(3){width:72px}thead th:nth-child(4){width:32px}thead th:nth-child(5){width:26px}thead th:nth-child(6){width:98px}.money-nowrap{letter-spacing:-.45px}.tot table{max-width:210px}.grand td{font-size:13px}}'+
     '@media print{.pbtn{display:none}@page{size:A4;margin:0}html,body{background:#fff;margin:0!important;padding:0!important;overflow:visible}body::before,body::after{display:none!important}.print-sheet{padding:12mm 14mm}}'+
     '</style></head><body>'+
-    '<button class="pbtn" onclick="window.print()">Сохранить как PDF</button><div class="print-sheet">'+
+    '<button class="pbtn" data-kp-click="window.print()">Сохранить как PDF</button><div class="print-sheet">'+
     '<div class="hdr"><div>'+logoH+masterH+'</div>'+
     '<div><div class="kpt">КОММЕРЧЕСКОЕ<br/>ПРЕДЛОЖЕНИЕ</div><div style="font-size:10px;color:#888;text-align:right;margin-top:4px">№ '+num+' от '+today+'</div></div></div>'+
     '<div class="cb"><div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#999;font-weight:700;margin-bottom:6px">Клиент</div>'+
@@ -1253,7 +1253,7 @@ function printPDF(){
     '<div class="ftr"><div>'+footer+'</div><div>'+esc(settings.signature||'')+'</div></div></div>'+
     '</body></html>';
   var w=window.open('','_blank');
-  if(w){w.document.write(html);w.document.close();try{w.document.title=pdfTitle;}catch(e){}}
+  if(w){w.document.write(html);w.document.close();if(window.kpOn)kpOn.attach(w);try{w.document.title=pdfTitle;}catch(e){}}
   else toast('Разрешите всплывающие окна','error');
 }
 
@@ -1431,9 +1431,9 @@ function renderHistory(){
   // Bulk-панель
   var bulkBar=!readOnly?'<div id="historyBulkBar" style="display:none;align-items:center;gap:10px;padding:6px 16px 10px;flex-wrap:wrap">'+
     '<span id="historyBulkCount" style="font-size:13px;color:var(--text2)"></span>'+
-    '<button class="btn btn-danger btn-sm" onclick="deleteSelectedHistory()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Удалить выбранные</button>'+
-    '<button class="btn btn-ghost btn-sm" onclick="selectAllHistory()">Выбрать все</button>'+
-    '<button class="btn btn-ghost btn-sm" onclick="clearHistorySelection()">Снять выделение</button>'+
+    '<button class="btn btn-danger btn-sm" data-kp-click="deleteSelectedHistory()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Удалить выбранные</button>'+
+    '<button class="btn btn-ghost btn-sm" data-kp-click="selectAllHistory()">Выбрать все</button>'+
+    '<button class="btn btn-ghost btn-sm" data-kp-click="clearHistorySelection()">Снять выделение</button>'+
   '</div>':'';
 
   list.innerHTML=counter+bulkBar+pageData.map(function(h){
@@ -1444,13 +1444,13 @@ function renderHistory(){
       var last=editLog[editLog.length-1];
       var lastDate=last.at?new Date(last.at).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
       var logRows=editLog.map(function(e,i){var d=e.at?new Date(e.at).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';return'<div class="kp-edit-row">'+(i+1)+'. '+esc(e.name||'—')+' — '+d+'</div>';}).join('');
-      editHtml='<div class="kp-edit-wrap"><span class="kp-edit-last" onclick="this.parentElement.classList.toggle(\'open\')">изм: '+esc(last.name||'—')+' '+lastDate+' ▸</span><div class="kp-edit-log">'+logRows+'</div></div>';
+      editHtml='<div class="kp-edit-wrap"><span class="kp-edit-last" data-kp-click="this.parentElement.classList.toggle(\'open\')">изм: '+esc(last.name||'—')+' '+lastDate+' ▸</span><div class="kp-edit-log">'+logRows+'</div></div>';
     }
     var stDef=_ST_DEFS.find(function(s){return s.k===(h.status||'new');})||_ST_DEFS[0];
     var stBadge=!readOnly
-      ?'<span class="deal-st '+stDef.cls+' kp-status-btn" onclick="changeKpStatusInline('+h.id+',this)">'+stDef.l+' ▾</span>'
+      ?'<span class="deal-st '+stDef.cls+' kp-status-btn" data-kp-click="changeKpStatusInline('+h.id+',this)">'+stDef.l+' ▾</span>'
       :'<span class="deal-st '+stDef.cls+'">'+stDef.l+'</span>';
-    var cb=!readOnly?'<input type="checkbox" class="history-cb" data-id="'+h.id+'" onchange="toggleHistoryCheck(this)">':'';
+    var cb=!readOnly?'<input type="checkbox" class="history-cb" data-id="'+h.id+'" data-kp-change="toggleHistoryCheck(this)">':'';
     return'<div class="history-item" data-id="'+h.id+'">'+
     (cb?'<div class="history-cb-wrap">'+cb+'</div>':'')+
     '<div class="history-info">'+
@@ -1459,25 +1459,25 @@ function renderHistory(){
     '</div>'+
     '<div class="history-amount">'+fmt(h.total)+'</div>'+
     '<div class="history-actions">'+
-    (!readOnly?'<button class="btn btn-ghost btn-sm" title="Редактировать (загрузить)" onclick="loadFromHistory('+h.id+')" style="display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>':'')+
-    (!readOnly?'<button class="btn btn-ghost btn-sm" title="Создать копию" onclick="copyFromHistory('+h.id+')" style="display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>':'')+
-    (!readOnly?'<button class="btn btn-danger btn-sm" onclick="deleteFromHistory('+h.id+')">✕</button>':'')+
-    (readOnly?'<button class="btn btn-ghost btn-sm" onclick="openHistoryPreview('+h.id+')">Просмотр</button>':'')+
+    (!readOnly?'<button class="btn btn-ghost btn-sm" title="Редактировать (загрузить)" data-kp-click="loadFromHistory('+h.id+')" style="display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>':'')+
+    (!readOnly?'<button class="btn btn-ghost btn-sm" title="Создать копию" data-kp-click="copyFromHistory('+h.id+')" style="display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>':'')+
+    (!readOnly?'<button class="btn btn-danger btn-sm" data-kp-click="deleteFromHistory('+h.id+')">✕</button>':'')+
+    (readOnly?'<button class="btn btn-ghost btn-sm" data-kp-click="openHistoryPreview('+h.id+')">Просмотр</button>':'')+
     '</div></div>';
   }).join('');
 
   // Пагинация
   if(totalPages>1){
     var pages='<div class="history-pagination">';
-    pages+='<button class="history-pg-btn" '+((_historyPage<=1)?'disabled':'')+' onclick="gotoHistoryPage('+(_historyPage-1)+')">‹</button>';
+    pages+='<button class="history-pg-btn" '+((_historyPage<=1)?'disabled':'')+' data-kp-click="gotoHistoryPage('+(_historyPage-1)+')">‹</button>';
     for(var pi=1;pi<=totalPages;pi++){
       if(pi===1||pi===totalPages||Math.abs(pi-_historyPage)<=1){
-        pages+='<button class="history-pg-btn'+(pi===_historyPage?' active':'')+'" onclick="gotoHistoryPage('+pi+')">'+pi+'</button>';
+        pages+='<button class="history-pg-btn'+(pi===_historyPage?' active':'')+'" data-kp-click="gotoHistoryPage('+pi+')">'+pi+'</button>';
       } else if(Math.abs(pi-_historyPage)===2){
         pages+='<span class="history-pg-dots">…</span>';
       }
     }
-    pages+='<button class="history-pg-btn" '+((_historyPage>=totalPages)?'disabled':'')+' onclick="gotoHistoryPage('+(_historyPage+1)+')">›</button>';
+    pages+='<button class="history-pg-btn" '+((_historyPage>=totalPages)?'disabled':'')+' data-kp-click="gotoHistoryPage('+(_historyPage+1)+')">›</button>';
     pages+='<span class="history-pg-info">'+totalFiltered+' КП</span>';
     pages+='</div>';
     list.insertAdjacentHTML('beforeend',pages);
@@ -1574,7 +1574,7 @@ function changeKpStatusInline(id,el){
   var ST=[{k:'new',l:'Новое',cls:'deal-st-new'},{k:'sent',l:'Отправлено',cls:'deal-st-sent'},{k:'agree',l:'Согласование',cls:'deal-st-agree'},{k:'prog',l:'В работе',cls:'deal-st-prog'},{k:'done',l:'Выполнено',cls:'deal-st-done'},{k:'lost',l:'Отказ',cls:'deal-st-lost'}];
   var drop=document.createElement('div');
   drop.id='kpStatusDrop';drop.dataset.forId=String(id);drop.className='kp-status-drop';
-  drop.innerHTML=ST.map(function(s){return'<div class="kp-status-drop-item deal-st '+s.cls+'" onclick="setKpStatus('+id+',\''+kpJs(s.k)+'\')">'+s.l+'</div>';}).join('');
+  drop.innerHTML=ST.map(function(s){return'<div class="kp-status-drop-item deal-st '+s.cls+'" data-kp-click="setKpStatus('+id+',\''+kpJs(s.k)+'\')">'+s.l+'</div>';}).join('');
   document.body.appendChild(drop);
   var r=el.getBoundingClientRect();
   drop.style.top=(r.bottom+window.scrollY+4)+'px';
@@ -1649,7 +1649,7 @@ function refreshNotifs(){
         ?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="'+clr+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
         :'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="'+clr+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
     var dest=n.isBirthday?'contacts':'schedule';
-    return'<div class="notif-item" onclick="navTo(\''+kpJs(dest)+'\')" style="cursor:pointer">'
+    return'<div class="notif-item" data-kp-click="navTo(\''+kpJs(dest)+'\')" style="cursor:pointer">'
       +'<div class="notif-icon" style="background:'+clr+'22">'+icon+'</div>'
       +'<div class="notif-body">'
       +'<div class="notif-title">'+n.label+': '+esc(n.client)+'</div>'
@@ -1766,14 +1766,14 @@ async function loadAdminData(){
     var act='';
     if(!k.is_admin){
       act+='<input type="number" min="1" placeholder="Дней" id="d_'+k.id+'" style="width:65px;padding:4px 6px;font-size:12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text)"> ';
-      act+='<button class="btn btn-primary btn-sm" onclick="addDays('+k.id+')">+Дней</button> ';
-      if(k.is_active)act+='<button class="btn btn-danger btn-sm" onclick="blockKey('+k.id+')">Блок</button> ';
-      else act+='<button class="btn btn-success btn-sm" onclick="unblockKey('+k.id+')">Разблок</button> ';
-      if(k.device_id)act+='<button class="btn btn-warn btn-sm" onclick="resetDevice('+k.id+')">Сброс</button> ';
-      act+='<button class="btn btn-ghost btn-sm" title="Выдать новый ключ: старый перестанет работать" onclick="kpAdmNewKey('+k.id+')">Новый ключ</button> ';
-      act+='<button class="btn btn-ghost btn-sm" title="Привязать к Telegram — ключ появится в боте в «Мои ключи»" onclick="setKeyTelegram('+k.id+',\''+kpJs(k.telegram_id||'')+'\')">TG'+(k.telegram_id?' ✓':'')+'</button> ';
-      act+='<button class="btn btn-ghost btn-sm" onclick="deleteKey('+k.id+')">Удалить</button>';
-    } else act+='<button class="btn btn-warn btn-sm" onclick="resetDevice('+k.id+')">Сброс устройства</button>';
+      act+='<button class="btn btn-primary btn-sm" data-kp-click="addDays('+k.id+')">+Дней</button> ';
+      if(k.is_active)act+='<button class="btn btn-danger btn-sm" data-kp-click="blockKey('+k.id+')">Блок</button> ';
+      else act+='<button class="btn btn-success btn-sm" data-kp-click="unblockKey('+k.id+')">Разблок</button> ';
+      if(k.device_id)act+='<button class="btn btn-warn btn-sm" data-kp-click="resetDevice('+k.id+')">Сброс</button> ';
+      act+='<button class="btn btn-ghost btn-sm" title="Выдать новый ключ: старый перестанет работать" data-kp-click="kpAdmNewKey('+k.id+')">Новый ключ</button> ';
+      act+='<button class="btn btn-ghost btn-sm" title="Привязать к Telegram — ключ появится в боте в «Мои ключи»" data-kp-click="setKeyTelegram('+k.id+',\''+kpJs(k.telegram_id||'')+'\')">TG'+(k.telegram_id?' ✓':'')+'</button> ';
+      act+='<button class="btn btn-ghost btn-sm" data-kp-click="deleteKey('+k.id+')">Удалить</button>';
+    } else act+='<button class="btn btn-warn btn-sm" data-kp-click="resetDevice('+k.id+')">Сброс устройства</button>';
     return'<tr>'+ 
       '<td><code style="font-size:12px;font-weight:700;color:var(--text3)" title="Ключ скрыт. Потерял ключ — «Новый ключ»">'+esc(k.key_hint||'скрыт')+'</code></td>'+ 
       '<td>'+esc(k.master_name||'—')+(k.telegram_id?'<div style="font-size:11px;color:var(--text3)">TG: '+esc(String(k.telegram_id))+'</div>':'')+'</td>'+ 
@@ -1808,7 +1808,7 @@ async function loadAdminErrors(){
       e.company?e.company:(e.company_id?('компания id '+e.company_id):''),e.source?(e.source):''].filter(Boolean).join(' · ');
     return '<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px">'+
       '<div style="display:flex;gap:8px;align-items:flex-start"><code style="flex:1;min-width:0;overflow-wrap:anywhere;color:var(--danger);font-size:12px">'+esc(e.message)+'</code>'+
-      '<button class="btn btn-ghost btn-sm" title="Удалить запись" onclick="clearAdminErrors('+e.id+')">✕</button></div>'+
+      '<button class="btn btn-ghost btn-sm" title="Удалить запись" data-kp-click="clearAdminErrors('+e.id+')">✕</button></div>'+
       '<div style="font-size:11px;color:var(--text3);margin-top:4px">'+esc(meta)+'</div>'+
       (e.stack?'<details style="margin-top:6px"><summary style="font-size:11px;color:var(--text3);cursor:pointer">Подробности</summary>'+
         '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;margin:6px 0 0;color:var(--text2)">'+esc(e.stack)+'\n\n'+esc(e.user_agent||'')+'\n'+esc(e.url||'')+' '+esc(e.app_version||'')+'</pre></details>':'')+
@@ -1920,16 +1920,16 @@ function kpDiscScopeRender(dv){
   var box=document.getElementById('discScopeBox');if(!box)return;
   if(!(dv>0)){box.innerHTML='';box.hidden=true;return;}
   box.hidden=false;
-  var sel=kpDiscScope==='sel',h='<div class="disc-scope-seg" role="group" aria-label="На что скидка"><span>На что:</span><button type="button" class="'+(sel?'':'on')+'" onclick="kpDiscSet(\'all\')">Весь КП</button><button type="button" class="'+(sel?'on':'')+'" onclick="kpDiscSet(\'sel\')">Выбранные позиции</button></div>';
+  var sel=kpDiscScope==='sel',h='<div class="disc-scope-seg" role="group" aria-label="На что скидка"><span>На что:</span><button type="button" class="'+(sel?'':'on')+'" data-kp-click="kpDiscSet(\'all\')">Весь КП</button><button type="button" class="'+(sel?'on':'')+'" data-kp-click="kpDiscSet(\'sel\')">Выбранные позиции</button></div>';
   if(sel){
     var items=kpDiscItems(),eqN=equipment.length,svN=services.length,i=0,groups=[];
     if(eqN)groups.push(['Оборудование',items.slice(0,eqN)]);
     if(svN)groups.push([extraStages.length?'Этап 1':'Работы',items.slice(eqN,eqN+svN)]);
     var off=eqN+svN;extraStages.forEach(function(st,si){var n=(st.items||[]).length;if(n)groups.push(['Этап '+(si+2)+(st.title?' — '+st.title:''),items.slice(off,off+n)]);off+=n;});
-    h+='<div class="disc-scope-quick"><button type="button" class="fin-link" onclick="kpDiscQuick(\'eq\')">Всё оборудование</button><button type="button" class="fin-link" onclick="kpDiscQuick(\'wk\')">Все работы</button><button type="button" class="fin-link" onclick="kpDiscQuick(\'none\')">Снять все</button></div>';
+    h+='<div class="disc-scope-quick"><button type="button" class="fin-link" data-kp-click="kpDiscQuick(\'eq\')">Всё оборудование</button><button type="button" class="fin-link" data-kp-click="kpDiscQuick(\'wk\')">Все работы</button><button type="button" class="fin-link" data-kp-click="kpDiscQuick(\'none\')">Снять все</button></div>';
     var idx=0;
     h+=groups.map(function(g){return '<div class="disc-scope-g">'+esc(g[0])+'</div>'+g[1].map(function(x){var k=items.indexOf(x);
-      return '<label class="ch-check disc-scope-it"><input type="checkbox" data-i="'+k+'"'+(x.disc?' checked':'')+' onchange="kpDiscPick(this)"><span>'+esc(x.name||'Без названия')+'</span></label>';}).join('');}).join('');
+      return '<label class="ch-check disc-scope-it"><input type="checkbox" data-i="'+k+'"'+(x.disc?' checked':'')+' data-kp-change="kpDiscPick(this)"><span>'+esc(x.name||'Без названия')+'</span></label>';}).join('');}).join('');
     var n=items.filter(function(x){return x.disc;}).length;
     h+='<div class="disc-scope-hint">'+(n?'Со скидкой: '+n+' '+(n%10===1&&n%100!==11?'позиция':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'позиции':'позиций'))+'. Рубли делятся между ними по сумме.':'Отметьте позиции, на которые скидка.')+'</div>';
   }
@@ -2010,7 +2010,7 @@ function safeFileName(s){
     .replace(/^_+|_+$/g,'') || 'Клиент';
 }
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-/* Значение внутри onclick="fn('…')": сначала строка JS, потом HTML-атрибут (аудит 16.12.2026). Любое не-константное значение в обработчике — только через kpJs. */
+/* Значение внутри data-kp-click="fn('…')": сначала строка JS, потом HTML-атрибут (аудит 16.12.2026). Любое не-константное значение в обработчике — только через kpJs. */
 function kpJs(s){return String(s==null?'':s).replace(/[\\'"<>&\r\n\u2028\u2029]/g,function(c){return'\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4);});}
 function generateQuoteNumber(){
   var d=new Date(),base=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes()),num=base,i=2;
@@ -2137,7 +2137,7 @@ function renderContacts(query){
     var isSel=_selectedContactIds.has(c.id);
     tr.className='contact-row'+(isSel?' contact-row-selected':'');
     var kpCnt=kpCountMap[c.id]||0;
-    var kpBadge=kpCnt?'<span class="contact-kp-badge" onclick="openContactKpModal('+c.id+')" title="Связанные КП">'+kpCnt+' КП</span>':'';
+    var kpBadge=kpCnt?'<span class="contact-kp-badge" data-kp-click="openContactKpModal('+c.id+')" title="Связанные КП">'+kpCnt+' КП</span>':'';
     var bdayCake='';var bdayLabel='';
     if(c.birthday){
       var bp=String(c.birthday).split('-');
@@ -2151,20 +2151,20 @@ function renderContacts(query){
       }
     }
     tr.innerHTML=
-      '<td class="contacts-td-check"><input type="checkbox" class="contact-row-cb" data-id="'+c.id+'" '+(isSel?'checked':'')+' onchange="toggleContactCheck(this)"></td>'+
+      '<td class="contacts-td-check"><input type="checkbox" class="contact-row-cb" data-id="'+c.id+'" '+(isSel?'checked':'')+' data-kp-change="toggleContactCheck(this)"></td>'+
       '<td><span class="contact-name">'+esc(c.name)+'</span>'+kpBadge+bdayCake+bdayLabel+'</td>'+
       '<td>'+(c.phone?'<a href="tel:'+esc(c.phone)+'" class="contact-link">'+esc(c.phone)+'</a>':'<span class="contact-empty">—</span>')+'</td>'+
       '<td>'+(c.email?'<a href="mailto:'+esc(c.email)+'" class="contact-link">'+esc(c.email)+'</a>':'<span class="contact-empty">—</span>')+'</td>'+
       '<td><span class="contact-addr">'+(c.address?esc(c.address):'<span class="contact-empty">—</span>')+'</span></td>'+
       '<td><div class="contact-actions">'+
-        '<button class="btn btn-ghost btn-sm" title="Создать КП" onclick="newKpFromContact('+c.id+')">'+
+        '<button class="btn btn-ghost btn-sm" title="Создать КП" data-kp-click="newKpFromContact('+c.id+')">'+
           '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5L9 1z"/><polyline points="9 1 9 5 13 5"/><line x1="5" y1="9" x2="11" y2="9"/></svg>'+
           ' КП'+
         '</button>'+
-        '<button class="btn btn-ghost btn-sm" title="Редактировать" onclick="openContactModal('+c.id+')">'+
+        '<button class="btn btn-ghost btn-sm" title="Редактировать" data-kp-click="openContactModal('+c.id+')">'+
           '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>'+
         '</button>'+
-        '<button class="btn btn-ghost btn-sm contact-delete-btn" title="Удалить" onclick="deleteContact('+c.id+')">'+
+        '<button class="btn btn-ghost btn-sm contact-delete-btn" title="Удалить" data-kp-click="deleteContact('+c.id+')">'+
           '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 4 14 4"/><path d="M5 4V2h6v2"/><path d="M3 4l1 10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-10"/></svg>'+
         '</button>'+
       '</div></td>';
@@ -2254,11 +2254,11 @@ function openContactKpModal(contactId){
   if(!linked.length){
     list.innerHTML='<div style="text-align:center;padding:16px 0">'
       +'<div style="color:var(--text3);font-size:14px;margin-bottom:12px">Нет сохранённых КП для этого клиента</div>'
-      +'<button class="btn btn-primary btn-sm" onclick="newKpFromContact('+contactId+')">+ Создать КП</button>'
+      +'<button class="btn btn-primary btn-sm" data-kp-click="newKpFromContact('+contactId+')">+ Создать КП</button>'
       +'</div>';
   }else{
     list.innerHTML=linked.map(function(h){
-      return '<div class="contact-kp-item" onclick="openKpFromContact(\''+esc(String(h.id||''))+'\')" style="cursor:pointer">'+
+      return '<div class="contact-kp-item" data-kp-click="openKpFromContact(\''+esc(String(h.id||''))+'\')" style="cursor:pointer">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">'+
           '<div>'+
             '<div style="font-weight:600;font-size:14px">'+esc(h.clientName||h.num||'КП')+'</div>'+
@@ -2983,8 +2983,8 @@ function renderDealsPage(){
     var st=h.status||'new';
     var d=_quoteDate(h);
     var dateStr=isNaN(d)?'—':d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'});
-    return'<tr class="dt-row" onclick="kpOpenDealById('+(+h.id||0)+')">'+'<td>'+(h.num||('#'+i))+'</td><td>'+esc(h.clientName||'—')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+(h.source==='lead'&&!h.responsible_name?' <span class="kb-lead kb-lead-free">свободна</span>':'')+'</td><td style="font-size:11px">'+esc((h.client&&h.client.addr)||h.clientAddress||'—')+'</td><td>'+_fmtShort(h.total||0)+'</td><td><span class="deal-st '+stMap[st]+'">'+stLbl[st]+'</span></td><td>'+dateStr+'</td></tr>';
-  }).join('')+(_more>0?'<tr><td colspan="6" class="deals-empty"><button class="btn btn-ghost btn-sm" onclick="kpDealsMore()">Показать ещё '+Math.min(100,_more)+' из '+_more+'</button></td></tr>':'')+(window.kpQuotesLoading?'<tr><td colspan="6" class="deals-empty">Загружаются более старые сделки…</td></tr>':'');
+    return'<tr class="dt-row" data-kp-click="kpOpenDealById('+(+h.id||0)+')">'+'<td>'+(h.num||('#'+i))+'</td><td>'+esc(h.clientName||'—')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+(h.source==='lead'&&!h.responsible_name?' <span class="kb-lead kb-lead-free">свободна</span>':'')+'</td><td style="font-size:11px">'+esc((h.client&&h.client.addr)||h.clientAddress||'—')+'</td><td>'+_fmtShort(h.total||0)+'</td><td><span class="deal-st '+stMap[st]+'">'+stLbl[st]+'</span></td><td>'+dateStr+'</td></tr>';
+  }).join('')+(_more>0?'<tr><td colspan="6" class="deals-empty"><button class="btn btn-ghost btn-sm" data-kp-click="kpDealsMore()">Показать ещё '+Math.min(100,_more)+' из '+_more+'</button></td></tr>':'')+(window.kpQuotesLoading?'<tr><td colspan="6" class="deals-empty">Загружаются более старые сделки…</td></tr>':'');
 }
 
 // большая база: сделки показываем порциями по 100, карточка открывается по id (не копией всей сделки в разметке)
@@ -3276,7 +3276,7 @@ function applyRoleDataFilters(){
   // Задачи — автоматически фильтр "Мои" для мастера и складовщика
   if(role === 'master' || role === 'warehouse'){
     _taskFilter = 'mine';
-    var mineBtn = document.querySelector('.task-filter-btn[onclick*="mine"]');
+    var mineBtn = document.querySelector('.task-filter-btn[data-kp-click*="mine"]');
     if(mineBtn){
       document.querySelectorAll('.task-filter-btn').forEach(function(b){b.classList.remove('active');});
       mineBtn.classList.add('active');
@@ -3385,7 +3385,7 @@ function onGlobalSearch(val){
   }
 
   var html = results.slice(0,12).map(function(r){
-    return '<div class="gs-item" onclick="onSearchResultClick(\''+kpJs(r.type)+'\',\''+kpJs(r.id)+'\')">'
+    return '<div class="gs-item" data-kp-click="onSearchResultClick(\''+kpJs(r.type)+'\',\''+kpJs(r.id)+'\')">'
       +'<div class="gs-icon">'+r.icon+'</div>'
       +'<div class="gs-text">'
         +'<div class="gs-label">'+esc(r.label)+'</div>'
@@ -3635,7 +3635,7 @@ function renderTasksList(){
     var priColor = PRIORITY_COLORS[t.priority]||'#f59e0b';
     var priLabel = PRIORITY_LABELS[t.priority]||'';
     return '<div class="task-item'+(t.done?' task-done':'')+'" data-id="'+t.id+'">'
-      + '<div class="task-check'+(t.done?' done':'')+'" onclick="toggleTask('+t.id+')" title="'+(t.done?'Возобновить':'Выполнено')+'"></div>'
+      + '<div class="task-check'+(t.done?' done':'')+'" data-kp-click="toggleTask('+t.id+')" title="'+(t.done?'Возобновить':'Выполнено')+'"></div>'
       + '<div class="task-body">'
         + '<div class="task-title'+(t.done?' done':'')+'">'+esc(t.title)+'</div>'
         + '<div class="task-meta-row">'
@@ -3645,7 +3645,7 @@ function renderTasksList(){
           + '<span class="task-pri-label" style="color:'+priColor+'">'+priLabel+'</span>'
         + '</div>'
       + '</div>'
-      + '<button class="task-del-btn" onclick="deleteTask('+t.id+')" title="Удалить"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>'
+      + '<button class="task-del-btn" data-kp-click="deleteTask('+t.id+')" title="Удалить"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>'
     + '</div>';
   }).join('');
 }
@@ -3799,7 +3799,7 @@ function renderKanbanPage(){
       return '<div class="kanban-card"'
         +' data-id="'+h.id+'"'
         +' style="border-left-color:'+col.color+'"'
-        +' onclick="kbOpenCard(\''+kpJs(h.id)+'\')">'
+        +' data-kp-click="kbOpenCard(\''+kpJs(h.id)+'\')">'
         +'<div class="kanban-card-title">'+esc(h.clientName||'Клиент')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+'</div>'
         +(desc?'<div class="kanban-card-sub">'+esc(desc)+'</div>':'')
         +'<div class="kanban-card-footer">'
@@ -3845,7 +3845,7 @@ function _renderKanbanMobile(colCards, fmtMoney){
   var cards = colCards[stage.id];
   var sum = cards.reduce(function(s,h){return s+(h.total||0);},0);
   var tabs = KB_COLS.map(function(c){
-    return '<button class="kbm-tab'+(c.id===stage.id?' on':'')+'" style="--kb-c:'+c.color+'" onclick="kbMobileStage(\''+kpJs(c.id)+'\')">'
+    return '<button class="kbm-tab'+(c.id===stage.id?' on':'')+'" style="--kb-c:'+c.color+'" data-kp-click="kbMobileStage(\''+kpJs(c.id)+'\')">'
       +esc(c.title)+' <span class="kbm-tab-n">'+colCards[c.id].length+'</span></button>';
   }).join('');
   var list = cards.length ? cards.slice(0, KB_SHOW).map(function(h){
@@ -3856,13 +3856,13 @@ function _renderKanbanMobile(colCards, fmtMoney){
     var meta = [h.responsible_name||'', isNaN(d)?'':d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})].filter(Boolean).join(' · ');
     var open = String(_kbMoveOpen)===String(h.id);
     var menu = open ? '<div class="kbm-menu">'+KB_COLS.filter(function(c){return c.id!==stage.id;}).map(function(c){
-      return '<button class="kbm-move-to" style="--kb-c:'+c.color+'" onclick="event.stopPropagation();kbSetStatus(\''+kpJs(h.id)+'\',\''+kpJs(c.id)+'\')">'+esc(c.title)+'</button>';
+      return '<button class="kbm-move-to" style="--kb-c:'+c.color+'" data-kp-click="event.stopPropagation();kbSetStatus(\''+kpJs(h.id)+'\',\''+kpJs(c.id)+'\')">'+esc(c.title)+'</button>';
     }).join('')+'</div>' : '';
-    return '<div class="kbm-card" style="border-left-color:'+stage.color+'" onclick="kbOpenCard(\''+kpJs(h.id)+'\')">'
+    return '<div class="kbm-card" style="border-left-color:'+stage.color+'" data-kp-click="kbOpenCard(\''+kpJs(h.id)+'\')">'
       +'<div class="kbm-row"><span class="kbm-client">'+esc(h.clientName||'Клиент')+'</span>'+(h.total?'<span class="kbm-sum">'+fmtMoney(h.total)+'</span>':'')+'</div>'
       +(desc?'<div class="kbm-desc">'+esc(desc)+'</div>':'')
       +'<div class="kbm-row"><span class="kbm-meta">'+esc(meta)+'</span>'
-      +(kpCanEditKP()?'<button class="kbm-move" onclick="event.stopPropagation();kbToggleMove(\''+kpJs(h.id)+'\')">Стадия '+(open?'▴':'▾')+'</button>':'')+'</div>'
+      +(kpCanEditKP()?'<button class="kbm-move" data-kp-click="event.stopPropagation();kbToggleMove(\''+kpJs(h.id)+'\')">Стадия '+(open?'▴':'▾')+'</button>':'')+'</div>'
       +menu+'</div>';
   }).join('') + (cards.length>KB_SHOW?'<div class="kb-more">ещё '+(cards.length-KB_SHOW)+' — ищите в «Сделках»</div>':'') : '<div class="kbm-empty">В этой стадии сделок нет</div>';
   box.innerHTML = '<div class="kbm-tabs">'+tabs+'</div>'
@@ -3913,7 +3913,7 @@ function _initKanbanSortable(){
     var r=st.card.getBoundingClientRect();
     var c=st.card.cloneNode(true);
     c.classList.add('kb-lift');
-    c.removeAttribute('onclick');
+    c.removeAttribute('data-kp-click');
     c.style.width=r.width+'px'; c.style.height=r.height+'px';
     c.style.left=r.left+'px'; c.style.top=r.top+'px';
     document.body.appendChild(c);

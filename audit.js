@@ -26,7 +26,7 @@
     var cls=i.action==='deleted'?' au-del':i.action==='restored'?' au-ok':'';
     return '<div class="au-row'+cls+'"><span class="au-ico" aria-hidden="true">'+(ICON[i.action]||'•')+'</span>'+
       '<span class="au-txt"><b>'+esc(i.actor)+'</b> '+esc(i.title)+
-      (withRestore&&i.inTrash?' <button class="btn btn-ghost btn-sm au-rest" onclick="kpAuditRestore('+(+i.quoteId)+',this)">Восстановить</button>':'')+
+      (withRestore&&i.inTrash?' <button class="btn btn-ghost btn-sm au-rest" data-kp-click="kpAuditRestore('+(+i.quoteId)+',this)">Восстановить</button>':'')+
       '</span><span class="au-at">'+when(i.at)+'</span></div>';
   }
 
@@ -42,9 +42,9 @@
     if(!ok(res)){body.innerHTML='<div class="wh-empty">'+esc(msg(res,'Не удалось загрузить журнал'))+'</div>';return;}
     var d=res.data,actors=(d.actors||[]).slice().sort();
     if(flt.actor&&actors.indexOf(flt.actor)<0)actors.unshift(flt.actor);
-    var h='<div class="au-flt"><select onchange="kpAuditFilter(\'actor\',this.value)" aria-label="Сотрудник"><option value="">Все сотрудники</option>'+
+    var h='<div class="au-flt"><select data-kp-change="kpAuditFilter(\'actor\',this.value)" aria-label="Сотрудник"><option value="">Все сотрудники</option>'+
       actors.map(function(a){return '<option'+(a===flt.actor?' selected':'')+'>'+esc(a)+'</option>';}).join('')+'</select>'+
-      '<select onchange="kpAuditFilter(\'days\',this.value)" aria-label="Период">'+[[1,'Сегодня и вчера'],[7,'7 дней'],[31,'Месяц'],[365,'Год'],[0,'Всё время']].map(function(p){
+      '<select data-kp-change="kpAuditFilter(\'days\',this.value)" aria-label="Период">'+[[1,'Сегодня и вчера'],[7,'7 дней'],[31,'Месяц'],[365,'Год'],[0,'Всё время']].map(function(p){
         return '<option value="'+p[0]+'"'+(p[0]===flt.days?' selected':'')+'>'+p[1]+'</option>';}).join('')+'</select></div>';
     h+=(d.items||[]).length?'<div class="au-list">'+d.items.map(function(i){return row(i,true);}).join('')+'</div>'
       :'<div class="wh-empty">За этот период действий нет</div>';
@@ -67,7 +67,7 @@
   function dealBlock(id){
     var body=kpDealSlot('audit');
     if(!body||!canDeals()||shown!==id)return;
-    body.innerHTML=('<div class="dp-fact au-deal" id="dpAudit"><button class="au-toggle" onclick="kpAuditDeal('+(+id)+')" aria-expanded="false">История сделки <span aria-hidden="true">›</span></button><div id="dpAuditList"></div></div>');
+    body.innerHTML=('<div class="dp-fact au-deal" id="dpAudit"><button class="au-toggle" data-kp-click="kpAuditDeal('+(+id)+')" aria-expanded="false">История сделки <span aria-hidden="true">›</span></button><div id="dpAuditList"></div></div>');
   }
   async function dealLoad(id){
     var box=document.getElementById('dpAuditList'),btn=document.querySelector('#dpAudit .au-toggle');

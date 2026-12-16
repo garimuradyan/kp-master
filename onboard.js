@@ -153,7 +153,8 @@
   }
   // следим за сменой раздела и загрузкой данных
   setTimeout(function wait(){
-    if(!(window.currentKeyId&&document.body.dataset.crmRole&&window.sb&&window.settings)){setTimeout(wait,1500);return;}
+    // ждём данных компании: до загрузки settings пустые и старая компания выглядела бы новой
+    if(!(window.currentKeyId&&document.body.dataset.crmRole&&window.sb&&window.settings&&window.kpDataReady)){setTimeout(wait,1500);return;}
     check();
     var sp=window.showPage;
     if(typeof sp==='function'&&!sp.__kpOb){window.showPage=function(){var r=sp.apply(this,arguments);setTimeout(banner,50);return r;};Object.keys(sp).forEach(function(k){window.showPage[k]=sp[k];});window.showPage.__kpOb=true;}

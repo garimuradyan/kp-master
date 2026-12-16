@@ -10,7 +10,7 @@
     ['work', 'Работы', ['schedule', 'master', 'mysalary', 'service']],
     ['money', 'Деньги', ['accountant', 'analytics']],
     ['stock', 'Склад', ['warehouse', 'catalog']],
-    ['company', 'Компания', ['employees', 'files', 'settings', 'about', 'admin']]
+    ['company', 'Компания', ['employees', 'files', 'settings', 'learn', 'about', 'admin']]
   ];
   var FEW = 5; // столько разделов и меньше — группы не нужны
   var KEY = 'kp_nav_closed';

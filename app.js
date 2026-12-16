@@ -222,7 +222,7 @@ function doLogout(msg){
   _kpQuotesRun++;window.kpQuotesLoading=false;
   _whItems=null;_whLoadRun++;
   _clearLocalCopies();if(typeof window.kpScheduleReset==='function')window.kpScheduleReset();
-  services=[];equipment=[];priceItems=[];equipmentItems=[];settings={};historyData=[];contactsData=[];teamData=[];logoDataURL=null;quotePhotos=[];
+  window.kpDataReady=false;services=[];equipment=[];priceItems=[];equipmentItems=[];settings={};historyData=[];contactsData=[];teamData=[];logoDataURL=null;quotePhotos=[];
   showPublicLanding();
   document.getElementById('keyInput').value='';
   var eli=document.getElementById('empLoginInput');if(eli)eli.value='';
@@ -359,7 +359,7 @@ async function loadUserData(){
   }
   _showOfflineBanner(false);_clearLocalCopies();
   var prev=(historyData||[]).slice();
-  _applyUserData(res.data);
+  _applyUserData(res.data);window.kpDataReady=true;
   loadTasksFromServer();loadWarehouseFromServer();
   var total=+res.data.quotes_total||0;
   if(total>historyData.length){
@@ -2677,14 +2677,14 @@ async function verifyEmployeeSession(empId,silent){
 // Ролевая навигация
 // ================================================================
 
-var KP_ALL_PAGES=['dashboard','new','deals','contacts','history','schedule','analytics','tasks','kanban','files','calls','chats','master','accountant','service','warehouse','catalog','employees','settings','about'];
+var KP_ALL_PAGES=['dashboard','new','deals','contacts','history','schedule','analytics','tasks','kanban','files','calls','chats','master','accountant','service','warehouse','catalog','employees','settings','learn','about'];
 var _crmRoleMap={
   director:   KP_ALL_PAGES,
   admin:      KP_ALL_PAGES,
   manager:    KP_ALL_PAGES,
-  accountant: ['dashboard','deals','history','kanban','schedule','analytics','warehouse','catalog','contacts','tasks','accountant','about'],
-  warehouse:  ['warehouse','schedule','tasks','about'],
-  master:     ['schedule','mysalary','tasks','about']
+  accountant: ['dashboard','deals','history','kanban','schedule','analytics','warehouse','catalog','contacts','tasks','accountant','learn','about'],
+  warehouse:  ['warehouse','schedule','tasks','learn','about'],
+  master:     ['schedule','mysalary','tasks','learn','about']
 };
 // superadmin и ключ компании — это владелец (директор)
 function kpNormRole(r){return(r==='superadmin'||r==='director'||!r)?'director':r;}

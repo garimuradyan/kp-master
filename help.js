@@ -122,17 +122,19 @@
 
   /* ── один раз новому сотруднику ── */
   function seenKey(){var who=(window.currentEmployeeData&&currentEmployeeData.id)||('k'+(window.currentKeyId||''));return 'kpHelpSeen_'+who;}
+  // с пункта 15 новичку подсказывает «Обучение» (learn.js: «?» в шапке раздела и «Впервые здесь?») — общая полоска не нужна
   function banner(){
-    var old=document.getElementById('helpBanner');
+    var old=document.getElementById('helpBanner');if(old)old.remove();return;
     var seen=true;try{seen=localStorage.getItem(seenKey())==='1';}catch(e){}
-    if(seen||document.getElementById('obBanner')){if(old)old.remove();return;}
-    var host=document.querySelector('.page.active');if(!host||host.id==='page-about'){if(old)old.remove();return;}
+    if(seen||document.getElementById('obBanner')||document.getElementById('lrStrip')){if(old)old.remove();return;}
+    var host=document.querySelector('.page.active');if(!host||host.id==='page-about'||host.id==='page-learn'){if(old)old.remove();return;}
     if(old&&old.parentNode===host)return;
     if(old)old.remove();
     host.insertAdjacentHTML('afterbegin','<div class="ob-banner ob-help" id="helpBanner"><span class="ob-help-t">Как работать в КП Мастер — 1 минута</span><button class="btn btn-primary btn-sm ob-help-go" data-kp-click="kpHelpOpen()">Посмотреть</button><button class="fin-x ob-help-x" type="button" data-kp-click="kpHelpDismiss()" aria-label="Больше не показывать" title="Больше не показывать">×</button></div>');
   }
   function dismiss(){try{localStorage.setItem(seenKey(),'1');}catch(e){}var b=document.getElementById('helpBanner');if(b)b.remove();}
-  function openHelp(){dismiss();if(typeof navTo==='function')navTo('about');setTimeout(function(){render();var s=document.getElementById('helpSection');if(s)s.scrollIntoView({block:'start'});},200);}
+  // с пункта 15 всё обучение — в разделе «Обучение» (learn.js); здесь осталась только полоска новичку
+  function openHelp(){dismiss();if(typeof navTo==='function')navTo('learn');}
 
   setTimeout(function wait(){
     if(!(window.currentKeyId&&document.body.dataset.crmRole)){setTimeout(wait,1500);return;}

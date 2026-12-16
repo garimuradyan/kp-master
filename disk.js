@@ -50,54 +50,31 @@
     status=ok(res)?res.data:{connected:false,error:true};
     return status;
   }
-  async function getToken(){
-    if(tok)return tok;
-    var res=await sb.rpc('kp_disk_token',rpcAuthParams());
-    if(!ok(res))throw new Error(msg(res,'Диск компании не подключён'));
-    tok={provider:res.data.provider,token:res.data.token};return tok;
-  }
+  /* Токен диска сайту не выдаётся (аудит 16.12.2026, migration_62): все действия с Яндекс Диском — через приёмник
+     /disk/op, права проверяет база (kp_disk_prepare). Загрузка: приёмник отдаёт одноразовую ссылку, файл уходит
+     на Яндекс напрямую из браузера. */
+  var API=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':'https://api.kpmaster.online';
   function clean(name){return String(name||'файл').replace(/[\\\/:*?"<>|#%]+/g,'_').replace(/\s+/g,' ').trim().slice(0,120)||'файл';}
-
-  /* ── Яндекс Диск ── */
-  async function yaFetch(path,opt){
-    var t=await getToken();
-    var r=await fetch(YA_API+path,Object.assign({},opt,{headers:Object.assign({Authorization:'OAuth '+t.token},(opt&&opt.headers)||{})}));
-    if(r.status===401){tok=null;throw new Error('Доступ к диску истёк. Директору нужно переподключить диск в настройках.');}
-    return r;
+  async function op(o){
+    var r;
+    try{r=await fetch(API+'/disk/op',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign(rpcAuthParams(),o))});}
+    catch(e){throw new Error('Нет связи с сервером диска');}
+    var j={};try{j=await r.json();}catch(e){}
+    if(!r.ok||!j.ok)throw new Error(j.message||'Ошибка диска');
+    return j;
   }
+
+  /* ── Яндекс Диск (через приёмник) ── */
   var ya={
-    mkdirs:async function(dir){
-      var parts=dir.replace(/^app:\//,'').split('/').filter(Boolean),cur='app:';
-      for(var i=0;i<parts.length;i++){cur+='/'+parts[i];var r=await yaFetch('/resources?path='+encodeURIComponent(cur),{method:'PUT'});if(!r.ok&&r.status!==409)throw new Error('Не удалось создать папку на диске');}
-    },
-    upload:async function(dir,name,blob){
-      await ya.mkdirs(dir);
-      var path=dir+'/'+name;
-      var r=await yaFetch('/resources/upload?overwrite=false&path='+encodeURIComponent(path));
-      if(r.status===409){path=dir+'/'+Date.now()+'_'+name;r=await yaFetch('/resources/upload?overwrite=false&path='+encodeURIComponent(path));}
-      if(r.status===507)throw new Error('На диске компании закончилось место');
-      if(!r.ok)throw new Error('Диск не принял файл');
-      var up=await r.json();
+    upload:async function(dir,name,blob,job){
+      var up=await op({op:'upload',path:dir,name:name,job:job||null});
       var put=await fetch(up.href,{method:'PUT',body:blob});
       if(!put.ok&&put.status!==201&&put.status!==202)throw new Error('Не удалось загрузить файл на диск');
-      return path;
+      return up.path;
     },
-    list:async function(dir){
-      var r=await yaFetch('/resources?limit=500&sort=-created&fields=_embedded.items.name,_embedded.items.path,_embedded.items.type,_embedded.items.size,_embedded.items.created,_embedded.items.mime_type&path='+encodeURIComponent(dir));
-      if(r.status===404)return [];
-      if(!r.ok)throw new Error('Не удалось открыть папку на диске');
-      var j=await r.json();
-      return ((j._embedded&&j._embedded.items)||[]).map(function(x){return {name:x.name,path:x.path.replace(/^disk:\/Приложения\/[^\/]+/,'app:'),type:x.type==='dir'?'dir':'file',size:x.size||0,created:x.created,mime:x.mime_type||''};});
-    },
-    href:async function(path){
-      var r=await yaFetch('/resources/download?path='+encodeURIComponent(path));
-      if(!r.ok)throw new Error('Файл не найден на диске');
-      return (await r.json()).href;
-    },
-    remove:async function(path){
-      var r=await yaFetch('/resources?permanently=false&path='+encodeURIComponent(path),{method:'DELETE'});
-      if(!r.ok&&r.status!==404)throw new Error('Не удалось удалить файл');
-    }
+    list:async function(dir){return (await op({op:'list',path:dir})).items||[];},
+    href:async function(path){return (await op({op:'href',path:path})).href;},
+    remove:async function(path){await op({op:'remove',path:path});}
   };
 
   /* ── тестовый диск в браузере (только localhost) ── */
@@ -138,7 +115,7 @@
     }
   };
 
-  async function drv(){var t=await getToken();return t.provider==='mock'?mock:ya;}
+  async function drv(){var s=await getStatus();if(!s.connected)throw new Error('Диск компании не подключён');return s.provider==='mock'?mock:ya;}
 
   /* ── сжатие фото перед загрузкой ── */
   function compressImage(file,max,q){
@@ -160,7 +137,7 @@
 
   var api={
     status:getStatus,
-    reset:function(){status=null;tok=null;},
+    reset:function(){status=null;},
     clean:clean,
     // папка клиента: «Клиенты/Иванов Иван — 8-903-000-00-00». Всё по клиенту лежит в одном месте.
     clientDir:function(name,phone){
@@ -174,7 +151,7 @@
       return api.clientDir(name,phone)+'/'+clean(t);
     },
     compressImage:compressImage,
-    upload:async function(dir,name,blob){return (await drv()).upload(dir,clean(name),blob);},
+    upload:async function(dir,name,blob,job){return (await drv()).upload(dir,clean(name),blob,job);},
     list:async function(dir){dir=String(dir||'app:').replace(/\/+$/,'');var d=await drv();return d.list(d===ya&&dir==='app:'?'app:/':dir);},
     href:async function(path){return (await drv()).href(path);},
     remove:async function(path){return (await drv()).remove(path);},
@@ -227,7 +204,7 @@
   function canDelete(){var r=role();return r==='director'||r==='admin'||r==='manager';}
   function crumbs(){
     var parts=fDir.replace(/^app:\/?/,'').split('/').filter(Boolean),acc='app:';
-    return '<div class="disk-crumbs"><button class="fin-link" onclick="kpFilesGo(\'app:\')">Диск</button>'+parts.map(function(p){acc+='/'+p;return ' / <button class="fin-link" onclick="kpFilesGo(\''+E(acc).replace(/'/g,"\\'")+'\')">'+E(p)+'</button>';}).join('')+'</div>';
+    return '<div class="disk-crumbs"><button class="fin-link" onclick="kpFilesGo(\'app:\')">Диск</button>'+parts.map(function(p){acc+='/'+p;return ' / <button class="fin-link" onclick="kpFilesGo(\''+kpJs(acc)+'\')">'+E(p)+'</button>';}).join('')+'</div>';
   }
   async function renderFiles(){
     var root=document.getElementById('filesRoot');if(!root)return;
@@ -243,10 +220,10 @@
       '<input type="file" id="kpFilesInput" multiple hidden onchange="kpFilesUpload(this.files);this.value=\'\'"/></div></div>';
     html+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl disk-tbl"><thead><tr><th>Название</th><th class="ta-r">Размер</th><th>Добавлен</th><th></th></tr></thead><tbody>'+
       (items.length?items.map(function(x){
-        var p=E(x.path).replace(/'/g,"\\'");
-        return '<tr class="wh-row"><td>'+(x.type==='dir'?'<button class="fin-link" onclick="kpFilesGo(\''+p+'\')">' + kpIco('folder') + ' '+E(x.name)+'</button>':'<button class="fin-link" onclick="kpDisk.open(\''+p+'\')">'+E(x.name)+'</button>')+'</td>'+
+        var p=x.path;
+        return '<tr class="wh-row"><td>'+(x.type==='dir'?'<button class="fin-link" onclick="kpFilesGo(\''+kpJs(p)+'\')">' + kpIco('folder') + ' '+E(x.name)+'</button>':'<button class="fin-link" onclick="kpDisk.open(\''+kpJs(p)+'\')">'+E(x.name)+'</button>')+'</td>'+
           '<td class="ta-r">'+(x.type==='dir'?'':fmtSize(x.size))+'</td><td>'+(x.created?new Date(x.created).toLocaleDateString('ru-RU'):'')+'</td>'+
-          '<td class="ta-r">'+(canDelete()?'<button class="fin-x" onclick="kpFilesDel(\''+p+'\')" aria-label="Удалить">×</button>':'')+'</td></tr>';
+          '<td class="ta-r">'+(canDelete()?'<button class="fin-x" onclick="kpFilesDel(\''+kpJs(p)+'\')" aria-label="Удалить">×</button>':'')+'</td></tr>';
       }).join(''):'<tr><td colspan="4" class="wh-empty">Здесь пока пусто</td></tr>')+'</tbody></table></div></div>'+
       '<div class="fin-muted fin-small">Файлы хранятся на диске компании'+(s.provider==='yandex'?' (Яндекс Диск, папка «Приложения / КП Мастер»)':'')+'. Удалённые файлы попадают в корзину диска.</div>';
     root.innerHTML=html;

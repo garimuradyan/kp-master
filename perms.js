@@ -174,7 +174,7 @@
     var others=(window.employeesData||[]).filter(function(e){return e.role==='manager'&&e.id!==cur.id;});
     var list=(cur.subst||[]).map(function(s){
       return '<div class="perm-subst-row"><span>Замещает <b>'+esc(s.name)+'</b> до '+fmtD(s.until)+'</span>'
-        +'<button type="button" class="fin-link" onclick="kpSubstDel(\''+esc(s.for)+'\')">Снять</button></div>';
+        +'<button type="button" class="fin-link" onclick="kpSubstDel(\''+kpJs(s.for)+'\')">Снять</button></div>';
     }).join('');
     if(!others.length)return h+list+'<div class="emp-hint" style="margin-top:0">Других менеджеров нет.</div>';
     var t=new Date(),mx=new Date();mx.setFullYear(mx.getFullYear()+1);

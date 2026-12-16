@@ -71,7 +71,7 @@
     var past = list.filter(function (x) { return x.month !== month; });
     if (past.length) {
       h += '<div class="res-card"><h4>Другие месяцы</h4>' + past.map(function (x) {
-        return '<button type="button" class="sal-month" onclick="kpMySalMonth(\'' + x.month + '\')"><span>' + mLabel(x.month) + ' · ' + x.montages + ' ' +
+        return '<button type="button" class="sal-month" onclick="kpMySalMonth(\''+kpJs(x.month)+'\')"><span>' + mLabel(x.month) + ' · ' + x.montages + ' ' +
           plural(x.montages, 'монтаж', 'монтажа', 'монтажей') + '</span><span class="sal-amt">' + money(x.toPay) + ' ›</span></button>';
       }).join('') + '</div>';
     }

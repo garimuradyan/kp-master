@@ -432,7 +432,7 @@
     var ch=S.d.chat.channel,live=S.d.conn&&S.d.conn.active,ext=m.hasExt&&live&&m.dir!=='note';
     var mine=m.dir==='out'&&(m.author===S.d.me||canManage());
     var items=[];
-    if(ext&&can(ch,'react'))items.push('<div class="ch-menu-emo">'+EMOJI.map(function(e){return '<button onclick="kpChatReact('+id+',\''+e+'\')">'+e+'</button>';}).join('')+'</div>');
+    if(ext&&can(ch,'react'))items.push('<div class="ch-menu-emo">'+EMOJI.map(function(e){return '<button onclick="kpChatReact('+id+',\''+kpJs(e)+'\')">'+e+'</button>';}).join('')+'</div>');
     if(m.dir!=='note'&&live)items.push(['reply',kpIco('reply'),'Ответить с цитатой']);
     if(m.dir!=='note')items.push(['fwd',kpIco('forward'),'Переслать в другой чат']);
     if(m.body)items.push(['copy',kpIco('copy'),'Копировать текст']);
@@ -772,7 +772,7 @@
         +'<div id="chConnX'+c.id+'"></div></div>';}).join(''):'<div class="settings-note">Пока ни одного канала. Добавьте первый — сообщения клиентов начнут приходить в раздел «Чаты».</div>')+'</div>';
     if(form)html+=formHtml();
     else html+='<div class="lead-label" style="margin-top:14px">Добавить канал</div><div class="ch-provs">'+Object.keys(PROV).map(function(p){var x=PROV[p];
-      return '<button class="ch-prov" onclick="kpChatConnNew(\''+p+'\')">'+chIcon(x.ch,20)+'<span><b>'+esc(x.n)+'</b><small>'+esc(x.d)+'</small></span></button>';}).join('')+'</div>';
+      return '<button class="ch-prov" onclick="kpChatConnNew(\''+kpJs(p)+'\')">'+chIcon(x.ch,20)+'<span><b>'+esc(x.n)+'</b><small>'+esc(x.d)+'</small></span></button>';}).join('')+'</div>';
     html+='<div class="lead-label" style="margin-top:16px">Как работать</div>'
       +'<label class="ch-check"><input type="checkbox" '+(s.autoLead!==false?'checked':'')+' onchange="kpChatSet(\'autoLead\',this.checked)"> Новый клиент написал — сразу создать сделку в колонке «Новые»</label>'
       +'<label class="ch-check"><input type="checkbox" '+(s.sign?'checked':'')+' onchange="kpChatSet(\'sign\',this.checked)"> Подписывать сообщения клиенту именем сотрудника («— Ирина»)</label>'

@@ -380,7 +380,7 @@
     var addr=(q.client&&q.client.addr)||q.clientAddress||'';
     var methods=payMethods();
     var mOpts=function(sel){return '<option value="">—</option>'+methods.map(function(m){return '<option'+(m.name===sel?' selected':'')+'>'+E(m.name)+'</option>';}).join('')+(sel&&!methods.some(function(m){return m.name===sel;})?'<option selected>'+E(sel)+'</option>':'');};
-    var del=function(list,i){return ro?'':'<button class="fin-x" onclick="finDel(\''+list+'\','+i+')" aria-label="Удалить">×</button>';};
+    var del=function(list,i){return ro?'':'<button class="fin-x" onclick="finDel(\''+kpJs(list)+'\','+i+')" aria-label="Удалить">×</button>';};
 
     var pays=(d.payments||[]).map(function(p,i){
       return '<div class="fin-pay">'+inp('payments.'+i+'.date',p.date,'type="date"')+
@@ -407,7 +407,7 @@
     var mats=(d.materials||[]).map(function(x){
       var g=gifts.indexOf(String(x.whId))>-1;
       return '<div class="fin-row"><span>'+(g?'<span class="fin-pill">подарок</span> ':'')+E(x.name)+' × '+N(x.qty)+lotsTxt(x)+'</span><span class="fin-row-r">'+money(x.sum!=null?N(x.sum):N(x.cost)*N(x.qty))+
-        (ro||!canWriteoff()?'':' <button class="fin-link" onclick="finGift(\''+E(x.whId)+'\')">'+(g?'не подарок':'подарок')+'</button> <button class="fin-link" onclick="finReturn(\''+E(x.whId)+'\')" title="Вернуть 1 шт. на склад">вернуть 1</button>')+'</span></div>';
+        (ro||!canWriteoff()?'':' <button class="fin-link" onclick="finGift(\''+kpJs(x.whId)+'\')">'+(g?'не подарок':'подарок')+'</button> <button class="fin-link" onclick="finReturn(\''+kpJs(x.whId)+'\')" title="Вернуть 1 шт. на склад">вернуть 1</button>')+'</span></div>';
     }).join('');
     var picker='';
     if(pickerOpen&&!ro){
@@ -424,7 +424,7 @@
 
     var jobsHtml=c.jobs.length?c.jobs.map(function(j){
       return '<div class="fin-row"><span>'+fmtDate(j.date)+' · '+E(VISIT[j.visitType]||'Выезд')+' · '+E(j.assigned_master||'мастер не назначен')+'</span>'+
-        (ro?'':'<button class="fin-link" onclick="finUnlink(\''+E(j.id)+'\')">отвязать</button>')+'</div>';
+        (ro?'':'<button class="fin-link" onclick="finUnlink(\''+kpJs(j.id)+'\')">отвязать</button>')+'</div>';
     }).join(''):'<div class="fin-warn">Монтажа нет — сделка не попадёт в «Итоги», пока не будет монтажа в графике.</div>';
     var linkHtml='',myIds=c.jobs.map(function(j){return String(j.id);}),phc=qPhone(q);
     // выезды клиента без номера КП, когда КП у клиента несколько: сами никуда не попадают — менеджер выбирает сделку

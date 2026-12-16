@@ -1574,7 +1574,7 @@ function changeKpStatusInline(id,el){
   var ST=[{k:'new',l:'Новое',cls:'deal-st-new'},{k:'sent',l:'Отправлено',cls:'deal-st-sent'},{k:'agree',l:'Согласование',cls:'deal-st-agree'},{k:'prog',l:'В работе',cls:'deal-st-prog'},{k:'done',l:'Выполнено',cls:'deal-st-done'},{k:'lost',l:'Отказ',cls:'deal-st-lost'}];
   var drop=document.createElement('div');
   drop.id='kpStatusDrop';drop.dataset.forId=String(id);drop.className='kp-status-drop';
-  drop.innerHTML=ST.map(function(s){return'<div class="kp-status-drop-item deal-st '+s.cls+'" onclick="setKpStatus('+id+',\''+s.k+'\')">'+s.l+'</div>';}).join('');
+  drop.innerHTML=ST.map(function(s){return'<div class="kp-status-drop-item deal-st '+s.cls+'" onclick="setKpStatus('+id+',\''+kpJs(s.k)+'\')">'+s.l+'</div>';}).join('');
   document.body.appendChild(drop);
   var r=el.getBoundingClientRect();
   drop.style.top=(r.bottom+window.scrollY+4)+'px';
@@ -1649,7 +1649,7 @@ function refreshNotifs(){
         ?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="'+clr+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
         :'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="'+clr+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
     var dest=n.isBirthday?'contacts':'schedule';
-    return'<div class="notif-item" onclick="navTo(\''+dest+'\')" style="cursor:pointer">'
+    return'<div class="notif-item" onclick="navTo(\''+kpJs(dest)+'\')" style="cursor:pointer">'
       +'<div class="notif-icon" style="background:'+clr+'22">'+icon+'</div>'
       +'<div class="notif-body">'
       +'<div class="notif-title">'+n.label+': '+esc(n.client)+'</div>'
@@ -1771,7 +1771,7 @@ async function loadAdminData(){
       else act+='<button class="btn btn-success btn-sm" onclick="unblockKey('+k.id+')">Разблок</button> ';
       if(k.device_id)act+='<button class="btn btn-warn btn-sm" onclick="resetDevice('+k.id+')">Сброс</button> ';
       act+='<button class="btn btn-ghost btn-sm" title="Выдать новый ключ: старый перестанет работать" onclick="kpAdmNewKey('+k.id+')">Новый ключ</button> ';
-      act+='<button class="btn btn-ghost btn-sm" title="Привязать к Telegram — ключ появится в боте в «Мои ключи»" onclick="setKeyTelegram('+k.id+',\''+(k.telegram_id||'')+'\')">TG'+(k.telegram_id?' ✓':'')+'</button> ';
+      act+='<button class="btn btn-ghost btn-sm" title="Привязать к Telegram — ключ появится в боте в «Мои ключи»" onclick="setKeyTelegram('+k.id+',\''+kpJs(k.telegram_id||'')+'\')">TG'+(k.telegram_id?' ✓':'')+'</button> ';
       act+='<button class="btn btn-ghost btn-sm" onclick="deleteKey('+k.id+')">Удалить</button>';
     } else act+='<button class="btn btn-warn btn-sm" onclick="resetDevice('+k.id+')">Сброс устройства</button>';
     return'<tr>'+ 
@@ -2010,6 +2010,8 @@ function safeFileName(s){
     .replace(/^_+|_+$/g,'') || 'Клиент';
 }
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+/* Значение внутри onclick="fn('…')": сначала строка JS, потом HTML-атрибут (аудит 16.12.2026). Любое не-константное значение в обработчике — только через kpJs. */
+function kpJs(s){return String(s==null?'':s).replace(/[\\'"<>&\r\n\u2028\u2029]/g,function(c){return'\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4);});}
 function generateQuoteNumber(){
   var d=new Date(),base=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes()),num=base,i=2;
   // номер — ключ финансов сделки, поэтому не допускаем повторов
@@ -3383,7 +3385,7 @@ function onGlobalSearch(val){
   }
 
   var html = results.slice(0,12).map(function(r){
-    return '<div class="gs-item" onclick="onSearchResultClick(\''+r.type+'\',\''+r.id+'\')">'
+    return '<div class="gs-item" onclick="onSearchResultClick(\''+kpJs(r.type)+'\',\''+kpJs(r.id)+'\')">'
       +'<div class="gs-icon">'+r.icon+'</div>'
       +'<div class="gs-text">'
         +'<div class="gs-label">'+esc(r.label)+'</div>'
@@ -3797,7 +3799,7 @@ function renderKanbanPage(){
       return '<div class="kanban-card"'
         +' data-id="'+h.id+'"'
         +' style="border-left-color:'+col.color+'"'
-        +' onclick="kbOpenCard(\''+h.id+'\')">'
+        +' onclick="kbOpenCard(\''+kpJs(h.id)+'\')">'
         +'<div class="kanban-card-title">'+esc(h.clientName||'Клиент')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+'</div>'
         +(desc?'<div class="kanban-card-sub">'+esc(desc)+'</div>':'')
         +'<div class="kanban-card-footer">'
@@ -3843,7 +3845,7 @@ function _renderKanbanMobile(colCards, fmtMoney){
   var cards = colCards[stage.id];
   var sum = cards.reduce(function(s,h){return s+(h.total||0);},0);
   var tabs = KB_COLS.map(function(c){
-    return '<button class="kbm-tab'+(c.id===stage.id?' on':'')+'" style="--kb-c:'+c.color+'" onclick="kbMobileStage(\''+c.id+'\')">'
+    return '<button class="kbm-tab'+(c.id===stage.id?' on':'')+'" style="--kb-c:'+c.color+'" onclick="kbMobileStage(\''+kpJs(c.id)+'\')">'
       +esc(c.title)+' <span class="kbm-tab-n">'+colCards[c.id].length+'</span></button>';
   }).join('');
   var list = cards.length ? cards.slice(0, KB_SHOW).map(function(h){
@@ -3854,13 +3856,13 @@ function _renderKanbanMobile(colCards, fmtMoney){
     var meta = [h.responsible_name||'', isNaN(d)?'':d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})].filter(Boolean).join(' · ');
     var open = String(_kbMoveOpen)===String(h.id);
     var menu = open ? '<div class="kbm-menu">'+KB_COLS.filter(function(c){return c.id!==stage.id;}).map(function(c){
-      return '<button class="kbm-move-to" style="--kb-c:'+c.color+'" onclick="event.stopPropagation();kbSetStatus(\''+h.id+'\',\''+c.id+'\')">'+esc(c.title)+'</button>';
+      return '<button class="kbm-move-to" style="--kb-c:'+c.color+'" onclick="event.stopPropagation();kbSetStatus(\''+kpJs(h.id)+'\',\''+kpJs(c.id)+'\')">'+esc(c.title)+'</button>';
     }).join('')+'</div>' : '';
-    return '<div class="kbm-card" style="border-left-color:'+stage.color+'" onclick="kbOpenCard(\''+h.id+'\')">'
+    return '<div class="kbm-card" style="border-left-color:'+stage.color+'" onclick="kbOpenCard(\''+kpJs(h.id)+'\')">'
       +'<div class="kbm-row"><span class="kbm-client">'+esc(h.clientName||'Клиент')+'</span>'+(h.total?'<span class="kbm-sum">'+fmtMoney(h.total)+'</span>':'')+'</div>'
       +(desc?'<div class="kbm-desc">'+esc(desc)+'</div>':'')
       +'<div class="kbm-row"><span class="kbm-meta">'+esc(meta)+'</span>'
-      +(kpCanEditKP()?'<button class="kbm-move" onclick="event.stopPropagation();kbToggleMove(\''+h.id+'\')">Стадия '+(open?'▴':'▾')+'</button>':'')+'</div>'
+      +(kpCanEditKP()?'<button class="kbm-move" onclick="event.stopPropagation();kbToggleMove(\''+kpJs(h.id)+'\')">Стадия '+(open?'▴':'▾')+'</button>':'')+'</div>'
       +menu+'</div>';
   }).join('') + (cards.length>KB_SHOW?'<div class="kb-more">ещё '+(cards.length-KB_SHOW)+' — ищите в «Сделках»</div>':'') : '<div class="kbm-empty">В этой стадии сделок нет</div>';
   box.innerHTML = '<div class="kbm-tabs">'+tabs+'</div>'

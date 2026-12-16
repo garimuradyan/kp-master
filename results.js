@@ -154,7 +154,7 @@
     var list=(onlyOpen?ds.filter(function(c){return !c.closed;}):ds).sort(function(a,b){return String(b.montageDate).localeCompare(String(a.montageDate));});
     html+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl res-tbl"><thead><tr><th>КП</th><th>Клиент</th><th>Монтаж</th><th>Менеджер</th><th class="ta-r">Сумма</th><th class="ta-r">Долг</th><th class="ta-r">Прибыль</th><th></th></tr></thead><tbody>'+
       (list.length?list.map(function(c){
-        return '<tr class="wh-row res-click" onclick="openDealFinance(\''+E(c.num)+'\')"><td>'+E(c.num)+(c.partName?'<div class="fin-muted fin-small">'+E(c.partName)+'</div>':'')+'</td><td>'+E(c.q.clientName||'')+'</td><td>'+fmt(c.montageDate)+'</td><td>'+E(c.manager||'—')+'</td>'+
+        return '<tr class="wh-row res-click" onclick="openDealFinance(\''+kpJs(c.num)+'\')"><td>'+E(c.num)+(c.partName?'<div class="fin-muted fin-small">'+E(c.partName)+'</div>':'')+'</td><td>'+E(c.q.clientName||'')+'</td><td>'+fmt(c.montageDate)+'</td><td>'+E(c.manager||'—')+'</td>'+
           '<td class="ta-r">'+money(c.revenue)+'</td><td class="ta-r '+(c.debt>0.5?'res-neg':'')+'">'+(c.debt>0.5?money(c.debt):'—')+'</td><td class="ta-r '+(c.profit>=0?'':'res-neg')+'">'+money(c.profit)+'</td>'+
           '<td>'+(c.closed&&kpFin.drift&&kpFin.drift(c.q,F0[c.num])?'<span class="res-badge res-badge-warn">изменилось</span>':c.closed?'<span class="res-badge res-badge-ok">закрыто</span>':'<span class="res-badge">открыто</span>')+'</td></tr>';
       }).join(''):'<tr><td colspan="8" class="wh-empty">В этом месяце монтажей по сделкам нет</td></tr>')+'</tbody></table></div></div>';
@@ -195,13 +195,13 @@
     if(p.cashDed)rows.push(['Удержано: деньги на руках','−'+money(p.cashDed)]);
     var id=e.id;
     var adj=edit?'<div class="res-adj">'+['bonus:Премия','deduction:Вычет','advance:Аванс'].map(function(x){var k=x.split(':');
-        return '<label><span>'+k[1]+'</span><input class="fin-in" type="number" min="0" step="1" value="'+(p.adj[k[0]]||'')+'" placeholder="0" oninput="resAdj(\''+id+'\',\''+k[0]+'\',this.value)"/></label>';}).join('')+
-        '<label class="res-adj-note"><span>Комментарий</span><input class="fin-in" maxlength="120" value="'+E(p.adj.note||'')+'" oninput="resAdj(\''+id+'\',\'note\',this.value)"/></label></div>'
+        return '<label><span>'+k[1]+'</span><input class="fin-in" type="number" min="0" step="1" value="'+(p.adj[k[0]]||'')+'" placeholder="0" oninput="resAdj(\''+kpJs(id)+'\',\''+k[0]+'\',this.value)"/></label>';}).join('')+
+        '<label class="res-adj-note"><span>Комментарий</span><input class="fin-in" maxlength="120" value="'+E(p.adj.note||'')+'" oninput="resAdj(\''+kpJs(id)+'\',\'note\',this.value)"/></label></div>'
       :((p.bonus?'<div class="fin-row"><span>Премия</span><span>+'+money(p.bonus)+'</span></div>':'')+(p.ded?'<div class="fin-row"><span>Вычет</span><span>−'+money(p.ded)+'</span></div>':'')+(p.adv?'<div class="fin-row"><span>Аванс выплачен</span><span>−'+money(p.adv)+'</span></div>':'')+(p.adj.note?'<div class="fin-muted fin-small">'+E(p.adj.note)+'</div>':''));
     var termsHtml=editTerms===id?termsForm(e,t):'';
     var noTerms=!isM&&!p.base&&!(t.tiers||[]).length?'<div class="fin-muted fin-small">Условия оплаты не заданы</div>':'';
     return '<div class="res-card res-pay"><div class="res-pay-h"><div><b>'+E(e.name)+'</b><div class="fin-muted fin-small">'+E(lbl)+'</div></div>'+
-      (edit&&!isM&&editTerms!==id?'<button class="fin-link" onclick="resTerms(\''+id+'\')">Условия</button>':'')+'</div>'+termsHtml+noTerms+
+      (edit&&!isM&&editTerms!==id?'<button class="fin-link" onclick="resTerms(\''+kpJs(id)+'\')">Условия</button>':'')+'</div>'+termsHtml+noTerms+
       rows.map(function(r){return '<div class="fin-row"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>';}).join('')+adj+
       '<div class="fin-row fin-strong res-topay"><span>К выплате</span><span id="resPay-'+id+'">'+money(p.toPay)+'</span></div></div>';
   }
@@ -215,7 +215,7 @@
       '<label><span>Как считать ступени</span><select class="fin-in" id="rtMode"><option value="whole"'+(t.tierMode!=='progressive'?' selected':'')+'>процент достигнутой ступени — на всю сумму</option><option value="progressive"'+(t.tierMode==='progressive'?' selected':'')+'>по частям: каждая часть по своей ступени</option></select></label>'+
       '<label class="res-check"><input type="checkbox" id="rtClosed"'+(t.onlyClosed?' checked':'')+'/> учитывать только сделки с закрытыми финансами</label>'+
       '<div class="fin-muted fin-small">Последняя ступень без суммы «до» — это «свыше».</div>'+
-      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="resTerms(null)">Отмена</button><button class="btn btn-primary btn-sm" onclick="resTermsSave(\''+e.id+'\')">Сохранить условия</button></div></div>';
+      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="resTerms(null)">Отмена</button><button class="btn btn-primary btn-sm" onclick="resTermsSave(\''+kpJs(e.id)+'\')">Сохранить условия</button></div></div>';
   }
   function tierRow(t){return '<div class="res-tier"><span>до</span><input class="fin-in" type="number" min="0" step="1" value="'+(t.upTo==null?'':t.upTo)+'" placeholder="свыше"/><span>₽ —</span><input class="fin-in" type="number" min="0" max="100" step="0.1" value="'+(t.pct==null?'':t.pct)+'" placeholder="%"/><span>%</span><button class="fin-x" onclick="this.parentNode.remove()" aria-label="Удалить ступень">×</button></div>';}
 
@@ -279,11 +279,11 @@
       return '<div class="fin-row"><span>'+E(k)+' · '+by[k].n+'</span><span>'+money(by[k].amount)+(by[k].com>0.5?' <span class="fin-muted">· комиссия '+money(by[k].com)+'</span>':'')+'</span></div>';
     }).join(''):'<div class="fin-muted fin-small">В этом месяце оплат нет</div>')+'</div>';
     html+='<div class="res-card"><h4>Кто должен</h4>'+(dl.length?dl.slice(0,30).map(function(c){
-      return '<div class="fin-row res-click" onclick="openDealFinance(\''+E(c.num)+'\')"><span>КП '+E(c.num)+' · '+E(c.q.clientName||'')+(c.montageDate?' · монтаж '+fmt(c.montageDate):'')+'</span><span class="res-neg">'+money(c.debt)+'</span></div>';
+      return '<div class="fin-row res-click" onclick="openDealFinance(\''+kpJs(c.num)+'\')"><span>КП '+E(c.num)+' · '+E(c.q.clientName||'')+(c.montageDate?' · монтаж '+fmt(c.montageDate):'')+'</span><span class="res-neg">'+money(c.debt)+'</span></div>';
     }).join('')+(dl.length>30?'<div class="fin-muted fin-small">и ещё '+(dl.length-30)+' — полный список в экспорте</div>':''):'<div class="fin-muted fin-small">Долгов нет</div>')+'</div></div>';
     html+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl res-tbl"><thead><tr><th>Дата</th><th>КП</th><th>Клиент</th><th>Менеджер</th><th>Способ</th><th class="ta-r">Сумма</th></tr></thead><tbody>'+
       (rows.length?rows.map(function(r){
-        return '<tr class="wh-row res-click" onclick="openDealFinance(\''+E(r.c.num)+'\')"><td>'+fmt(r.date)+'</td><td>'+E(r.c.num)+'</td><td>'+E(r.c.q.clientName||'')+'</td><td>'+E(r.c.manager||'—')+'</td><td>'+E(r.method)+'</td><td class="ta-r">'+money(r.amount)+'</td></tr>';
+        return '<tr class="wh-row res-click" onclick="openDealFinance(\''+kpJs(r.c.num)+'\')"><td>'+fmt(r.date)+'</td><td>'+E(r.c.num)+'</td><td>'+E(r.c.q.clientName||'')+'</td><td>'+E(r.c.manager||'—')+'</td><td>'+E(r.method)+'</td><td class="ta-r">'+money(r.amount)+'</td></tr>';
       }).join(''):'<tr><td colspan="6" class="wh-empty">В этом месяце оплат нет</td></tr>')+'</tbody></table></div></div>';
     return html;
   }
@@ -357,7 +357,7 @@
       var lim=N(reg.npdLimit)||2400000;h+='<div class="fin-row fin-small"><span class="fin-muted">Доход за '+y+' год / лимит самозанятого</span><span class="'+(yi>lim*0.8?'res-neg':'fin-muted')+'">'+money(yi)+' из '+money(lim)+'</span></div>';}
     h+='<div class="fin-muted fin-small">Режим и ставки — «Настройки» → «Оплата и налог». Это подсказка для бухгалтера, а не расчёт для декларации'+(showExp?'; расходы — по сделкам и этапам месяца, общим расходам и зарплатам, а не по датам их оплаты':'')+'.</div></div>';
     h+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl res-tbl"><thead><tr><th>Месяц</th><th class="ta-r">Поступило</th><th class="ta-r">Облагается</th>'+(showExp?'<th class="ta-r">Расходы</th>':'')+'<th class="ta-r">Налог</th></tr></thead><tbody>'+
-      rows.map(function(a){return '<tr class="wh-row res-click" onclick="resSetMonth(\''+a.m+'\');resTab(\'money\')"><td>'+mLabel(a.m)+'</td><td class="ta-r">'+money(a.inc)+'</td><td class="ta-r">'+money(a.taxed)+'</td>'+(showExp?'<td class="ta-r">'+money(a.exp)+'</td>':'')+'<td class="ta-r">'+money(a.t)+'</td></tr>';}).join('')+
+      rows.map(function(a){return '<tr class="wh-row res-click" onclick="resSetMonth(\''+kpJs(a.m)+'\');resTab(\'money\')"><td>'+mLabel(a.m)+'</td><td class="ta-r">'+money(a.inc)+'</td><td class="ta-r">'+money(a.taxed)+'</td>'+(showExp?'<td class="ta-r">'+money(a.exp)+'</td>':'')+'<td class="ta-r">'+money(a.t)+'</td></tr>';}).join('')+
       '</tbody></table></div><div class="fin-muted fin-small">Нажмите на месяц — откроются оплаты этого месяца.</div></div>';
     return h;
   }

@@ -185,7 +185,7 @@
       +'<div class="call-pop-acts">'
       +(c.quoteId?'<button class="btn btn-primary btn-sm" onclick="kpCallOpenDeal('+Number(c.quoteId)+')">Открыть сделку</button>'
         :'<button class="btn btn-primary btn-sm" onclick="kpCallToDeal('+Number(c.id)+')">'+(deals?'Новая сделка':'В сделку')+'</button>')
-      +(c.status==='missed'&&c.phone?'<button class="btn btn-ghost btn-sm" onclick="kpCallDial(\''+esc(c.phone)+'\')">Перезвонить</button>':'')
+      +(c.status==='missed'&&c.phone?'<button class="btn btn-ghost btn-sm" onclick="kpCallDial(\''+kpJs(c.phone)+'\')">Перезвонить</button>':'')
       +'</div>';
   }
   var missedSeen={};

@@ -248,7 +248,7 @@
     var hot=hotData();
     var hotHtml='<div class="st-hot">'+hot.map(function(x){
       var on=hotOpen===x.k;
-      return '<button class="st-hot-tile'+(x.n&&x.n!=='0'?' is-on':'')+(on?' open':'')+'" style="--c:'+x.col+'" onclick="kpStatHot(\''+x.k+'\')">'
+      return '<button class="st-hot-tile'+(x.n&&x.n!=='0'?' is-on':'')+(on?' open':'')+'" style="--c:'+x.col+'" onclick="kpStatHot(\''+kpJs(x.k)+'\')">'
         +ico(x.ic,x.col)+'<div class="st-hot-n">'+x.n+'</div><div class="st-hot-l">'+E(x.l)+'</div><div class="st-hot-s">'+E(x.s)+'</div></button>';
     }).join('')+'</div>';
     var op=hot.filter(function(x){return x.k===hotOpen;})[0],listHtml='';

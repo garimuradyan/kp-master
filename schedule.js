@@ -559,7 +559,7 @@
       if(key===scheduleSelectedDate) classes.push('is-selected');
       if(key===dateKey(new Date())) classes.push('is-today');
       if(dayJobs.length) classes.push('has-jobs');
-      cells.push('<button class="'+classes.join(' ')+'" onclick="selectScheduleDate(\''+key+'\')" aria-label="'+d+' '+scheduleMonth.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+(dayJobs.length?'. Выездов: '+dayJobs.length:'')+'"><span class="day-num">'+d+'</span>'+(dayJobs.length?'<span class="day-count" title="Выездов: '+dayJobs.length+'">'+dayJobs.length+'</span>':'')+'</button>');
+      cells.push('<button class="'+classes.join(' ')+'" onclick="selectScheduleDate(\''+kpJs(key)+'\')" aria-label="'+d+' '+scheduleMonth.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+(dayJobs.length?'. Выездов: '+dayJobs.length:'')+'"><span class="day-num">'+d+'</span>'+(dayJobs.length?'<span class="day-count" title="Выездов: '+dayJobs.length+'">'+dayJobs.length+'</span>':'')+'</button>');
     }
     grid.innerHTML = cells.join('');
   }
@@ -597,9 +597,9 @@
           var schRole = typeof getCrmRole === 'function' ? getCrmRole() : '';
           var schRO = (schRole === 'accountant' || schRole === 'warehouse' || schRole === 'master');
           return '<div class="schedule-actions">'
-            + (!schRO ? '<button class="btn btn-ghost btn-sm" onclick="openScheduleModal(\''+j.id+'\')">Изменить</button>' : '')
-            + (j.quoteSnapshot ? '<button class="btn btn-ghost btn-sm" onclick="loadScheduleQuote(\''+j.id+'\')">Открыть КП</button>' : '')
-            + (!schRO ? '<button class="btn btn-danger btn-sm" onclick="deleteScheduleJob(\''+j.id+'\')">Удалить</button>' : '')
+            + (!schRO ? '<button class="btn btn-ghost btn-sm" onclick="openScheduleModal(\''+kpJs(j.id)+'\')">Изменить</button>' : '')
+            + (j.quoteSnapshot ? '<button class="btn btn-ghost btn-sm" onclick="loadScheduleQuote(\''+kpJs(j.id)+'\')">Открыть КП</button>' : '')
+            + (!schRO ? '<button class="btn btn-danger btn-sm" onclick="deleteScheduleJob(\''+kpJs(j.id)+'\')">Удалить</button>' : '')
             + '</div>';
         })()+ 
         '</div></div>';

@@ -107,12 +107,12 @@
     return d2(r.nextTo);
   }
   function row(r,isMgr){
-    var n=q(r.num),wd=r.warrantyUntil?days(r.warrantyUntil,data.today):0;
+    var n=r.num,wd=r.warrantyUntil?days(r.warrantyUntil,data.today):0;
     var html='<tr class="wh-row"><td><b>'+E(r.client||'—')+'</b>'+(r.phone?'<div class="fin-muted fin-small srv-ph">'+E(r.phone)+'</div>':'')+(r.address?'<div class="fin-muted fin-small">'+E(r.address)+'</div>':'')+'</td>'+
       '<td>'+E(r.num)+'</td><td>'+(r.unfinished?'<span class="fin-muted">не завершён</span>':d2(r.install))+'</td><td>'+d2(r.lastTo)+'</td><td>'+badge(r)+'</td>'+
       '<td>'+(r.warrantyUntil?d2(r.warrantyUntil):'—')+(r.warrantyUntil&&wd<0?' <span class="res-badge">истекла</span>':'')+(warrantyNote(r)?'<div class="fin-muted fin-small'+((r.warranty||{}).state==='broken'?' srv-warn':'')+'">'+E(warrantyNote(r))+'</div>':'')+'</td>'+(isMgr?'':'<td>'+E(r.manager||'—')+'</td>')+
-      '<td class="srv-act">'+(r.unfinished?'':r.plannedTo?'<button class="fin-link" onclick="srvOpenJob(\''+E(r.plannedJob)+'\',\''+E(r.plannedTo)+'\')">Открыть выезд</button>':'<button class="btn btn-primary btn-sm" onclick="srvAssign(\''+n+'\')">Назначить ТО</button>')+
-      '<button class="fin-link" onclick="srvEdit(\''+n+'\')">Настроить</button></td></tr>';
+      '<td class="srv-act">'+(r.unfinished?'':r.plannedTo?'<button class="fin-link" onclick="srvOpenJob(\''+kpJs(r.plannedJob)+'\',\''+kpJs(r.plannedTo)+'\')">Открыть выезд</button>':'<button class="btn btn-primary btn-sm" onclick="srvAssign(\''+kpJs(n)+'\')">Назначить ТО</button>')+
+      '<button class="fin-link" onclick="srvEdit(\''+kpJs(n)+'\')">Настроить</button></td></tr>';
     if(editNum===r.num)html+='<tr class="srv-edit-row"><td colspan="8">'+editForm(r)+'</td></tr>';
     return html;
   }
@@ -128,7 +128,7 @@
       ((window.settings||{}).warrantyExtend?'<label class="res-check"><input type="checkbox" id="srvNoExt"'+(c.noExtend?' checked':'')+'/> Не продлевать гарантию этому клиенту</label>':'')+
       '<label class="res-check"><input type="checkbox" id="srvOff"'+(c.off?' checked':'')+'/> ТО этому клиенту не нужно</label>'+
       '<div class="fin-muted fin-small">Пустые поля — как в настройках компании. '+(r.unfinished?'Монтаж ещё не завершён: если он на самом деле закончен, укажите дату установки — от неё пойдут гарантия и ТО.':'Дата установки по умолчанию — последний завершающий монтаж: '+d2(r.install)+'.')+'</div>'+
-      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="srvEdit(null)">Отмена</button><button class="btn btn-primary btn-sm" onclick="srvSave(\''+q(r.num)+'\')">Сохранить</button></div></div>';
+      '<div class="fin-actions"><button class="btn btn-ghost btn-sm" onclick="srvEdit(null)">Отмена</button><button class="btn btn-primary btn-sm" onclick="srvSave(\''+kpJs(r.num)+'\')">Сохранить</button></div></div>';
   }
 
   async function save(num){

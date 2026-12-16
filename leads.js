@@ -108,7 +108,7 @@
       +((st.blocks||[]).length?'<div class="lead-log">'+st.blocks.map(function(x){
           return '<div class="lead-log-row"><span class="lead-log-tag lead-log-err">'+(x.kind==='phone'?'телефон':x.kind==='email'?'почта':'чат')+'</span><span class="lead-log-main">'
             +esc(x.kind==='phone'?prettyPhone(x.value):x.value)+(x.note?' · '+esc(x.note):'')+'<br><span class="lead-log-msg">'+esc(x.by||'')+' · '+fmtTime(x.at)+'</span></span>'
-            +'<button class="fin-link" onclick="kpLeadUnblock(\''+esc(x.kind)+'\',\''+esc(x.value)+'\')">Разблокировать</button></div>';}).join('')+'</div>'
+            +'<button class="fin-link" onclick="kpLeadUnblock(\''+kpJs(x.kind)+'\',\''+kpJs(x.value)+'\')">Разблокировать</button></div>';}).join('')+'</div>'
         :'<div class="lead-empty" style="padding:0">Пусто. Сюда попадают телефоны, почты и чаты, когда сотрудник отмечает заявку или чат «Спам» с галочкой «больше не принимать».</div>')
       +'<div class="lead-rotate"><button class="fin-link" onclick="kpLeadRotate(false)">Сменить ссылку</button> <span class="settings-note">— если ссылку узнали посторонние и шлют спам.</span><span id="leadRotateConfirm"></span></div>';
   }
@@ -131,11 +131,11 @@
       var tag=!isIn(m)?'':m.away?'<span class="rr-tag rr-away">в отпуске до '+fmtDay(m.away)+'</span>':m.paused?'<span class="rr-tag rr-pause">пауза</span>':m.id===next?'<span class="rr-tag rr-next">следующий</span>':'';
       return '<label class="ch-check rr-row"><input type="checkbox" data-rrm="'+esc(m.id)+'"'+(isIn(m)?' checked':'')+' onchange="kpLeadSave()"><span>'+esc(m.name)+' '+tag
         +(last(m)?'<span class="rr-last">последнее: '+fmtTime(last(m))+'</span>':'')+'</span>'
-        +(m.paused?'<button type="button" class="fin-link" onclick="kpLeadRrResume(\''+esc(m.id)+'\');return false">Снять паузу</button>':'')+'</label>';
+        +(m.paused?'<button type="button" class="fin-link" onclick="kpLeadRrResume(\''+kpJs(m.id)+'\');return false">Снять паузу</button>':'')+'</label>';
     }).join('')||'<div class="lead-empty" style="padding:0">Менеджеров нет — добавьте в «Сотрудниках».</div>';
     var opts=[0,5,10,15,30,60,120,240].map(function(v){return '<option value="'+v+'"'+(v===cf.timeout?' selected':'')+'>'+(v?v+' мин':'не передавать')+'</option>';}).join('');
     var state=cf.on?'по очереди'+(cf.timeout?' · '+cf.timeout+' мин':''):'не раздаются';
-    return '<details class="rr-sec" data-rrq="'+esc(q)+'"'+(rrOpen[q]?' open':'')+' ontoggle="kpLeadRrOpen(\''+esc(q)+'\',this.open)">'
+    return '<details class="rr-sec" data-rrq="'+esc(q)+'"'+(rrOpen[q]?' open':'')+' ontoggle="kpLeadRrOpen(\''+kpJs(q)+'\',this.open)">'
       +'<summary><span class="rr-sec-t">'+esc(title)+(sub?' <span class="rr-sec-sub">'+esc(sub)+'</span>':'')+'</span><span class="rr-sec-st'+(cf.on?' on':'')+'">'+state+'</span></summary>'
       +'<div class="rr-sec-body">'
       +(off?'<div class="settings-note" style="margin:0 0 6px">Подключение выключено в Настройках → Чаты.</div>':'')

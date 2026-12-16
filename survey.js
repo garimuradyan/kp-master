@@ -202,7 +202,7 @@
     var dir = kpDisk.dealDir(j.clientName, j.phone, qs.quoteNum || '', j.address) + '/Выезды/' + (j.date || 'без даты') + ' ' + (VTYPE[j.visitType] || 'Выезд') + ' #' + j.id;
     var b = document.getElementById('svRec'); if (b) { b.disabled = true; b.textContent = 'Сохраняю на диск…'; }
     try {
-      var path = await kpDisk.upload(dir, 'голос_' + new Date().toTimeString().slice(0, 8).replace(/:/g, '-') + '.' + ext, blob);
+      var path = await kpDisk.upload(dir, 'голос_' + new Date().toTimeString().slice(0, 8).replace(/:/g, '-') + '.' + ext, blob, j.id);
       if (ed && ed.id === String(r.id)) {
         ed.voices.push({path: path, sec: r.sec, at: new Date().toISOString(), by: me() || ''});
         var res = await save(r.id, payload(), false);   // сразу в выезд, чтобы заметка не потерялась

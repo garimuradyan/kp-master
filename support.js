@@ -177,7 +177,7 @@
     if(!t.length)h+='<div class="wh-empty">Обращений пока нет. Компании пишут из «О сервисе» → «Поддержка».</div>';
     else h+='<div class="sup-threads">'+t.map(function(x){
       var on=thr&&thr.c===x.company&&thr.w===x.who;
-      return '<button class="sup-thread'+(on?' on':'')+(x.unread?' unread':'')+'" onclick="kpSupportThread('+(+x.company)+',\''+esc(x.who)+'\')">'+
+      return '<button class="sup-thread'+(on?' on':'')+(x.unread?' unread':'')+'" onclick="kpSupportThread('+(+x.company)+',\''+kpJs(x.who)+'\')">'+
         '<b>'+esc(x.companyName)+'</b> · '+esc(x.author||'')+(x.unread?' <span class="sup-badge">'+x.unread+'</span>':'')+
         '<small>'+esc(x.lastSupport?'Вы: ':'')+esc(x.last||'')+' · '+esc(dt(x.at))+'</small></button>';}).join('')+'</div>';
     h+='<div id="adminSupThread"></div>';

@@ -99,7 +99,7 @@
       '<td class="wh-inv-name">'+E(w.n)+'</td>'+
       '<td><span class="wh-cat-badge">'+E(w.cat||'')+'</span></td>'+
       '<td class="ta-r wh-inv-num">'+(Number(w.q)||0)+'</td>'+
-      '<td class="ta-r"><input class="wh-inv-input" type="number" inputmode="numeric" min="0" step="1" placeholder="—" value="'+(f?facts[w.id]:'')+'" oninput="whInvFact(\''+E(w.id)+'\',this.value)" aria-label="Факт: '+E(w.n)+'"/></td>'+
+      '<td class="ta-r"><input class="wh-inv-input" type="number" inputmode="numeric" min="0" step="1" placeholder="—" value="'+(f?facts[w.id]:'')+'" oninput="whInvFact(\''+kpJs(w.id)+'\',this.value)" aria-label="Факт: '+E(w.n)+'"/></td>'+
       '<td class="ta-r wh-inv-num wh-inv-diff">'+(!f?'':diff===0?'✓':(diff>0?'+':'−')+Math.abs(diff))+'</td>'+
       '<td class="ta-r wh-inv-num wh-inv-sum">'+(!f||diff===0?'':(diff>0?'+':'−')+money(Math.abs(diff)*(Number(w.price)||0)))+'</td>'+
     '</tr>';

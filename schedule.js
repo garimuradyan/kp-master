@@ -337,6 +337,12 @@
       return;
     }
 
+    // «К какой сделке»: у клиента несколько сделок — без выбора не сохраняем ('' — «Ни к какой», запоминаем решение)
+    var dBox = document.getElementById('schDealField'), dSel = document.getElementById('schDeal');
+    var dealWant = (dBox && !dBox.hidden && dSel) ? dSel.value : null;
+    if(dealWant==='?'){toast('Выберите, к какой сделке относится выезд, или «Ни к какой»','error');dSel.focus();return;}
+    if(dealWant==='' || (dealWant===null && old && old.dealNone)) job.dealNone = true;
+
     var svcOf = (old && old.serviceOf) || (!old && window.__pendingServiceOf) || '';
     var war = (old && old.warranty) || (!old && window.__pendingWarranty) || null;
     if(war) job.warranty = war;
@@ -351,12 +357,14 @@
       var idx = scheduleJobs.findIndex(function(x){return String(x.id)===String(id || job.id);});
       if(idx>=0) scheduleJobs[idx]=job; else scheduleJobs.push(job);
       saveScheduleJobsFallback();
+      var bindErr = await _bindDeal(job, old, dealWant);
       scheduleSelectedDate = job.date;
       var d = parseDateKey(job.date);
       scheduleMonth = new Date(d.getFullYear(), d.getMonth(), 1);
       closeScheduleModal();
       renderSchedule();
-      toast('Выезд сохранён ✓','success');
+      if(bindErr) toast('Выезд сохранён, но к сделке не привязан: '+bindErr,'error');
+      else toast('Выезд сохранён ✓','success');
     }catch(e){
       console.error(e);
       toast((e && e.message) || 'Ошибка сохранения графика','error');
@@ -409,6 +417,60 @@
     toast('КП из графика загружено ✓','success');
   };
 
+  // «К какой сделке» (16.12.2026): выезд не из КП, у клиента по телефону 2+ сделки — программа не угадывает,
+  // а спрашивает. Привязка — тем же списком jobIds, что «привязать сюда» в финансах (kpFin.bindJob).
+  var schDealJob = null;
+  function _dealsByPhone(ph){
+    var p = String(ph||'').replace(/\D/g,'').slice(-10);
+    if(p.length < 10) return [];
+    return (window.historyData||[]).filter(function(h){
+      return h && !h.spam && h.num && String(h.clientPhone||(h.client&&h.client.phone)||'').replace(/\D/g,'').slice(-10) === p;
+    });
+  }
+  window.schDealRefresh = function(){
+    var box = document.getElementById('schDealField'), sel = document.getElementById('schDeal');
+    if(!box || !sel) return;
+    if(!sel._kpTouch){ sel._kpTouch = true; sel.addEventListener('change', function(){ sel.dataset.touched = '1'; }); }
+    var j = schDealJob || {};
+    var off = scheduleModalLockedByQuote || j.serviceOf || window.__pendingServiceOf || j.warranty || window.__pendingWarranty
+      || !window.kpFin || !kpFin.canEdit || !kpFin.canEdit();
+    var deals = off ? [] : _dealsByPhone(val('schPhone'));
+    if(deals.length < 2){ box.hidden = true; sel.textContent = ''; return; }
+    var want = sel.dataset.touched ? sel.value : (sel.dataset.owner ? sel.dataset.owner : (j.dealNone ? '' : '?'));
+    var titles = {}; (window.KB_COLS||[]).forEach(function(c){ titles[c.id] = c.title; });
+    var smap = window.KB_STATUS_MAP || {};
+    sel.textContent = '';
+    function opt(v, t){ var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
+    opt('?', 'Выберите сделку');
+    opt('', 'Ни к какой — отдельная работа');
+    deals.forEach(function(h){
+      opt(String(h.num), 'КП ' + h.num + ' · ' + (titles[smap[h.status||'new']] || 'Новые') + (h.total ? ' · ' + (typeof fmt==='function' ? fmt(h.total) : h.total) : ''));
+    });
+    sel.value = [].some.call(sel.options, function(o){ return o.value === want; }) ? want : '?';
+    box.hidden = false;
+  };
+  // после сохранения выезда: выбранная сделка — привязать (перенос из другой сделки делает база), «Ни к какой» — отвязать.
+  // Выезд из КП в сделку, где выезды уже привязаны вручную (список jobIds), — дописать в список, иначе он не посчитается.
+  async function _bindDeal(job, old, want){
+    if(!window.kpFin || !kpFin.canEdit || !kpFin.canEdit()) return '';
+    try{
+      if(want !== null){
+        await kpFin.load();
+        var was = kpFin.jobOwner(job) || '', r = null;
+        if(want && want !== was) r = await kpFin.bindJob(want, job.id);
+        else if(!want && was) r = await kpFin.bindJob(was, job.id, true);
+        return r && !r.ok ? r.msg : '';
+      }
+      var qn = !old && job.quoteSnapshot && job.quoteSnapshot.quoteNum ? String(job.quoteSnapshot.quoteNum) : '';
+      if(qn){
+        await kpFin.load();
+        var f = (kpFin.all()||{})[qn];
+        if(f && f.data && Array.isArray(f.data.jobIds)){ var r2 = await kpFin.bindJob(qn, job.id); return r2 && !r2.ok ? r2.msg : ''; }
+      }
+    }catch(e){ console.error(e); return 'проверьте интернет'; }
+    return '';
+  }
+
   function fillScheduleModal(job){
     var quoteSnapshot = job.quoteSnapshot || null;
     scheduleModalLockedByQuote = !!quoteSnapshot || job.source==='КП';
@@ -441,6 +503,17 @@
     fillMasterSelect(job.assigned_master||'');
     setScheduleQuoteLock(scheduleModalLockedByQuote);
     renderScheduleEditors();
+    schDealJob = job;
+    var ds = document.getElementById('schDeal');
+    if(ds){ delete ds.dataset.touched; delete ds.dataset.owner; }
+    schDealRefresh();
+    if(job.id && ds && window.kpFin && kpFin.canEdit && kpFin.canEdit()){
+      kpFin.load().then(function(){
+        if(schDealJob !== job) return;
+        ds.dataset.owner = kpFin.jobOwner(job) || '';
+        schDealRefresh();
+      });
+    }
   }
 
   function setScheduleQuoteLock(locked){
@@ -656,6 +729,7 @@
     scheduleModalItems = JSON.parse(JSON.stringify(o.items || []));
     scheduleModalEquipment = [];
     renderScheduleEditors();
+    schDealRefresh();
   };
   window.kpScheduleRerender = function(){ if(document.getElementById('page-schedule') && document.getElementById('page-schedule').classList.contains('active')) renderSchedule(); };
 

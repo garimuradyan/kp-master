@@ -670,6 +670,31 @@
   function finLink(){var s=document.getElementById('finJobSel');if(s)finLinkJob(s.value);}
   function finUnlink(id){if(!cur)return;ensureJobIds();cur.f.data.jobIds=cur.f.data.jobIds.filter(function(x){return x!==String(id);});ownCache=null;render();scheduleSave();}
 
+  // Привязка из окна выезда (schedule.js, поле «К какой сделке») — то же, что «привязать сюда» в финансах сделки:
+  // список jobIds сделки, база (kp_save_deal_finance) сама уберёт выезд из другой сделки. off=true — отвязать.
+  async function bindJob(num,id,off){
+    num=String(num);id=String(id);
+    if(!canEdit())return {ok:false,msg:'нет доступа к финансам'};
+    if(!(await loadFinances(true)))return {ok:false,msg:'не удалось загрузить финансы, проверьте интернет'};
+    var q=findQuote(num);if(!q)return {ok:false,msg:'сделка '+num+' не найдена'};
+    if(!moneyAll&&String(q.responsible_name||'').trim()!==String((window.currentEmployeeData&&currentEmployeeData.name)||'').trim())return {ok:false,msg:'финансы сделки '+num+' вам закрыты'};
+    var f=fins[num]||{data:{},closed:false};f.data=f.data||{};
+    if(f.closed)return {ok:false,msg:'финансы сделки '+num+' закрыты'};
+    var j=jobById(id),o=j?jobOwner(j):'';
+    if(!off&&o&&o!==num&&fins[o]&&fins[o].closed)return {ok:false,msg:'выезд в сделке '+o+', финансы которой закрыты'};
+    if(!Array.isArray(f.data.jobIds))f.data.jobIds=compute(q,f).jobs.map(function(x){return String(x.id);});
+    if(off)f.data.jobIds=f.data.jobIds.filter(function(x){return x!==id;});
+    else if(f.data.jobIds.indexOf(id)<0)f.data.jobIds.push(id);
+    var res=await sb.rpc('kp_save_deal_finance',Object.assign(rpcAuthParams(),{p_num:num,p_data:payload(f.data)}));
+    if(res.error||(typeof rpcFailed==='function'&&rpcFailed(res)))return {ok:false,msg:(res.data&&res.data.message)||'не сохранено, проверьте интернет'};
+    f.updated_at=new Date().toISOString();fins[num]=f;
+    var mv=(res.data&&res.data.moved)||[];
+    mv.forEach(function(n){var x=fins[String(n)];if(x&&x.data&&Array.isArray(x.data.jobIds))x.data.jobIds=x.data.jobIds.filter(function(y){return y!==id;});});
+    ownCache=null;
+    if(typeof window.kpResultsRefresh==='function')window.kpResultsRefresh();
+    return {ok:true};
+  }
+
   function mName(m){if(!m)return 'без месяца';var M=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];return M[+m.slice(5,7)-1]+' '+m.slice(0,4);}
   async function finRecalc(){
     var my=cur;if(!my)return;
@@ -729,7 +754,7 @@
     return st==='done'||st==='prog'||!!(c.montageDate&&c.montageDate<=td);
   }
   window.finRecalc=finRecalc;window.finKeep=finKeep;
-  window.kpFin={load:loadFinances,compute:compute,taxReg:taxReg,taxCalc:taxCalc,TAX_MODES:TAX_MODES,itemNet:itemNet,partsOf:partsOf,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
+  window.kpFin={load:loadFinances,compute:compute,taxReg:taxReg,taxCalc:taxCalc,TAX_MODES:TAX_MODES,itemNet:itemNet,partsOf:partsOf,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,bindJob:bindJob,jobOwner:function(j){ownCache=null;return jobOwner(j);},canEdit:canEdit,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
   Object.assign(window,{openDealFinance:openDealFinance,closeDealFinance:closeDealFinance,finSet:finSet,finMaster:finMaster,finAdd:finAdd,finDel:finDel,
     finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finLinkJob:finLinkJob,finLinkHint:finLinkHint,finUnlink:finUnlink,finClose:finClose,finClosePart:finClosePart,finWhLinkFill:finWhLinkFill});
 })();

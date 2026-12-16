@@ -338,6 +338,8 @@
     }
 
     // «К какой сделке»: у клиента несколько сделок — без выбора не сохраняем ('' — «Ни к какой», запоминаем решение)
+    // поле пересчитываем по телефону, который стоит сейчас (вставили, подставил браузер, поменяли номер)
+    if(typeof window.schDealRefresh === 'function') window.schDealRefresh();
     var dBox = document.getElementById('schDealField'), dSel = document.getElementById('schDeal');
     var dealWant = (dBox && !dBox.hidden && dSel) ? dSel.value : null;
     if(dealWant==='?'){toast('Выберите, к какой сделке относится выезд, или «Ни к какой»','error');dSel.focus();return;}
@@ -460,6 +462,19 @@
         if(want && want !== was) r = await kpFin.bindJob(want, job.id);
         else if(!want && was) r = await kpFin.bindJob(was, job.id, true);
         return r && !r.ok ? r.msg : '';
+      }
+      // номер телефона сменили на другого клиента — выезд уходит из сделки прежнего клиента (если был привязан к ней)
+      var dg = function(p){ return String(p||'').replace(/\D/g,'').slice(-10); };
+      if(old && !job.quoteSnapshot && !job.serviceOf && dg(old.phone) !== dg(job.phone)){
+        await kpFin.load();
+        var own = kpFin.jobOwner(old) || '', oq = own ? kpFin.findQuote(own) : null;
+        var op = dg(oq && (oq.clientPhone || (oq.client && oq.client.phone)));
+        var ownF = own ? (kpFin.all()||{})[own] : null;   // только ручная привязка (список jobIds); по телефону выезд и так уйдёт сам
+        var manual = !!(ownF && ownF.data && Array.isArray(ownF.data.jobIds) && ownF.data.jobIds.map(String).indexOf(String(job.id)) > -1);
+        if(manual && op && op === dg(old.phone) && op !== dg(job.phone)){
+          var r3 = await kpFin.bindJob(own, job.id, true);
+          if(r3 && !r3.ok) return r3.msg;
+        }
       }
       var qn = !old && job.quoteSnapshot && job.quoteSnapshot.quoteNum ? String(job.quoteSnapshot.quoteNum) : '';
       if(qn){

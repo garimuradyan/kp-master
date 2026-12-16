@@ -4866,7 +4866,7 @@ input::placeholder, textarea::placeholder { color: var(--text3) !important; }
    KANBAN — телефоны и планшеты: вкладки стадий + список
    ═══════════════════════════════════════ */
 .kb-mobile{display:none}
-@media(max-width:1023px){
+@media(max-width:1199px){
   #kanban-board{display:none!important}
   .kb-mobile{display:block}
   .kbm-tabs{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 10px}
@@ -6954,3 +6954,43 @@ label{font-size:13px;font-weight:500;text-transform:none;letter-spacing:0}
 .pc-st,.pc-main{max-width:100%;white-space:normal;overflow-wrap:anywhere;border-radius:10px;vertical-align:middle}
 .pc-chips .pc-chl{white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%}
 .pc-askmode{margin:0 0 10px}
+
+/* ═══════════════════════════════════════
+   КАНБАН — вид (16.12.2026, «не понравился визуально»)
+   Колонка: цветная полоска стадии, сумма в шапке, «Нет сделок» в пустой.
+   Карточка: имя в 2 строки с переносом по слогам, ответственный — инициалы, сумма крупно.
+   До 1200 px — вкладки стадий (колонки уже 156 px не помещаются).
+   ═══════════════════════════════════════ */
+.kanban-wrap{gap:12px;align-items:stretch}
+.kanban-col{padding:0 10px 10px;border-radius:12px;border:1px solid var(--border);border-top:3px solid var(--kb-c,var(--accent));
+  background:color-mix(in srgb,var(--surface2) 88%,transparent);display:flex;flex-direction:column;min-width:0}
+.kanban-col-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 -10px 10px;padding:11px 12px 10px;
+  border-bottom:1px solid var(--border)}
+.kb-col-head{display:flex;flex-direction:column;gap:3px;min-width:0}
+.kanban-col-title{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kb-col-sum{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb-col-sum.is-zero{color:var(--text3);font-weight:500}
+.kanban-col-count{flex:0 0 auto;min-width:24px;text-align:center;line-height:18px;padding:1px 7px;background:var(--surface);color:var(--text2)}
+.kb-cards-wrap{flex:1 1 auto;min-height:64px}
+.kb-empty{border:1px dashed var(--border);border-radius:10px;padding:18px 8px;text-align:center;font-size:12px;color:var(--text3)}
+.kanban-card{border:1px solid var(--border);border-left:1px solid var(--border);box-shadow:0 1px 2px rgba(15,23,42,.05);padding:11px 12px;border-radius:10px}
+.kanban-card:hover{box-shadow:0 6px 18px -6px rgba(15,23,42,.18);border-color:color-mix(in srgb,var(--kb-c,var(--accent)) 45%,var(--border))}
+.kb-tags{margin-bottom:5px;line-height:1}
+.kanban-card-title{font-size:14px;font-weight:600;line-height:1.3;color:var(--text);margin-bottom:3px;
+  overflow-wrap:break-word;word-break:normal;-webkit-hyphens:auto;hyphens:auto}
+.kanban-card-sub{font-size:12px;line-height:1.35;color:var(--text2);overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.kanban-card-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-top:10px}
+.kb-amount{font-size:14px;font-weight:700;color:var(--text)}
+.kb-meta{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.kb-resp{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;max-width:none;padding:0;border-radius:50%;
+  font-size:10px;font-weight:700;letter-spacing:0;background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent);overflow:hidden}
+.kb-date{font-size:11px;color:var(--text3)}
+[data-theme="dark"] .kanban-col{background:color-mix(in srgb,var(--surface2) 92%,transparent)}
+[data-theme="dark"] .kanban-card{box-shadow:none}
+@media(max-width:1199px){
+  .kbm-head{text-transform:none;letter-spacing:0;font-size:13px}
+  .kbm-card{border-left:1px solid var(--border)}
+  .kbm-client{flex:1 1 auto;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+  .kbm-card .kbm-sum{flex:0 0 auto;max-width:none;overflow:visible;text-overflow:clip}
+}

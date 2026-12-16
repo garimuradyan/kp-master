@@ -3764,6 +3764,17 @@ var KB_COLS = [
 
 var KB_STATUS_MAP = {new:'new', sent:'sent', agree:'agree', wait:'agree', prog:'prog', done:'done', lost:'lost'};
 
+// Мягкие переносы для длинных русских слов (упрощённые правила П. Хмелёва): браузер на Windows не знает
+// русских переносов и рвёт «Константинопольск|ий» без дефиса. Вход — уже экранированный текст (esc).
+function kpHyph(s){
+  var x='[йьъ]', g='[аеёиоуыэюя]', c='[бвгджзклмнпрстфхцчшщ]', l='[а-яё]';
+  var R=[[x,l+l],[g+c,c+g],[c+g,c+g],[g+c,c+c+g],[g+c+c,c+c+g],[c+g,g+l]].map(function(p){return new RegExp('('+p[0]+')(?='+p[1]+')','gi');});
+  return String(s).replace(/[А-Яа-яЁё]{8,}/g,function(w){
+    R.forEach(function(re){w=w.replace(re,'$1­');});
+    // не отрывать одну букву в начале и в конце слова
+    return w.replace(/^([^­]?)­/,'$1').replace(/­([^­]?)$/,'$1');
+  });
+}
 // в колонке канбана — последние 150 сделок, остальные через поиск в «Сделках» (иначе на большой базе тормозит)
 var KB_SHOW = 150;
 function renderKanbanPage(){
@@ -3795,28 +3806,34 @@ function renderKanbanPage(){
       else if(h.equipment&&h.equipment.length) desc = h.equipment[0].name||'';
       var d = _quoteDate(h);
       var dateStr = isNaN(d)?'':d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
-      var resp = h.responsible_name ? '<span class="kb-resp">'+esc(h.responsible_name)+'</span>' : '';
+      // ответственный — инициалы в кружке (полное имя — при наведении), чтобы не обрезалось «Анна Смирн…»
+      var rn = String(h.responsible_name||'').trim();
+      var ini = rn.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w.charAt(0);}).join('').toUpperCase();
+      var resp = rn ? '<span class="kb-resp" title="'+esc(rn)+'">'+esc(ini)+'</span>' : '';
+      var name = h.clientName||'Клиент';
       return '<div class="kanban-card"'
         +' data-id="'+h.id+'"'
-        +' style="border-left-color:'+col.color+'"'
         +' data-kp-click="kbOpenCard(\''+kpJs(h.id)+'\')">'
-        +'<div class="kanban-card-title">'+esc(h.clientName||'Клиент')+(h.source==='lead'?' <span class="kb-lead">заявка</span>':'')+'</div>'
-        +(desc?'<div class="kanban-card-sub">'+esc(desc)+'</div>':'')
+        +(h.source==='lead'?'<div class="kb-tags"><span class="kb-lead">заявка</span></div>':'')
+        +'<div class="kanban-card-title" title="'+esc(name)+'">'+kpHyph(esc(name))+'</div>'
+        +(desc?'<div class="kanban-card-sub" title="'+esc(desc)+'">'+kpHyph(esc(desc))+'</div>':'')
         +'<div class="kanban-card-footer">'
-          +'<div style="display:flex;align-items:center;gap:5px">'+resp+'<span class="kb-date">'+dateStr+'</span></div>'
           +(h.total?'<span class="kb-amount">'+fmtMoney(h.total)+'</span>':'')
+          +'<span class="kb-meta">'+resp+'<span class="kb-date">'+dateStr+'</span></span>'
         +'</div>'
       +'</div>';
     }).join('');
 
     return '<div class="kanban-col" id="kbcol-'+col.id+'" data-col="'+col.id+'" data-title="'+esc(col.title)+'" style="--kb-c:'+col.color+'">'
       +'<div class="kanban-col-header">'
-        +'<span class="kanban-col-title" style="color:'+col.color+'">'+col.title+'</span>'
+        +'<div class="kb-col-head">'
+          +'<span class="kanban-col-title" style="color:'+col.color+'">'+col.title+'</span>'
+          +'<span class="kb-col-sum'+(total?'':' is-zero')+'">'+(total?fmtMoney(total):'0 ₽')+'</span>'
+        +'</div>'
         +'<span class="kanban-col-count">'+cards.length+'</span>'
       +'</div>'
-      +'<div class="kb-cards-wrap" data-col="'+col.id+'">'+cardsHTML+'</div>'
+      +'<div class="kb-cards-wrap" data-col="'+col.id+'">'+(cardsHTML||'<div class="kb-empty">Нет сделок</div>')+'</div>'
       +(cards.length>KB_SHOW?'<div class="kb-more">ещё '+(cards.length-KB_SHOW)+' — ищите в «Сделках»</div>':'')
-      +'<div class="kb-col-footer">'+(total?fmtMoney(total):'')+'</div>'
     +'</div>';
   }).join('');
   _initKanbanSortable();
@@ -3858,8 +3875,8 @@ function _renderKanbanMobile(colCards, fmtMoney){
     var menu = open ? '<div class="kbm-menu">'+KB_COLS.filter(function(c){return c.id!==stage.id;}).map(function(c){
       return '<button class="kbm-move-to" style="--kb-c:'+c.color+'" data-kp-click="event.stopPropagation();kbSetStatus(\''+kpJs(h.id)+'\',\''+kpJs(c.id)+'\')">'+esc(c.title)+'</button>';
     }).join('')+'</div>' : '';
-    return '<div class="kbm-card" style="border-left-color:'+stage.color+'" data-kp-click="kbOpenCard(\''+kpJs(h.id)+'\')">'
-      +'<div class="kbm-row"><span class="kbm-client">'+esc(h.clientName||'Клиент')+'</span>'+(h.total?'<span class="kbm-sum">'+fmtMoney(h.total)+'</span>':'')+'</div>'
+    return '<div class="kbm-card" data-kp-click="kbOpenCard(\''+kpJs(h.id)+'\')">'
+      +'<div class="kbm-row"><span class="kbm-client">'+kpHyph(esc(h.clientName||'Клиент'))+'</span>'+(h.total?'<span class="kbm-sum">'+fmtMoney(h.total)+'</span>':'')+'</div>'
       +(desc?'<div class="kbm-desc">'+esc(desc)+'</div>':'')
       +'<div class="kbm-row"><span class="kbm-meta">'+esc(meta)+'</span>'
       +(kpCanEditKP()?'<button class="kbm-move" data-kp-click="event.stopPropagation();kbToggleMove(\''+kpJs(h.id)+'\')">Стадия '+(open?'▴':'▾')+'</button>':'')+'</div>'

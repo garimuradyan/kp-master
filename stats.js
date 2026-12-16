@@ -5,7 +5,7 @@
 (function(){
   'use strict';
 
-  var CH_URL='https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+  var CH_URL='https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js';
   var chLoad=null, charts={}, finAsked=false, hotOpen='';
   var MN=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
   var ST=[['new','Новые','#6366f1'],['sent','КП отправлено','#06b6d4'],['agree','Согласование','#f59e0b'],['prog','В работе','#fb6340'],['done','Выполнено','#10b981'],['lost','Отказ','#94a3b8']];
@@ -58,7 +58,7 @@
   function loadChart(){
     if(window.Chart)return Promise.resolve(true);
     if(chLoad)return chLoad;
-    chLoad=new Promise(function(ok){var s=document.createElement('script');s.src=CH_URL;s.integrity='sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4';s.crossOrigin='anonymous';s.async=true;
+    chLoad=new Promise(function(ok){var s=document.createElement('script');s.src=CH_URL;s.integrity='sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE';s.crossOrigin='anonymous';s.async=true;
       s.onload=function(){ok(true);};s.onerror=function(){chLoad=null;ok(false);};document.head.appendChild(s);});
     return chLoad;
   }

@@ -69,14 +69,14 @@
     c.innerHTML = '<div class="card-title">Мой маршрут на ' + E(d2(d)) + '</div>' + (list.length ?
       list.map(function (j, i) { return row(j, i, true); }).join('') +
       (list.length > 1 ? link(yaRoute(list.map(addr)), kpIco('map') + ' Весь день в Яндекс Картах', 'btn btn-ghost btn-sm sch-map-all') : '')
-      : '<div class="fin-muted fin-small">В этот день выездов с адресом нет</div>');
+      : '<div class="fin-muted fin-small">В этот день выездов с адресом нет. Выберите в календаре день с выездами — здесь появится маршрут каждого мастера в Яндекс Картах и кнопки «Яндекс» / «2ГИС» у каждого адреса.</div>');
   }
 
   function drawStaff(c) {
     var d = day(), list = dayJobs(d), by = {}, order = [];
     list.forEach(function (j) { var m = j.assigned_master || 'Без мастера'; if (!by[m]) { by[m] = []; order.push(m); } by[m].push(j); });
     var html = '<div class="card-title">Маршруты на ' + E(d2(d)) + '</div>';
-    if (!list.length) html += '<div class="fin-muted fin-small">В этот день выездов с адресом нет</div>';
+    if (!list.length) html += '<div class="fin-muted fin-small">В этот день выездов с адресом нет. Выберите в календаре день с выездами — здесь появится маршрут мастеров в Яндекс Картах и кнопки «Яндекс» / «2ГИС» у каждого адреса.</div>';
     order.forEach(function (m) {
       var g = by[m];
       html += '<div class="sch-map-m"><span class="sch-map-who"><b>' + E(m) + '</b> · ' + g.length + ' ' + plural(g.length) + '</span>' +

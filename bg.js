@@ -9,10 +9,10 @@
     contacts: 'contacts',
     schedule: 'schedule', tasks: 'tasks', mysalary: 'results', calls: 'calls', chats: 'chats',
     service: 'service', warehouse: 'warehouse', catalog: 'catalog', files: 'files',
-    employees: 'employees', settings: 'settings', analytics: 'analytics', about: 'about', learn: 'about',
+    employees: 'employees', settings: 'settings', analytics: 'analytics', about: 'about', learn: 'learn',
     accountant: 'results', master: 'master'
   };
-  var VER = '3';
+  var VER = '4';
   function set(name) {
     var b = document.body; if (!b) return;
     var img = MAP[name];

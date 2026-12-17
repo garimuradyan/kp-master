@@ -323,8 +323,6 @@
     };
     if(quoteSnapshot) job.quoteSnapshot = quoteSnapshot;
     if(old && old.field) job.field = old.field;
-    // координаты для карты (шаг 11г) — пока адрес тот же
-    if(old && old.geo && String(old.address||'').trim() === String(job.address||'').trim()) job.geo = old.geo;
     // кто создал выезд — ему уходит «Осмотр готов», если у выезда нет сделки с ответственным
     job.createdBy = (old && old.createdBy) || (window.currentEmployeeData && currentEmployeeData.name) || (typeof kpOwnerName==='function' ? kpOwnerName() : '') || '';
     if(!job.date){toast('Выберите дату','error');return;}

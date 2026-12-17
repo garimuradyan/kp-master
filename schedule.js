@@ -657,12 +657,14 @@
     var date = parseDateKey(scheduleSelectedDate);
     if(title) title.innerHTML = '<span class="icon">' + kpIco('briefcase') + '</span> '+date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
     var masterFilter = getScheduleFilter();
+    // добавлять выезды — те же роли, что видят кнопку «+ Добавить выезд» вверху (директор, админ, менеджер)
+    var topAdd = document.getElementById('scheduleAddBtn'), canAdd = !!topAdd && topAdd.style.display !== 'none';
     var jobs = scheduleJobs.filter(function(j){
       if(j.date !== scheduleSelectedDate) return false;
       if(masterFilter && j.assigned_master !== masterFilter) return false;
       return true;
     }).sort(function(a,b){return (a.start||'').localeCompare(b.start||'');});
-    if(!jobs.length){list.innerHTML='<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">' + kpIco('inbox', 40) + '</div><p>На этот день выездов нет</p><button class="btn btn-primary btn-sm" data-kp-click="openScheduleModal()">+ Добавить</button></div>';return;}
+    if(!jobs.length){list.innerHTML='<div class="empty-state" style="padding:30px 10px"><div class="empty-icon">' + kpIco('inbox', 40) + '</div><p>На этот день выездов нет</p>'+(canAdd?'<button class="btn btn-primary btn-sm" data-kp-click="openScheduleModal()">+ Добавить выезд</button>':'')+'</div>';return;}
     list.innerHTML = jobs.map(function(j){
       var visitType = j.visitType || visitTypeFromLegacy(j.status);
       var typeLabel = visitType !== 'one_stage' ? (VISIT_LABELS[visitType] || 'Выезд') : '';
@@ -689,7 +691,7 @@
             + '</div>';
         })()+ 
         '</div></div>';
-    }).join('');
+    }).join('') + (canAdd ? '<div class="sch-day-add"><button class="btn btn-ghost btn-sm" data-kp-click="openScheduleModal()">+ Добавить выезд</button></div>' : '');
   }
 
   function makeQuoteSnapshot(){

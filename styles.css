@@ -1960,7 +1960,7 @@ thead th:nth-child(4){
 .auth-field-label{display:block;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;color:#525252;margin-bottom:6px}
 .auth-divider-line{height:1px;background:#e5e5e5;margin:20px 0}
 .auth-tg-note{font-size:13px;color:#737373;line-height:1.5;text-align:center}
-.auth-tg-note a{color:#0891b2;text-decoration:none}
+.auth-tg-note a{color:var(--accent);text-decoration:none}
 .auth-tg-note a:hover{text-decoration:underline}
 .auth-features-list{margin-top:16px;display:flex;flex-direction:column;gap:8px}
 .auth-feature-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #e5e5e5;border-radius:8px;min-height:44px}
@@ -6723,6 +6723,7 @@ button.ld-cell{cursor:pointer}
 .rv-off{color:var(--border,#d1d5db)}
 .rv-bad{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .rv-bad>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sch-day-add{display:flex;justify-content:center;padding:10px 0 2px}
 .sch-pick-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:6px}
 .sch-pick-row[hidden]{display:none}
 

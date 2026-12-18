@@ -7161,3 +7161,62 @@ body.dark .lr-strip,[data-theme="dark"] .lr-strip{background:#3a3110;border-colo
 .res-reg td .res-badge{white-space:normal}
 .res-reg td.ta-r,.res-reg th.ta-r{white-space:nowrap}
 @media(min-width:768px){.res-reg td:nth-child(2){min-width:110px}.res-reg td:last-child{min-width:120px}}
+/* ===== ОФОРМЛЕНИЕ: иконки меню (3 вида) и окно «Оформление» — uistyle.js, migration_68 ===== */
+.sidebar-nav-item .kp-ni{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;opacity:.8;transition:opacity .15s}
+.sidebar-nav-item.active .kp-ni,.sidebar-nav-item:hover .kp-ni{opacity:1}
+.sidebar-nav-item .kp-ni svg,.kp-ap-smp .kp-ni svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;opacity:1!important}
+.kp-ic-1 .sidebar-nav-item .kp-ni svg .f,.kp-ap-s1 .kp-ni svg .f{fill:none}
+.kp-ic-2 .sidebar-nav-item .kp-ni svg,.kp-ap-s2 .kp-ni svg{stroke-width:1.6}
+.kp-ic-2 .sidebar-nav-item .kp-ni svg .f,.kp-ap-s2 .kp-ni svg .f{fill:#60a5fa;fill-opacity:.35}
+.kp-ic-2 .sidebar-nav-item.active .kp-ni svg .f{fill-opacity:.5}
+.kp-ic-3 .sidebar-nav-item .kp-ni,.kp-ap-s3 .kp-ni{width:26px;height:26px;border-radius:8px;opacity:1;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.kp-ic-3 .sidebar-nav-item .kp-ni svg,.kp-ap-s3 .kp-ni svg{width:15px;height:15px;stroke:#fff;stroke-width:2}
+.kp-ic-3 .sidebar-nav-item .kp-ni svg .f,.kp-ap-s3 .kp-ni svg .f{fill:none}
+.kp-ic-3 .sidebar-nav-item .kp-ni.g-sales,.kp-ap-s3 .kp-ni.g-sales{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.kp-ic-3 .sidebar-nav-item .kp-ni.g-comm,.kp-ap-s3 .kp-ni.g-comm{background:linear-gradient(135deg,#14b8a6,#0d9488)}
+.kp-ic-3 .sidebar-nav-item .kp-ni.g-work,.kp-ap-s3 .kp-ni.g-work{background:linear-gradient(135deg,#fb923c,#ea580c)}
+.kp-ic-3 .sidebar-nav-item .kp-ni.g-money,.kp-ap-s3 .kp-ni.g-money{background:linear-gradient(135deg,#34d399,#059669)}
+.kp-ic-3 .sidebar-nav-item .kp-ni.g-stock,.kp-ap-s3 .kp-ni.g-stock{background:linear-gradient(135deg,#a78bfa,#7c3aed)}
+.kp-ic-3 .sidebar-nav-item .kp-ni.g-company,.kp-ap-s3 .kp-ni.g-company{background:linear-gradient(135deg,#94a3b8,#475569)}
+
+.kp-ap-ov{position:fixed;inset:0;z-index:3000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.kp-ap-ov[hidden]{display:none}
+.kp-ap-box{width:560px;max-width:100%;max-height:100%;overflow:auto;background:var(--surface);color:var(--text);border-radius:18px;box-shadow:0 24px 60px rgba(15,23,42,.3)}
+.kp-ap-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 24px 4px}
+.kp-ap-title{font-size:18px;font-weight:600;min-width:0}
+.kp-ap-x{width:32px;height:32px;flex:none;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.kp-ap-x:hover{background:var(--surface2)}
+.kp-ap-body{padding:4px 24px 8px}
+.kp-ap-lbl{font-size:13px;font-weight:600;color:var(--text2);margin:16px 0 8px}
+.kp-ap-grid{display:grid;gap:10px}
+.kp-ap-two{grid-template-columns:1fr 1fr}
+.kp-ap-three{grid-template-columns:1fr 1fr 1fr}
+.kp-ap-opt{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:10px;cursor:pointer;min-width:0;transition:border-color .15s,box-shadow .15s}
+.kp-ap-opt:hover{border-color:#93c5fd}
+.kp-ap-opt.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+.kp-ap-ok{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;line-height:1;display:none;align-items:center;justify-content:center;z-index:1}
+.kp-ap-opt.sel .kp-ap-ok{display:flex}
+.kp-ap-txt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.kp-ap-name{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.kp-ap-sub{font-size:12px;color:var(--text3);overflow-wrap:anywhere}
+.kp-ap-tag{font-size:11px;font-weight:600;color:#1d4ed8;background:#dbeafe;border-radius:6px;padding:1px 6px;margin:2px 0}
+[data-theme="dark"] .kp-ap-tag{background:rgba(59,130,246,.25);color:#bfdbfe}
+.kp-ap-smp{height:60px;border-radius:9px;background:linear-gradient(180deg,#0f172a,#1e3a5f);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;justify-items:center;padding:0 4px;color:rgba(255,255,255,.9)}
+.kp-ap-th{height:60px;border-radius:9px;border:1px solid var(--border);display:flex;overflow:hidden}
+.kp-ap-th .a{width:30%;padding:7px 6px;display:flex;flex-direction:column;gap:5px}
+.kp-ap-th .a i{display:block;height:5px;border-radius:3px}
+.kp-ap-th .b{flex:1;padding:8px;display:flex;flex-direction:column;gap:6px}
+.kp-ap-th .b i{display:block;height:12px;border-radius:4px}
+.kp-ap-th-l{background:#f4f6f9}.kp-ap-th-l .a{background:linear-gradient(180deg,#0f172a,#1e3a5f)}.kp-ap-th-l .a i{background:rgba(255,255,255,.35)}.kp-ap-th-l .a i:first-child{background:#60a5fa}.kp-ap-th-l .b i{background:#fff;border:1px solid #e3e8f0}
+.kp-ap-th-d{background:#0f0f0f;border-color:#2e2e2e}.kp-ap-th-d .a{background:linear-gradient(180deg,#0f172a,#1e3a5f)}.kp-ap-th-d .a i{background:rgba(255,255,255,.3)}.kp-ap-th-d .a i:first-child{background:#60a5fa}.kp-ap-th-d .b i{background:#171717;border:1px solid #2e2e2e}
+.kp-ap-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px 20px;margin-top:12px;border-top:1px solid var(--border)}
+.kp-ap-note{font-size:12px;color:var(--text3);line-height:1.45;min-width:0}
+.kp-ap-foot .btn{flex:none}
+@media(max-width:560px){
+  .kp-ap-ov{align-items:flex-end;padding:0}
+  .kp-ap-box{border-radius:20px 20px 0 0;max-height:92%}
+  .kp-ap-head{padding:18px 16px 4px}.kp-ap-body{padding:4px 16px 8px}.kp-ap-foot{padding:14px 16px 18px;flex-direction:column;align-items:stretch}
+  .kp-ap-three{grid-template-columns:1fr}
+  .kp-ap-three .kp-ap-opt{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);column-gap:12px;align-items:center}
+  .kp-ap-foot .btn{width:100%}
+}

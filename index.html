@@ -13,13 +13,13 @@
 <meta name="apple-mobile-web-app-title" content="КП Мастер"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/ https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/ https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/ https://cdn.jsdelivr.net/npm/chart.js@4.6.3/ https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/ https://cdn.sheetjs.com/xlsx-0.20.3/; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/ https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: data: https://jjfkkvjkjnenwyuiznzv.supabase.co wss://jjfkkvjkjnenwyuiznzv.supabase.co https://shwqnjnojvfpllsqrzph.supabase.co wss://shwqnjnojvfpllsqrzph.supabase.co https://api.kpmaster.online https://late-wildflower-7e0e.gari1998vedimail-ru.workers.dev https://cloud-api.yandex.net https://*.yandex.net https://*.yandex.ru https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:8787 http://127.0.0.1:8787; worker-src 'self' blob:; frame-src 'self' blob: data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"/>
 <meta name="referrer" content="strict-origin-when-cross-origin"/>
-<script src="./boot.js?v=152"></script>
-<script src="./kpon.js?v=152"></script>
+<script src="./boot.js?v=153"></script>
+<script src="./kpon.js?v=153"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js" integrity="sha384-DgmC6Xe2bSN2WjTDXzWYbUbxyhNP+NNkGDR/g78pCXV7E7rcVTGxVg0uIVCUUcBc" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/js/intlTelInput.min.js" integrity="sha384-C0wxawpL8iEohCAOOjdbzxKwHHdHaSVXfk2BLzieSCAeRtwCEP4TLxvERBEzwD+V" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/css/intlTelInput.css" integrity="sha384-cdfJPdk8yymKfWslv84TgJCwYPF/zuI2UweX7LmdwgugXY5OQ45HPhZ2r0RoiLQe" crossorigin="anonymous"/>
-<link href="./styles.css?v=152" rel="stylesheet"/>
+<link href="./styles.css?v=153" rel="stylesheet"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"/></head>
 <body>
@@ -495,9 +495,9 @@
       <svg class="sidebar-profile-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 10 8 6 12 10"/></svg>
     </div>
     <div class="sidebar-profile-menu" id="sidebarProfileMenu" style="display:none">
-      <button class="sidebar-profile-menu-item" data-kp-click="toggleTheme()">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M14.5 10.07A6.5 6.5 0 0 1 5.93 1.5a6.5 6.5 0 1 0 8.57 8.57z"/></svg>
-        <span id="sidebarThemeLabel">Тёмная тема</span>
+      <button class="sidebar-profile-menu-item" data-kp-click="kpAppearOpen()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><circle cx="6.5" cy="12.5" r="1.2"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg>
+        <span>Оформление</span>
       </button>
       <button class="sidebar-profile-menu-item danger" data-kp-click="closeSidebar();doLogout()">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3"/><polyline points="7 11 11 8 7 5"/><line x1="11" y1="8" x2="1" y2="8"/></svg>
@@ -2005,50 +2005,51 @@
 </div>
 </div>
 
-<script src="./page.js?v=152"></script>
-<script defer="True" src="./icons.js?v=152"></script>
-<script defer="True" src="./app.js?v=152"></script>
-<script defer="True" src="./documentTemplates.js?v=152"></script>
-<script defer="True" src="./documents.js?v=152"></script>
-<script defer="True" src="./pdfsave.js?v=152"></script>
-<script defer="True" src="./schedule.js?v=152"></script>
-<script defer="True" src="./catalog.js?v=152"></script>
-<script defer="True" src="./inventory.js?v=152"></script>
-<script defer="True" src="./finance.js?v=152"></script>
-<script defer="True" src="./acct.js?v=152"></script>
-<script defer="True" src="./results.js?v=152"></script>
-<script defer="True" src="./disk.js?v=152"></script>
-<script defer="True" src="./field.js?v=152"></script>
-<script defer="True" src="./cash.js?v=152"></script>
-<script defer="True" src="./survey.js?v=152"></script>
-<script defer="True" src="./warranty.js?v=152"></script>
-<script defer="True" src="./map.js?v=152"></script>
-<script defer="True" src="./load.js?v=152"></script>
-<script defer="True" src="./reviews.js?v=152"></script>
-<script defer="True" src="./confirm.js?v=152"></script>
-<script defer="True" src="./procure.js?v=152"></script>
-<script defer="True" src="./salary.js?v=152"></script>
-<script defer="True" src="./service.js?v=152"></script>
-<script defer="True" src="./leads.js?v=152"></script>
-<script defer="True" src="./calls.js?v=152"></script>
-<script defer="True" src="./chats.js?v=152"></script>
-<script defer="True" src="./c1.js?v=152"></script>
-<script defer="True" src="./audit.js?v=152"></script>
-<script defer="True" src="./onboard.js?v=152"></script>
-<script defer="True" src="./help.js?v=152"></script>
-<script defer="True" src="./learn.js?v=152"></script>
-<script defer="True" src="./news.js?v=152"></script>
-<script defer="True" src="./billing.js?v=152"></script>
-<script defer="True" src="./support.js?v=152"></script>
-<script defer="True" src="./perms.js?v=152"></script>
-<script defer="True" src="./stats.js?v=152"></script>
-<script defer="True" src="./bg.js?v=152"></script>
-<script defer="True" src="./clientorg.js?v=152"></script>
-<script defer="True" src="./kpview.js?v=152"></script>
-<script defer="True" src="./navgroups.js?v=152"></script>
-<script defer="True" src="./journal.js?v=152"></script>
-<script defer="True" src="./notify.js?v=152"></script>
-<script defer="True" src="./mobile.js?v=152"></script>
-<script src="./landing.js?v=152"></script>
+<script src="./page.js?v=153"></script>
+<script defer="True" src="./icons.js?v=153"></script>
+<script defer="True" src="./app.js?v=153"></script>
+<script defer="True" src="./documentTemplates.js?v=153"></script>
+<script defer="True" src="./documents.js?v=153"></script>
+<script defer="True" src="./pdfsave.js?v=153"></script>
+<script defer="True" src="./schedule.js?v=153"></script>
+<script defer="True" src="./catalog.js?v=153"></script>
+<script defer="True" src="./inventory.js?v=153"></script>
+<script defer="True" src="./finance.js?v=153"></script>
+<script defer="True" src="./acct.js?v=153"></script>
+<script defer="True" src="./results.js?v=153"></script>
+<script defer="True" src="./disk.js?v=153"></script>
+<script defer="True" src="./field.js?v=153"></script>
+<script defer="True" src="./cash.js?v=153"></script>
+<script defer="True" src="./survey.js?v=153"></script>
+<script defer="True" src="./warranty.js?v=153"></script>
+<script defer="True" src="./map.js?v=153"></script>
+<script defer="True" src="./load.js?v=153"></script>
+<script defer="True" src="./reviews.js?v=153"></script>
+<script defer="True" src="./confirm.js?v=153"></script>
+<script defer="True" src="./procure.js?v=153"></script>
+<script defer="True" src="./salary.js?v=153"></script>
+<script defer="True" src="./service.js?v=153"></script>
+<script defer="True" src="./leads.js?v=153"></script>
+<script defer="True" src="./calls.js?v=153"></script>
+<script defer="True" src="./chats.js?v=153"></script>
+<script defer="True" src="./c1.js?v=153"></script>
+<script defer="True" src="./audit.js?v=153"></script>
+<script defer="True" src="./onboard.js?v=153"></script>
+<script defer="True" src="./help.js?v=153"></script>
+<script defer="True" src="./learn.js?v=153"></script>
+<script defer="True" src="./news.js?v=153"></script>
+<script defer="True" src="./billing.js?v=153"></script>
+<script defer="True" src="./support.js?v=153"></script>
+<script defer="True" src="./perms.js?v=153"></script>
+<script defer="True" src="./stats.js?v=153"></script>
+<script defer="True" src="./bg.js?v=153"></script>
+<script defer="True" src="./clientorg.js?v=153"></script>
+<script defer="True" src="./kpview.js?v=153"></script>
+<script defer="True" src="./navgroups.js?v=153"></script>
+<script defer="True" src="./journal.js?v=153"></script>
+<script defer="True" src="./notify.js?v=153"></script>
+<script defer="True" src="./mobile.js?v=153"></script>
+<script defer="True" src="./uistyle.js?v=153"></script>
+<script src="./landing.js?v=153"></script>
 </body>
 </html>

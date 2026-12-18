@@ -3286,9 +3286,10 @@ function applyRoleDataFilters(){
     }
   }
   // График — скрыть кнопку "+ Добавить выезд" для бухгалтера, складовщика и мастера
+  // (вход по ключу владельца — роль superadmin — это директор: kpNormRole)
   var addBtn = document.getElementById('scheduleAddBtn');
   if(addBtn){
-    var canAddSchedule = (role === 'director' || role === 'manager' || role === 'admin');
+    var nr = kpNormRole(role), canAddSchedule = (nr === 'director' || nr === 'manager' || nr === 'admin');
     addBtn.style.display = canAddSchedule ? '' : 'none';
   }
 }

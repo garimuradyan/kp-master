@@ -117,23 +117,26 @@
     if(typeof loadCatalogFromServer==='function')await loadCatalogFromServer();
     if(!okF){r.innerHTML='<div class="wh-empty">Не удалось загрузить финансы. Проверьте интернет.</div>';return;}
     if(tab!=='deals'&&tab!=='cash')await loadPayroll(true);
-    if(tab==='company'||tab==='tax'){await loadPayroll(true);await loadExpenses(true);}
+    if(tab==='company'||tab==='tax'||tab==='close'){await loadPayroll(true);await loadExpenses(true);}
+    if(canPayEdit()&&window.kpAcct)await kpAcct.load(true);
     draw();
   }
   function draw(){
     var r=root();if(!r)return;
     if(tab==='cash'&&!(canPayEdit()&&window.kpCashDraw))tab='deals';
-    if(tab==='cash'){var tb=[['deals','Сделки'],['money','Деньги'],['pay','Зарплата']];if(isBoss())tb.push(['company','Компания']);tb.push(['cash','Деньги у мастеров']);tb.push(['tax','Налог <span class="beta-tag beta-tag-nav">Beta</span>']);tb.push(['recon','Сверка <span class="beta-tag beta-tag-nav">Beta</span>']);
+    if(tab==='cash'){var tb=[['deals','Сделки'],['money','Деньги'],['pay','Зарплата']];if(isBoss())tb.push(['company','Компания']);tb.push(['cash','Деньги у мастеров']);tb.push(['tax','Налог <span class="beta-tag beta-tag-nav">Beta</span>']);tb.push(['recon','Сверка <span class="beta-tag beta-tag-nav">Beta</span>']);if(window.kpAcct)tb.push(['close','Закрытие месяца <span class="beta-tag beta-tag-nav">Beta</span>']);
       r.innerHTML='<div class="res-top"><div class="wh-tabs">'+tb.map(function(t){return '<button class="wh-tab'+(t[0]===tab?' on':'')+'" data-kp-click="resTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div></div><div id="cashRoot"></div>';
       kpCashDraw(document.getElementById('cashRoot'));return;}
-    var ms=tab==='money'||tab==='tax'?payMonths():months();if(ms.indexOf(month)<0){ms.unshift(month);ms.sort().reverse();}
+    var ms=tab==='money'||tab==='tax'||tab==='close'?payMonths():months();if(ms.indexOf(month)<0){ms.unshift(month);ms.sort().reverse();}
     var tabs=[['deals','Сделки'],['money','Деньги'],['pay',isManager()?'Моя зарплата':'Зарплата']];if(isBoss())tabs.push(['company','Компания']);if(canPayEdit()&&window.kpCashDraw)tabs.push(['cash','Деньги у мастеров']);
-    if(canPayEdit()){tabs.push(['tax','Налог <span class="beta-tag beta-tag-nav">Beta</span>']);tabs.push(['recon','Сверка <span class="beta-tag beta-tag-nav">Beta</span>']);}
+    if(canPayEdit()){tabs.push(['tax','Налог <span class="beta-tag beta-tag-nav">Beta</span>']);tabs.push(['recon','Сверка <span class="beta-tag beta-tag-nav">Beta</span>']);if(window.kpAcct)tabs.push(['close','Закрытие месяца <span class="beta-tag beta-tag-nav">Beta</span>']);}
     if(!tabs.some(function(t){return t[0]===tab;}))tab='deals';
     var top='<div class="res-top"><select class="emp-input res-month" data-kp-change="resSetMonth(this.value)" aria-label="Месяц">'+ms.map(function(m){return '<option value="'+m+'"'+(m===month?' selected':'')+'>'+mLabel(m)+'</option>';}).join('')+'</select>'+
-      '<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===tab?' on':'')+'" data-kp-click="resTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'+(tab==='deals'?expBtn('resExportDeals'):tab==='money'?expBtn('resExportMoney'):tab==='pay'?expBtn('resExportPay'):tab==='tax'?expBtn('resExportTax'):'')+'</div>';
+      '<div class="wh-tabs">'+tabs.map(function(t){return '<button class="wh-tab'+(t[0]===tab?' on':'')+'" data-kp-click="resTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>'+(tab==='deals'?expBtn('resExportDeals'):tab==='money'?expBtn('resExportMoney'):tab==='pay'?expBtn('resExportPay'):tab==='tax'?expBtn('resExportTax'):tab==='close'?'<button class="btn btn-primary btn-sm res-exp" data-kp-click="resExportPack()">'+EXP_ICO+' Пакет за месяц</button>':'')+'</div>';
     if(tab==='recon')top=top.replace(/<select class="emp-input res-month"[\s\S]*?<\/select>/,'');
-    var body=tab==='deals'?drawDeals():tab==='money'?drawMoney():tab==='pay'?drawPay():tab==='tax'?drawTax():tab==='recon'?drawRecon():drawCompany();
+    var body=tab==='deals'?drawDeals():tab==='money'?drawMoney():tab==='pay'?drawPay():tab==='tax'?drawTax():tab==='recon'?drawRecon():tab==='close'?drawClose():drawCompany();
+    var cl=window.kpAcct&&canPayEdit()&&(tab==='money'||tab==='pay'||tab==='company')?kpAcct.closedOf(month):null;
+    if(cl)body='<div class="res-note res-locked">'+lockIco()+' '+E(mLabel(month))+' закрыт'+(cl.by?' · '+E(cl.by):'')+'. Оплаты, расходы и зарплату этого месяца менять нельзя — открыть месяц может директор во вкладке «Закрытие месяца».</div>'+body;
     r.innerHTML=top+body;
   }
   function tile(lbl,val,cls,sub){return '<div class="res-tile"><div class="res-tile-l">'+lbl+'</div><div class="res-tile-v '+(cls||'')+'">'+val+'</div>'+(sub?'<div class="res-tile-s">'+sub+'</div>':'')+'</div>';}
@@ -196,8 +199,9 @@
     var id=e.id;
     var adj=edit?'<div class="res-adj">'+['bonus:Премия','deduction:Вычет','advance:Аванс'].map(function(x){var k=x.split(':');
         return '<label><span>'+k[1]+'</span><input class="fin-in" type="number" min="0" step="1" value="'+(p.adj[k[0]]||'')+'" placeholder="0" data-kp-input="resAdj(\''+kpJs(id)+'\',\''+k[0]+'\',this.value)"/></label>';}).join('')+
-        '<label class="res-adj-note"><span>Комментарий</span><input class="fin-in" maxlength="120" value="'+E(p.adj.note||'')+'" data-kp-input="resAdj(\''+kpJs(id)+'\',\'note\',this.value)"/></label></div>'
-      :((p.bonus?'<div class="fin-row"><span>Премия</span><span>+'+money(p.bonus)+'</span></div>':'')+(p.ded?'<div class="fin-row"><span>Вычет</span><span>−'+money(p.ded)+'</span></div>':'')+(p.adv?'<div class="fin-row"><span>Аванс выплачен</span><span>−'+money(p.adv)+'</span></div>':'')+(p.adj.note?'<div class="fin-muted fin-small">'+E(p.adj.note)+'</div>':''));
+        '<label class="res-adj-note"><span>Комментарий</span><input class="fin-in" maxlength="120" value="'+E(p.adj.note||'')+'" data-kp-input="resAdj(\''+kpJs(id)+'\',\'note\',this.value)"/></label>'+
+        '<label class="res-adj-date"><span>Дата выплаты</span><input class="fin-in" type="date" value="'+E(p.adj.paidAt||'')+'" data-kp-change="resAdj(\''+kpJs(id)+'\',\'paidAt\',this.value)"/></label></div>'
+      :((p.bonus?'<div class="fin-row"><span>Премия</span><span>+'+money(p.bonus)+'</span></div>':'')+(p.ded?'<div class="fin-row"><span>Вычет</span><span>−'+money(p.ded)+'</span></div>':'')+(p.adv?'<div class="fin-row"><span>Аванс выплачен</span><span>−'+money(p.adv)+'</span></div>':'')+(p.adj.note?'<div class="fin-muted fin-small">'+E(p.adj.note)+'</div>':'')+(p.adj.paidAt?'<div class="fin-row"><span>Выплачено</span><span>'+fullDate(p.adj.paidAt)+'</span></div>':''));
     var termsHtml=editTerms===id?termsForm(e,t):'';
     var noTerms=!isM&&!p.base&&!(t.tiers||[]).length?'<div class="fin-muted fin-small">Условия оплаты не заданы</div>':'';
     return '<div class="res-card res-pay"><div class="res-pay-h"><div><b>'+E(e.name)+'</b><div class="fin-muted fin-small">'+E(lbl)+'</div></div>'+
@@ -233,8 +237,10 @@
       '<div class="fin-row"><span class="fin-muted">ЗП мастеров уже вычтена в сделках</span><span class="fin-muted">'+money(rows.reduce(function(s,p){return s+p.masterPay;},0))+'</span></div>'+
       '<div class="fin-row"><span>Общие расходы</span><span class="res-neg" id="resExpSum">−'+money(expSum)+'</span></div>'+
       '<div class="fin-row fin-strong res-topay"><span>Чистая прибыль</span><span class="'+(net>=0?'res-pos':'res-neg')+'" id="resNet">'+money(net)+'</span></div></div>';
-    html+='<div class="res-card"><h4>Общие расходы</h4><div class="fin-muted fin-small">Аренда, реклама, связь и т. п. На сделки и зарплаты не влияют.</div><div id="resExpList">'+
-      items.map(function(x,i){return '<div class="fin-line"><input class="fin-in" maxlength="80" placeholder="Статья" value="'+E(x.name||'')+'" data-kp-input="resExpSet('+i+',\'name\',this.value)"/><input class="fin-in" type="number" min="0" step="1" placeholder="0" value="'+(x.amount||'')+'" data-kp-input="resExpSet('+i+',\'amount\',this.value)"/><button class="fin-x" data-kp-click="resExpDel('+i+')" aria-label="Удалить">×</button></div>';}).join('')+
+    html+='<div class="res-card"><h4>Общие расходы</h4><div class="fin-muted fin-small">Аренда, реклама, связь и т. п. На сделки и зарплаты не влияют. «Оплачено» — дата оплаты: по ней расход идёт в налог.</div><div id="resExpList">'+
+      items.map(function(x,i){return '<div class="fin-line"><input class="fin-in" maxlength="80" placeholder="Статья" value="'+E(x.name||'')+'" data-kp-input="resExpSet('+i+',\'name\',this.value)"/><input class="fin-in" type="number" min="0" step="1" placeholder="0" value="'+(x.amount||'')+'" data-kp-input="resExpSet('+i+',\'amount\',this.value)"/><button class="fin-x" data-kp-click="resExpDel('+i+')" aria-label="Удалить">×</button></div>'+
+        '<div class="fin-acct"><label class="fin-acct-d"><span>Оплачено</span><input class="fin-in" type="date" value="'+E(x.date||'')+'" data-kp-change="resExpSet('+i+',\'date\',this.value)"/></label>'+
+        (isIP()?'<label class="res-check fin-acct-sf"><input type="checkbox"'+(x.contrib?' checked':'')+' data-kp-change="resExpSet('+i+',\'contrib\',this.checked)"/> Страховые взносы ИП за себя</label>':'')+'</div>';}).join('')+
       '</div><button class="fin-link fin-add" data-kp-click="resExpAdd()">+ Добавить расход</button>'+
       (items.length?'':'<button class="fin-link fin-add" data-kp-click="resExpCopy()">Перенести из '+mLabel(prevMonth(month)).toLowerCase()+'</button>')+
       '<div class="fin-muted fin-small" id="resExpStatus" aria-live="polite"></div></div></div>';
@@ -316,13 +322,39 @@
       var t=!pm[r.method]||pm[r.method].taxed!==false,k=r.c.q.client&&r.c.q.client.kind;
       a.inc+=r.amount;a.n++;if(!t)return;a.taxed+=r.amount;if(k==='ip'||k==='org')a.org+=r.amount;else a.fiz+=r.amount;
     });
+    var reg=curReg(),A0=A();
+    a.contrib=0;a.vatIn=0;
+    if(A0){a.contrib=A0.contribOf([m]);a.vatIn=A0.vatInOf([m],N(reg.vatOsno)||22);}
+    if(A0&&kpAcct.cashMethod(reg)){a.exp=A0.expOf([m],true);return a;}   // кассовый метод: по датам оплаты (ст. 346.17 НК)
     var md=monthDeals(m);
     md.forEach(function(c){a.exp+=c.costs-c.tax;a.inCost+=c.purchase+c.materials;});
     a.exp+=((exp&&exp[m])||[]).reduce(function(s,x){return s+N(x.amount);},0);
     if(pay)a.exp+=pay.employees.reduce(function(s,e){var p=payrollFor(e,m,md);return s+Math.max(0,p.accrued-p.masterPay);},0);
     return a;
   }
-  function taxSum(list){return list.reduce(function(s,a){['inc','taxed','fiz','org','exp','inCost','n'].forEach(function(k){s[k]+=a[k];});return s;},{inc:0,taxed:0,fiz:0,org:0,exp:0,inCost:0,n:0});}
+  var TK=['inc','taxed','fiz','org','exp','inCost','n','contrib','vatIn'];
+  function taxSum(list){var z={};TK.forEach(function(k){z[k]=0;});return list.reduce(function(s,a){TK.forEach(function(k){s[k]+=a[k]||0;});return s;},z);}
+  function isIP(){return window.kpFin&&kpFin.isIP?kpFin.isIP():false;}
+  function R2(n){return Math.round((n||0)*100)/100;}
+  // реестр расходов для налога и закрытия месяца (acct.js) — один раз на отрисовку
+  var acCache=null;
+  function A(){
+    if(!window.kpAcct||!kpAcct.data()||!window.kpFin)return null;
+    if(acCache)return acCache;
+    var y=+month.slice(0,4),ms=[];for(var i=-2;i<12;i++){var dt=new Date(y,i,1);ms.push(dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'));}
+    acCache=kpAcct.build({deals:allDeals(),exp:exp||{},months:pay?ms:[],payroll:function(m){var md=monthDeals(m);
+      return pay.employees.map(function(e){var p=payrollFor(e,m,md);return {e:e,gross:p.accrued-p.cashAdd+p.cashDed,paidAt:p.adj.paidAt||''};});}});
+    setTimeout(function(){acCache=null;},0);
+    return acCache;
+  }
+  // НДФЛ ИП: по шкале на доход с начала года; за период — разница «на конец периода» минус «до начала периода» (ст. 224, 225 НК)
+  function ndflYtd(reg,ms){
+    var y=ms[0].slice(0,4),f=+ms[0].slice(5,7),l=+ms[ms.length-1].slice(5,7),vo=N(reg.vatOsno)||22;
+    function base(to){if(to<1)return {inc:0,exp:0,b:0};var list=[];for(var i=1;i<=to;i++)list.push(taxMonth(y+'-'+String(i).padStart(2,'0')));var T=taxSum(list);
+      var inc=T.taxed-T.taxed*vo/(100+vo),ex=reg.ipExp==='norm'?inc*0.2:Math.max(0,T.exp-T.vatIn);return {inc:inc,exp:ex,b:Math.max(0,inc-ex)};}
+    var a=base(f-1),b=base(l);
+    return {inc:b.inc,exp:b.exp,base:b.b,tax:kpFin.ndflOf(b.b,reg)-kpFin.ndflOf(a.b,reg),ytd:kpFin.ndflOf(b.b,reg)};
+  }
   function taxOf(reg,a,months){
     var Rv=function(v,d){return v===''||v==null?d:N(v);},L=[],t=0,add=function(l,v){L.push({l:l,v:v});t+=v;};
     switch(reg.mode){
@@ -330,16 +362,23 @@
       case 'usn15':var b=Math.max(0,a.taxed-a.exp),u=Rv(reg.usn,15);L.push({l:'Доходы',v:a.taxed,info:1});L.push({l:'Расходы',v:a.exp,info:1});add('УСН '+u+'% с '+money(b),b*u/100);
         if(taxPer==='y'){var mn=a.taxed*Rv(reg.usnMin,1)/100;if(mn>t){L.push({l:'Минимальный налог '+Rv(reg.usnMin,1)+'% от доходов больше — к уплате он',v:mn,info:1});t=mn;}}break;
       case 'usnvat':var v=Rv(reg.vat,5),nds=a.taxed*v/(100+v),u2=Rv(reg.usn,6);add('НДС '+v+'% в поступлениях',nds);add('УСН '+u2+'% с '+money(a.taxed-nds)+' (доходы без НДС)',(a.taxed-nds)*u2/100);break;
-      case 'osno':var vo=Rv(reg.vatOsno,22),vOut=a.taxed*vo/(100+vo),vIn=reg.inVat?a.inCost*vo/(100+vo):0,pr=Math.max(0,(a.taxed-vOut)-(a.exp-vIn)),pp=Rv(reg.profit,25);
-        L.push({l:'НДС '+vo+'% в поступлениях',v:vOut,info:1});if(vIn)L.push({l:'Входящий НДС по закупу и материалам',v:-vIn,info:1});
-        add('НДС к уплате',Math.max(0,vOut-vIn));add('Налог на прибыль / НДФЛ '+pp+'% с прибыли '+money(pr),pr*pp/100);break;
+      case 'osno':var vo=Rv(reg.vatOsno,22),vOut=a.taxed*vo/(100+vo),vIn=a.vatIn||0,pr=Math.max(0,(a.taxed-vOut)-(a.exp-vIn)),pp=Rv(reg.profit,25);
+        L.push({l:'НДС '+vo+'% в поступлениях',v:vOut,info:1});if(vIn)L.push({l:'Входящий НДС — поставщики с НДС, счёт-фактура получена',v:-vIn,info:1});
+        add('НДС к уплате',Math.max(0,vOut-vIn));
+        if(isIP()&&months&&months.length){var nd=ndflYtd(reg,months);
+          L.push({l:'Доход с начала года без НДС',v:nd.inc,info:1});L.push({l:reg.ipExp==='norm'?'Расходы — 20% от дохода (ст. 221 НК)':'Расходы с начала года по документам',v:nd.exp,info:1});
+          L.push({l:'НДФЛ с начала года по шкале с '+money(nd.base),v:nd.ytd,info:1});add('НДФЛ за период',nd.tax);}
+        else add('Налог на прибыль '+pp+'% с прибыли '+money(pr),pr*pp/100);break;
       case 'npd':var f=Rv(reg.npdFiz,4),o=Rv(reg.npdOrg,6);add('С частных лиц '+money(a.fiz)+' × '+f+'%',a.fiz*f/100);add('С ИП и компаний '+money(a.org)+' × '+o+'%',a.org*o/100);break;
       case 'psn':var c=Rv(reg.patent,0),f0=reg.patentFrom,t0=reg.patentTo;
         if(c&&f0&&t0&&t0>=f0){var D0=new Date(f0),D1=new Date(t0),days=Math.round((D1-D0)/864e5)+1,inP=0;
           months.forEach(function(m){var a0=new Date(m+'-01'),a1=new Date(a0.getFullYear(),a0.getMonth()+1,0),s=a0>D0?a0:D0,e=a1<D1?a1:D1;if(e>=s)inP+=Math.round((e-s)/864e5)+1;});
           add('Патент '+money(c)+' за '+days+' дн., на период — '+inP+' дн.',c*inP/days);}
         else L.push({l:'Впишите стоимость и срок патента в «Настройках»',v:0,info:1});break;
-      default:var u6=Rv(reg.usn,6);add('УСН '+u6+'% с '+money(a.taxed),a.taxed*u6/100);
+      default:var u6=Rv(reg.usn,6),t6=a.taxed*u6/100;add('УСН '+u6+'% с '+money(a.taxed),t6);
+        if(isIP()&&a.contrib>0.5){var cap=reg.staff===false?t6:t6*0.5,red=Math.min(a.contrib,cap);
+          L.push({l:'Взносы ИП за себя уплачены',v:a.contrib,info:1});
+          add('Уменьшение на взносы'+(reg.staff===false?' (без работников — на всю сумму)':' (есть работники — не больше 50% налога)'),-red);}
     }
     return {tax:t,lines:L};
   }
@@ -355,13 +394,165 @@
       '<div class="fin-row fin-strong res-topay"><span>Налог за период</span><span>'+money(res.tax)+'</span></div>';
     if(reg.mode==='npd'){var y=month.slice(0,4),yi=0;for(var i=1;i<=12;i++){var mm=y+'-'+String(i).padStart(2,'0');yi+=payRows(mm).reduce(function(s,r){return s+r.amount;},0);}
       var lim=N(reg.npdLimit)||2400000;h+='<div class="fin-row fin-small"><span class="fin-muted">Доход за '+y+' год / лимит самозанятого</span><span class="'+(yi>lim*0.8?'res-neg':'fin-muted')+'">'+money(yi)+' из '+money(lim)+'</span></div>';}
-    h+='<div class="fin-muted fin-small">Режим и ставки — «Настройки» → «Оплата и налог». Это подсказка для бухгалтера, а не расчёт для декларации'+(showExp?'; расходы — по сделкам и этапам месяца, общим расходам и зарплатам, а не по датам их оплаты':'')+'.</div></div>';
+    var cm=window.kpAcct&&kpAcct.cashMethod(reg)&&A();
+    h+='<div class="fin-muted fin-small">Режим и ставки — «Настройки» → «Оплата и налог». Это подсказка для бухгалтера, а не расчёт для декларации'+
+      (cm?'; расходы — по правилам ст. 346.17 НК: после оплаты, зарплата — в день выплаты, оборудование клиента — когда оно оплачено поставщику и продано клиенту':showExp?'; расходы — по сделкам и этапам месяца, общим расходам и зарплатам (метод начисления)':'')+'.</div></div>';
+    if(cm)h+=regCard(ms);
     h+='<div class="res-card"><div class="res-table-wrap"><table class="wh-tbl res-tbl"><thead><tr><th>Месяц</th><th class="ta-r">Поступило</th><th class="ta-r">Облагается</th>'+(showExp?'<th class="ta-r">Расходы</th>':'')+'<th class="ta-r">Налог</th></tr></thead><tbody>'+
       rows.map(function(a){return '<tr class="wh-row res-click" data-kp-click="resSetMonth(\''+kpJs(a.m)+'\');resTab(\'money\')"><td>'+mLabel(a.m)+'</td><td class="ta-r">'+money(a.inc)+'</td><td class="ta-r">'+money(a.taxed)+'</td>'+(showExp?'<td class="ta-r">'+money(a.exp)+'</td>':'')+'<td class="ta-r">'+money(a.t)+'</td></tr>';}).join('')+
       '</tbody></table></div><div class="fin-muted fin-small">Нажмите на месяц — откроются оплаты этого месяца.</div></div>';
     return h;
   }
   function resTaxPer(p){taxPer=p;draw();}
+  function dd(s){var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'.'+m[2]+'.'+m[1]:'';}
+  // «Расходы по закону» за период: что признано, что ждёт и почему
+  function regCard(ms){
+    var A0=A();if(!A0)return '';
+    var list=A0.inPeriod(ms).sort(function(a,b){return String(b.paidAt||b.soldAt).localeCompare(String(a.paidAt||a.soldAt));});
+    var rec=list.reduce(function(s,r){return s+A0.recIn(r,ms);},0),wait=list.filter(function(r){return r.wait;});
+    var h='<div class="res-card"><h4>Расходы по закону · '+E(perLabel())+'</h4><div class="res-tiles res-tiles-in">'+tile('В расходах',money(rec),'')+
+      tile('Ждут',money(wait.reduce(function(s,r){return s+r.wait;},0)),wait.length?'res-neg':'',wait.length?wait.length+' '+plural(wait.length,'строка','строки','строк'):'')+'</div>';
+    h+='<div class="res-table-wrap"><table class="wh-tbl res-tbl res-reg"><thead><tr><th>Что</th><th>Поставщик</th><th class="ta-r">Сумма</th><th>Оплачено</th><th>Продано клиенту</th><th class="ta-r">В расходах</th><th>Статус</th></tr></thead><tbody>'+
+      (list.length?list.slice(0,150).map(function(r){var a=A0.recIn(r,ms),dl=r.rec.filter(function(e){return ms.indexOf(e.d.slice(0,7))>-1;}).map(function(e){return fmt(e.d);});
+        return '<tr class="wh-row'+(r.deal?' res-click" data-kp-click="openDealFinance(\''+kpJs(r.deal)+'\')':'')+'"><td>'+E(r.what)+'<div class="fin-muted fin-small">'+E(r.doc||'')+'</div></td><td>'+E(r.supName||'—')+'</td><td class="ta-r">'+money(r.amount)+'</td>'+
+          '<td>'+(r.paidAt?fmt(r.paidAt)+(r.fallback?' <span class="fin-muted">('+E(r.fallback)+')</span>':''):'—')+'</td><td>'+(r.S?(r.soldAt?fmt(r.soldAt):'ещё нет'):'не нужно')+'</td>'+
+          '<td class="ta-r">'+(a>0.5?money(a):'—')+'</td><td>'+(r.wait?'<span class="res-badge res-badge-warn">'+E(r.why)+'</span>':'<span class="res-badge res-badge-ok">'+E(dl.join(', ')||'признан')+'</span>')+'</td></tr>';}).join('')
+        :'<tr><td colspan="7" class="wh-empty">За период расходов нет</td></tr>')+'</tbody></table></div>'+
+      (list.length>150?'<div class="fin-muted fin-small">Показаны 150 строк — полный список в пакете Excel («Закрытие месяца»).</div>':'')+
+      '<div class="fin-muted fin-small">«Оплачено» поставщику вписывается в финансах сделки под строкой расхода или берётся само из оплат в «Закупках». Зарплата — «Дата выплаты» во вкладке «Зарплата».</div></div>';
+    return h;
+  }
+
+  /* ── «Закрытие месяца»: проверка, закрыть / открыть, пакет Excel ── */
+  function closeChecks(m){
+    var A0=A(),D0=kpAcct.data()||{},reg=curReg(),out=[],ld=kpAcct.lastDay(m),inM=function(d){return String(d||'').slice(0,7)===m;};
+    function add(lvl,t,items,hint){out.push({lvl:lvl,t:t,items:items||[],hint:hint||''});}
+    var ds=monthDeals(m),openDone=ds.filter(function(c){return !c.closed&&(c.part?c.part.done:(c.jobs||[]).some(function(j){return kpAcct.doneDate(j);}));});
+    add('warn','Сделки выполнены, финансы не закрыты',openDone.map(function(c){return {l:'КП '+c.num+' · '+(c.q.clientName||'')+(c.partName?' · '+c.partName:''),num:c.num};}),'Закройте финансы — итог зафиксируется для отчёта.');
+    var noM=payRows(m).filter(function(r){return r.method==='Способ не указан';});
+    add('err','Оплаты клиентов без способа оплаты',noM.map(function(r){return {l:fmt(r.date)+' · КП '+r.c.num+' · '+money(r.amount),num:r.c.num};}),'Нужно знать: наличные, безнал или перевод.');
+    if(A0){
+      var nd=A0.rows.filter(function(r){return r.noDate&&(r.P.some(function(p){return inM(p.d);})||(r.src==='deal'&&(inM(r.soldAt)||(!r.soldAt&&ds.some(function(c){return c.num===r.deal;})))));});
+      add('err','Расходы без даты оплаты',nd.map(function(r){return {l:r.what+' · '+money(r.amount)+(r.deal?' · КП '+r.deal:''),num:r.deal};}),'Без даты оплаты расход не попадёт в налог нужного месяца.');
+      var sal=A0.rows.filter(function(r){return r.src==='sal'&&!r.paidAt&&(r.month===m||r.month===prevMonth(m));});
+      add('warn','Зарплата без даты выплаты',sal.map(function(r){return {l:r.what+' · '+money(r.amount)};}),'«Итоги» → «Зарплата» → «Дата выплаты».');
+      if(reg.mode==='osno'){var nsf=A0.rows.filter(function(r){return r.vatSup&&r.P.some(function(p){return inM(p.d)&&p.sf===false;});});
+        add('warn','Поставщикам с НДС заплатили без счёта-фактуры',nsf.map(function(r){return {l:r.supName+' · '+r.what+' · '+money(r.amount),num:r.deal};}),'Без счёта-фактуры вычета НДС нет (ст. 171, 172 НК) — запросите у поставщика.');}
+      var noInn={};A0.rows.forEach(function(r){if(r.supName&&!r.inn&&r.P.some(function(p){return inM(p.d);}))noInn[r.supName]=1;});
+      add('warn','Поставщики без ИНН',Object.keys(noInn).map(function(n){return {l:n};}),'«Закупки» → «Поставщики» — впишите ИНН.');
+      var noSup=A0.rows.filter(function(r){return (r.src==='deal'||(r.src==='other'&&!r.fallback))&&!r.supName&&r.P.some(function(p){return inM(p.d);});});
+      add('info','Расходы без поставщика',noSup.map(function(r){return {l:r.what+' · '+money(r.amount)+(r.deal?' · КП '+r.deal:''),num:r.deal};}),'Бухгалтеру нужен поставщик и его документ.');
+      var paidNotSold=A0.rows.filter(function(r){return r.goods&&r.wait&&r.why==='ждёт продажи клиенту'&&r.paidAt&&r.paidAt<=ld;});
+      add('info','Оборудование оплачено, но ещё не продано',paidNotSold.map(function(r){return {l:r.what+' · '+money(r.wait)+(r.deal?' · КП '+r.deal:''),num:r.deal};}),'В расходы попадёт в месяце продажи клиенту.');
+    }
+    var pend=(D0.cash||[]).filter(function(x){return x.kind==='expense'&&x.status==='pending'&&String(x.at)<=ld;});
+    add('warn','Чеки мастеров ждут проверки',pend.map(function(x){return {l:(x.master||'')+' · '+money(x.amount)+(x.note?' · '+x.note:'')};}),'«Итоги» → «Деньги у мастеров».');
+    var debt=[];(D0.orders||[]).forEach(function(o){var got=(o.items||[]).reduce(function(s,it){return s+N(it.got)*N(it.price);},0),pd=(o.pays||[]).filter(function(p){return String(p.date)<=ld;}).reduce(function(s,p){return s+N(p.amount);},0);
+      if(got-pd>0.5)debt.push({l:'З-'+o.num+' · '+(o.supplier||'')+' · '+money(got-pd)});});
+    add('info','Долг поставщикам (товар пришёл, не оплачен)',debt,'');
+    var F0=kpFin.all(),dr=allDeals().filter(function(c){return c.closed&&kpFin.drift&&kpFin.drift(c.q,F0[c.num]);});
+    add('warn','Закрытые сделки изменились после закрытия',dr.map(function(c){return {l:'КП '+c.num+' · '+(c.q.clientName||''),num:c.num};}),'Откройте сделку: «Пересчитать» или «Оставить как было».');
+    var bal={};(D0.cash||[]).forEach(function(x){if(x.status!=='ok'||String(x.at)>ld)return;var sg=/^(client|advance|payout|tosalary)$/.test(x.kind)?1:-1;bal[x.master]=(bal[x.master]||0)+sg*N(x.amount);});
+    add('info','Деньги компании у мастеров на '+dd(ld),Object.keys(bal).filter(function(k){return Math.abs(bal[k])>0.5;}).map(function(k){return {l:k+' · '+(bal[k]>0?'у мастера ':'должны мастеру ')+money(Math.abs(bal[k]))};}),'Сверьте с кассой.');
+    return out;
+  }
+  function lockIco(){return typeof kpIco==='function'?kpIco('lock',14):'';}
+  function drawClose(){
+    var D0=kpAcct.data();if(!D0)return '<div class="wh-empty">Не удалось загрузить данные бухгалтерии. Проверьте интернет.</div>';
+    var cl=kpAcct.closedOf(month),role=D0.role,reg=curReg(),a=taxMonth(month),tx=taxOf(reg,a,[month]).tax,ch=closeChecks(month);
+    var bad=ch.filter(function(c){return c.lvl!=='info';}).reduce(function(s,c){return s+c.items.length;},0);
+    var h='<div class="res-card res-close-h">'+(cl?'<div class="res-close-st">'+lockIco()+' <b>'+E(mLabel(month))+' закрыт</b> · '+E(new Date(cl.at).toLocaleDateString('ru-RU'))+(cl.by?' · '+E(cl.by):'')+'</div><div class="fin-muted fin-small">Оплаты, расходы, зарплату и деньги у мастеров этого месяца изменить нельзя.</div>'+
+        (role==='owner'?'<button class="btn btn-ghost btn-sm" data-kp-click="resMonthClose(false)">Открыть месяц</button>':'<div class="fin-muted fin-small">Открыть месяц может только директор.</div>')
+      :'<div class="res-close-st"><b>'+E(mLabel(month))+'</b> · открыт</div><div class="fin-muted fin-small">Проверьте замечания ниже, скачайте пакет для бухгалтера и закройте месяц — после этого его оплаты, расходы и зарплату никто не изменит. Открыть закрытый месяц может только директор.</div>'+
+        (role==='owner'||role==='accountant'?'<button class="btn btn-primary btn-sm" data-kp-click="resMonthClose(true)">Закрыть месяц</button>':'<div class="fin-muted fin-small">Закрывают месяц директор или бухгалтер.</div>'))+'</div>';
+    h+='<div class="res-tiles">'+tile('Поступило',money(a.inc),'',a.n+' '+plural(a.n,'оплата','оплаты','оплат'))+(reg.mode==='usn15'||reg.mode==='osno'?tile('Расходы',money(a.exp),'',kpAcct.cashMethod(reg)?'по датам оплаты':'по сделкам месяца'):'')+
+      tile('Налог за месяц',money(tx),tx>0?'res-neg':'','подсказка')+tile('Замечания',String(bad),bad?'res-neg':'res-pos',bad?'поправьте до закрытия':'всё внесено')+'</div>';
+    h+='<div class="res-card"><h4>Проверка месяца</h4>'+ch.map(function(c){
+      var n=c.items.length,cls=!n?'res-badge-ok':c.lvl==='info'?'':'res-badge-warn';
+      return '<details class="res-chk"'+(n&&c.lvl!=='info'?' open':'')+'><summary><span>'+E(c.t)+'</span><span class="res-badge '+cls+'">'+(n?n:'✓')+'</span></summary>'+
+        (n?c.items.slice(0,40).map(function(x){return '<div class="fin-row fin-small'+(x.num?' res-click" data-kp-click="openDealFinance(\''+kpJs(x.num)+'\')':'')+'"><span>'+E(x.l)+'</span></div>';}).join('')+(n>40?'<div class="fin-muted fin-small">и ещё '+(n-40)+' — полный список в пакете Excel</div>':''):'<div class="fin-muted fin-small">Всё в порядке</div>')+
+        (n&&c.hint?'<div class="fin-muted fin-small res-chk-hint">'+E(c.hint)+'</div>':'')+'</details>';}).join('')+'</div>';
+    h+='<div class="res-card"><h4>Пакет для бухгалтера</h4><div class="fin-muted fin-small">Один файл Excel за '+E(mLabel(month).toLowerCase())+': поступления, расходы по закону, '+(/^usn/.test(reg.mode)?'книга учёта доходов и расходов (раздел I по приказу № 135н), ':'')+
+      'реализация, зарплата, деньги у мастеров, долги, расчёт налога и замечания. CRM не заменяет бухгалтерскую программу и не сдаёт отчётность — она собирает всё, что знает о деньгах компании.</div>'+
+      '<button class="btn btn-primary btn-sm" data-kp-click="resExportPack()">'+EXP_ICO+' Скачать пакет за месяц</button></div>';
+    return h;
+  }
+  async function resMonthClose(on){
+    if(on){var bad=closeChecks(month).filter(function(c){return c.lvl!=='info';}).reduce(function(s,c){return s+c.items.length;},0);
+      if(!confirm((bad?'Есть замечания: '+bad+'. ':'')+'Закрыть '+mLabel(month).toLowerCase()+'? Оплаты, расходы и зарплату этого месяца больше нельзя будет изменить. Открыть месяц сможет только директор.'))return;}
+    else if(!confirm('Открыть '+mLabel(month).toLowerCase()+'? Его снова можно будет менять.'))return;
+    var res=await sb.rpc('kp_month_close_set',Object.assign(rpcAuthParams(),{p_month:month,p_close:!!on}));
+    if(!ok(res)){toast((res.data&&res.data.message)||'Не получилось — проверьте интернет','error');return;}
+    await kpAcct.load(true);draw();toast(on?'Месяц закрыт':'Месяц открыт','success');
+  }
+  function resExportPack(){
+    if(!window.kpXlsx||!kpXlsx.writeBook){toast('Экспорт недоступен','error');return;}
+    var A0=A(),D0=kpAcct.data()||{},reg=curReg(),m=month,ms=[m],vo=N(reg.vatOsno)||22,inM=function(d){return String(d||'').slice(0,7)===m;};
+    var pm={};(kpFin.payMethods?kpFin.payMethods():[]).forEach(function(x){if(x&&x.name)pm[x.name]=x;});
+    var cInn=function(q){var c=q.client||{},o=c.org||{};return String(o.inn||c.inn||'');};
+    var sheets=[];
+    // 1. поступления
+    var inc=payRows(m).slice().reverse(),r1=[['Дата оплаты','КП','Клиент','ИНН клиента','Способ','Сумма','Облагается налогом']],s1=0;
+    inc.forEach(function(r){var t=!pm[r.method]||pm[r.method].taxed!==false;s1+=r.amount;r1.push([dd(r.date),r.c.num,r.c.q.clientName||'',cInn(r.c.q),r.method,R2(r.amount),t?'да':'нет']);});
+    r1.push(['Итого','','','','',R2(s1),'']);sheets.push({name:'Поступления',rows:r1,widths:[12,10,28,14,20,12,12]});
+    // 2. расходы
+    var r2=[['Дата оплаты','Поставщик','ИНН поставщика','Что','Документ','Сделка','Сумма','в т. ч. НДС','Оплачено','Продано клиенту','В расходах месяца','Статус']],s2=0;
+    if(A0)A0.inPeriod(ms).forEach(function(r){var a=A0.recIn(r,ms);s2+=a;
+      r2.push([dd(r.paidAt)+(r.fallback?' ('+r.fallback+')':''),r.supName||'',r.inn||'',r.what,r.doc||'',r.deal||'',R2(r.amount),r.vatSup?R2(r.amount*vo/(100+vo)):'',R2(r.paid),r.S?(r.soldAt?dd(r.soldAt):'ещё нет'):'не нужно',R2(a),r.wait?r.why:'признан']);});
+    r2.push(['Итого в расходах месяца','','','','','','','','','',R2(s2),'']);
+    r2.push([]);r2.push([kpAcct.cashMethod(reg)?'Расходы признаются по ст. 346.17 НК: после оплаты; оборудование клиента — после оплаты поставщику и продажи клиенту; зарплата — в день выплаты.':'Для вашего режима расходы в налоге считаются по сделкам месяца (метод начисления); этот лист — для сверки оплат.']);
+    sheets.push({name:'Расходы',rows:r2,widths:[16,22,14,34,16,10,12,12,12,14,14,26]});
+    // 3. КУДиР, раздел I (приказ Минфина № 135н) — только УСН
+    if(/^usn/.test(reg.mode)){
+      var ev=[];inc.forEach(function(r){if(pm[r.method]&&pm[r.method].taxed===false)return;ev.push({d:r.date,doc:dd(r.date)+', оплата по КП '+r.c.num,t:'Оплата от клиента '+(r.c.q.clientName||'')+' по КП '+r.c.num,inc:r.amount,exp:0});});
+      if(reg.mode==='usn15'&&A0)A0.rows.forEach(function(r){r.rec.forEach(function(e){if(inM(e.d))ev.push({d:e.d,doc:dd(e.d)+', '+(r.doc||''),t:r.what+(r.supName?', '+r.supName:''),inc:0,exp:e.a});});});
+      ev.sort(function(a,b){return String(a.d).localeCompare(String(b.d));});
+      var r3=[['Книга учёта доходов и расходов · Раздел I. Доходы и расходы · '+mLabel(m)],['№ п/п','Дата и номер первичного документа','Содержание операции','Доходы, учитываемые при исчислении налоговой базы','Расходы, учитываемые при исчислении налоговой базы'],['1','2','3','4','5']],ti=0,te=0;
+      ev.forEach(function(e,i){ti+=e.inc;te+=e.exp;r3.push([i+1,e.doc,e.t,e.inc?R2(e.inc):'',e.exp?R2(e.exp):'']);});
+      r3.push(['','','Итого за '+mLabel(m).toLowerCase(),R2(ti),reg.mode==='usn15'?R2(te):'']);
+      sheets.push({name:'КУДиР раздел I',rows:r3,widths:[8,30,52,20,20]});
+      if(reg.mode==='usn6'&&isIP()&&A0){var r4=[['Книга учёта · Раздел IV. Страховые взносы, уменьшающие налог · '+mLabel(m)],['№ п/п','Дата и номер документа','Содержание','Взносы ИП за себя','Итого']],k4=0;
+        A0.rows.forEach(function(r){if(r.src!=='contrib')return;r.rec.forEach(function(e){if(inM(e.d)){k4++;r4.push([k4,dd(e.d),r.what,R2(e.a),R2(e.a)]);}});});
+        sheets.push({name:'КУДиР раздел IV',rows:r4,widths:[8,22,40,18,14]});}
+    }
+    // 4. реализация — выполненные сделки месяца
+    var r5=[['Дата продажи (выезд «Готово» или подпись)','КП','Клиент','ИНН клиента','Сумма','в т. ч. НДС','Финансы']],s5=0,vr=reg.mode==='osno'?vo:reg.mode==='usnvat'?(N(reg.vat)||5):0;
+    allDeals().forEach(function(c){var sd=kpAcct.saleDate(c);if(!inM(sd))return;s5+=c.revenue;r5.push([dd(sd),c.num,c.q.clientName||'',cInn(c.q),R2(c.revenue),vr?R2(c.revenue*vr/(100+vr)):'',c.closed?'закрыты':'открыты']);});
+    r5.push(['Итого','','','',R2(s5),vr?R2(s5*vr/(100+vr)):'','']);sheets.push({name:'Реализация',rows:r5,widths:[18,10,28,14,12,12,10]});
+    // 5. зарплата
+    var r6=[['Сотрудник','Роль','Оклад','% с продаж','Монтажи','Премия','Вычет','Начислено','Аванс','Удержано: деньги на руках','Расходы мастера к возврату','К выплате','Дата выплаты']];
+    if(pay)pay.employees.forEach(function(e){var p=payrollFor(e,m,monthDeals(m));if(!p.accrued&&!p.adv&&!p.base)return;
+      r6.push([e.name,(window.ROLE_LABELS&&ROLE_LABELS[e.role])||e.role||'',R2(p.base),R2(p.pct),R2(p.masterPay),R2(p.bonus),R2(p.ded),R2(p.accrued-p.cashAdd+p.cashDed),R2(p.adv),R2(p.cashDed),R2(p.cashAdd),R2(p.toPay),dd(p.adj.paidAt)]);});
+    r6.push([]);r6.push(['НДФЛ сотрудников и страховые взносы с зарплаты CRM не считает — их считает бухгалтер.']);
+    sheets.push({name:'Зарплата',rows:r6,widths:[24,14,10,10,10,10,10,12,10,14,14,12,12]});
+    // 6. деньги у мастеров
+    var fd=m+'-01',ld=kpAcct.lastDay(m),mm={};
+    (D0.cash||[]).forEach(function(x){if(x.status!=='ok')return;var o=mm[x.master]=mm[x.master]||{b0:0,client:0,advance:0,handover:0,expense:0,other:0};
+      var sg=/^(client|advance|payout|tosalary)$/.test(x.kind)?1:-1,a=N(x.amount);
+      if(String(x.at)<fd)o.b0+=sg*a;else if(String(x.at)<=ld){if(x.kind==='client')o.client+=a;else if(x.kind==='advance')o.advance+=a;else if(x.kind==='handover')o.handover+=a;else if(x.kind==='expense')o.expense+=a;else o.other+=sg*a;}});
+    var r7=[['Мастер','На начало месяца','Получил от клиентов','Выдано компанией','Сдал в кассу','Расходы по чекам','Прочее (зарплата, удержания)','На конец месяца']];
+    Object.keys(mm).sort().forEach(function(k){var o=mm[k],end=o.b0+o.client+o.advance-o.handover-o.expense+o.other;r7.push([k,R2(o.b0),R2(o.client),R2(o.advance),R2(o.handover),R2(o.expense),R2(o.other),R2(end)]);});
+    r7.push([]);r7.push(['Плюс — деньги компании у мастера, минус — компания должна мастеру.']);
+    sheets.push({name:'Деньги у мастеров',rows:r7,widths:[24,14,14,14,14,14,16,14]});
+    // 7. долги
+    var r8=[['Клиенты должны нам (на сегодня)'],['КП','Клиент','ИНН','Сумма','Оплачено','Долг']];
+    allDeals().filter(function(c){return kpFin.owes(c.q,c);}).forEach(function(c){r8.push([c.num,c.q.clientName||'',cInn(c.q),R2(c.revenue),R2(c.paid),R2(c.debt)]);});
+    r8.push([]);r8.push(['Мы должны поставщикам (на '+dd(ld)+')']);r8.push(['Заказ','Поставщик','ИНН','Пришло товара на','Оплачено','Долг']);
+    (D0.orders||[]).forEach(function(o){var got=(o.items||[]).reduce(function(s,it){return s+N(it.got)*N(it.price);},0),pd=(o.pays||[]).filter(function(p){return String(p.date)<=ld;}).reduce(function(s,p){return s+N(p.amount);},0);
+      if(Math.abs(got-pd)>0.5){var s=kpAcct.supOf(o.supplierId);r8.push(['З-'+o.num,o.supplier||'',s&&s.inn||'',R2(got),R2(pd),R2(got-pd)]);}});
+    sheets.push({name:'Долги',rows:r8,widths:[12,28,14,16,14,14]});
+    // 8. налог
+    var tx=taxOf(reg,taxMonth(m),[m]),r9=[['Налог · '+mLabel(m)+' · '+(kpFin.TAX_MODES[reg.mode]||'')],['Строка','Сумма']];
+    tx.lines.forEach(function(x){r9.push([x.l,R2(x.v)]);});r9.push(['Налог за месяц',R2(tx.tax)]);
+    r9.push([]);r9.push(['Подсказка для бухгалтера, а не декларация. Режим и ставки — «Настройки» → «Оплата и налог».']);
+    sheets.push({name:'Налог',rows:r9,widths:[70,16]});
+    // 9. проверка
+    var r10=[['Проверка','Что нашли','Что сделать']];
+    closeChecks(m).forEach(function(c){if(!c.items.length){r10.push([c.t,'всё в порядке','']);return;}c.items.forEach(function(x,i){r10.push([i?'':c.t,x.l,i?'':c.hint]);});});
+    sheets.push({name:'Проверка',rows:r10,widths:[42,60,50]});
+    kpXlsx.writeBook('Закрытие_месяца_'+m+'.xlsx',sheets);
+  }
+
   function resExportTax(){
     if(!window.kpXlsx){toast('Экспорт недоступен','error');return;}
     var reg=curReg(),ms=perMonths(),list=ms.map(taxMonth),out=[['Месяц','Поступило','Облагается','Расходы','Налог']];
@@ -496,7 +687,7 @@
   }
   function resAdj(id,k,v){
     if(!pay)return;var key=id+'|'+month,a=pay.months[key]=Object.assign({},pay.months[key]||{});
-    a[k]=k==='note'?v:(v===''?'':Math.max(0,N(v)));
+    a[k]=k==='note'||k==='paidAt'?v:(v===''?'':Math.max(0,N(v)));
     var e=pay.employees.filter(function(x){return x.id===id;})[0];
     if(e){var p=payrollFor(e,month,monthDeals(month)),el=document.getElementById('resPay-'+id);if(el)el.textContent=money(p.toPay);}
     clearTimeout(adjTimers[key]);var m=month;
@@ -523,7 +714,7 @@
     var a=document.getElementById('resExpSum');if(a)a.textContent='−'+money(sum);
     var b=document.getElementById('resNet');if(b){b.textContent=money(net);b.className=net>=0?'res-pos':'res-neg';}
   }
-  function resExpSet(i,k,v){var it=expItems()[i];if(!it)return;it[k]=k==='amount'?(v===''?'':Math.max(0,N(v))):v;expTotals();expSave();}
+  function resExpSet(i,k,v){var it=expItems()[i];if(!it)return;if(k==='contrib'&&!v){delete it.contrib;}else if(k==='date'&&!v){delete it.date;}else it[k]=k==='amount'?(v===''?'':Math.max(0,N(v))):v;expTotals();expSave();}
   function resExpAdd(){expItems().push({name:'',amount:''});draw();var l=document.querySelectorAll('#resExpList .fin-line input');if(l.length)l[l.length-2].focus();}
   function resExpDel(i){expItems().splice(i,1);draw();expSave();}
   function resExpCopy(){var p=(exp&&exp[prevMonth(month)])||[];if(!p.length){toast('В прошлом месяце расходов нет','error');return;}exp[month]=JSON.parse(JSON.stringify(p));draw();expSave();}
@@ -533,5 +724,5 @@
 
   window.kpResultsRefresh=function(){var p=document.getElementById('page-accountant');if(p&&p.classList.contains('active')&&!document.querySelector('#resultsRoot :focus'))draw();};
   Object.assign(window,{renderResultsPage:render,resTab:resTab,resSetMonth:resSetMonth,resOnlyOpen:resOnlyOpen,resTerms:resTerms,resTierAdd:resTierAdd,
-    resTermsSave:resTermsSave,resAdj:resAdj,resExpSet:resExpSet,resExpAdd:resExpAdd,resExpDel:resExpDel,resExpCopy:resExpCopy,resExportDeals:resExportDeals,resExportPay:resExportPay,resExportMoney:resExportMoney,resTaxPer:resTaxPer,resExportTax:resExportTax,resRcPick:resRcPick,resRcSet:resRcSet,resExportRecon:resExportRecon,resPrintRecon:resPrintRecon});
+    resTermsSave:resTermsSave,resAdj:resAdj,resExpSet:resExpSet,resExpAdd:resExpAdd,resExpDel:resExpDel,resExpCopy:resExpCopy,resExportDeals:resExportDeals,resExportPay:resExportPay,resExportMoney:resExportMoney,resTaxPer:resTaxPer,resExportTax:resExportTax,resMonthClose:resMonthClose,resExportPack:resExportPack,resRcPick:resRcPick,resRcSet:resRcSet,resExportRecon:resExportRecon,resPrintRecon:resPrintRecon});
 })();

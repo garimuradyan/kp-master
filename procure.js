@@ -36,11 +36,13 @@
   function paidSum(o) { return (o.pays || []).reduce(function (s, p) { return s + N(p.amount); }, 0); }
   function canPay() { return !!(D && D.can && D.can.pay); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function payRow(p) {
+  function supVat(o) { var s = o && sup(o.supplierId); return !!(s && s.vat); }
+  function payRow(p, vat) {
     return '<div class="pc-pay"><input type="date" data-pp="date" value="' + E(p.date || today()) + '" aria-label="Дата оплаты">' +
       '<input data-pp="method" maxlength="60" list="pcPayM" placeholder="Способ (счёт, наличные…)" value="' + E(p.method || '') + '" aria-label="Способ оплаты">' +
       '<input data-pp="amount" type="number" min="0" step="0.01" placeholder="Сумма" value="' + (p.amount == null ? '' : E(p.amount)) + '" aria-label="Сумма">' +
-      '<button class="fin-x" data-pc-payrm aria-label="Удалить оплату">×</button></div>';
+      '<button class="fin-x" data-pc-payrm aria-label="Удалить оплату">×</button>' +
+      (vat ? '<label class="res-check pc-sf"><input type="checkbox" data-pp="sf"' + (p.sf === false ? '' : ' checked') + '> Счёт-фактура получена</label>' : '') + '</div>';
   }
   function payBlock(o) {
     var got = gotSum(o), paid = paidSum(o), left = sum(o) - got, debt = got - paid;
@@ -51,10 +53,10 @@
       '<div class="fin-row fin-strong"><span>' + (debt >= 0 ? 'Должны поставщику' : 'Аванс поставщику') + '</span><span class="' + (debt > 0.5 ? 'res-neg' : debt < -0.5 ? 'res-pos' : '') + '">' + money(Math.abs(debt)) + '</span></div>' +
       (o.status !== 'cancel' && left > 0.5 ? '<div class="pc-sub">Ещё не пришло на ' + money(left) + '.</div>' : '');
     if (canPay()) {
-      h += '<div id="pcPays">' + (o.pays || []).map(payRow).join('') + '</div><datalist id="pcPayM"><option value="Безналичный расчёт"><option value="Наличные"><option value="Карта"></datalist>' +
+      h += '<div id="pcPays" data-vat="' + (supVat(o) ? 1 : '') + '">' + (o.pays || []).map(function (p) { return payRow(p, supVat(o)); }).join('') + '</div><datalist id="pcPayM"><option value="Безналичный расчёт"><option value="Наличные"><option value="Карта"></datalist>' +
         '<div class="pc-paybtn"><button class="fin-link" data-pc-payadd>+ Оплата поставщику</button><button class="btn btn-ghost btn-sm" data-pc-paysave>Сохранить оплаты</button></div>';
     } else if ((o.pays || []).length) {
-      h += (o.pays || []).map(function (p) { return '<div class="fin-row fin-small"><span class="fin-muted">' + d2(p.date) + (p.method ? ' · ' + E(p.method) : '') + '</span><span>' + money(p.amount) + '</span></div>'; }).join('');
+      h += (o.pays || []).map(function (p) { return '<div class="fin-row fin-small"><span class="fin-muted">' + d2(p.date) + (p.method ? ' · ' + E(p.method) : '') + (supVat(o) && p.sf === false ? ' · без счёта-фактуры' : '') + '</span><span>' + money(p.amount) + '</span></div>'; }).join('');
     }
     return h + '</div>';
   }
@@ -62,7 +64,8 @@
     if (busy || !cur || !cur.order) return;
     var pays = [].map.call(document.querySelectorAll('#pcPays .pc-pay'), function (row) {
       var g = function (k) { return (row.querySelector('[data-pp="' + k + '"]') || {}).value || ''; };
-      return {date: g('date'), method: g('method').trim(), amount: N(g('amount'))};
+      var sf = row.querySelector('[data-pp="sf"]');
+      return {date: g('date'), method: g('method').trim(), amount: N(g('amount')), sf: sf ? sf.checked : true};
     }).filter(function (p) { return p.amount || p.method; });
     var bad = pays.filter(function (p) { return !(p.amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(p.date); })[0];
     if (bad) { err(!(bad.amount > 0) ? 'Сумма оплаты — больше нуля' : 'Укажите дату оплаты'); return; }
@@ -211,7 +214,7 @@
     if (list.length && tot > 0.5) h += '<div class="pc-debt">Всего должны поставщикам: <b class="res-neg">' + money(tot) + '</b></div>';
     if (list.length) h += '<div class="pc-scroll"><table class="admin-table pc-tbl"><thead><tr><th>Поставщик</th><th>Менеджеры</th><th class="ta-r">Пришло</th><th class="ta-r">Оплачено</th><th class="ta-r">Долг</th><th></th></tr></thead><tbody>' + list.map(function (s) {
       var cs = s.contacts || [], b = bySup[s.id] || {got: 0, paid: 0, last: ''}, dbt = b.got - b.paid;
-      return '<tr><td><div class="pc-name">' + E(s.name) + '</div>' + (s.goods ? '<div class="pc-sub">' + E(s.goods) + '</div>' : '') + '</td>' +
+      return '<tr><td><div class="pc-name">' + E(s.name) + (s.vat ? ' <span class="pc-main">с НДС</span>' : '') + '</div>' + (s.inn ? '<div class="pc-sub">ИНН ' + E(s.inn) + (s.kpp ? ' · КПП ' + E(s.kpp) : '') + '</div>' : '') + (s.goods ? '<div class="pc-sub">' + E(s.goods) + '</div>' : '') + '</td>' +
         '<td>' + (cs.length ? cs.map(function (c, i) {
           return '<div class="pc-ct"><div class="pc-ct-t"><div class="pc-name">' + E(c.name || 'Менеджер') + (c.main ? ' <span class="pc-main">главный</span>' : '') + '</div><div class="pc-sub">' + E([c.phone, c.email].filter(Boolean).join(' · ')) + '</div>' +
             ((c.brands || []).length ? '<div class="pc-sub pc-brl">' + E(c.brands.join(', ')) + '</div>' : '') + '</div>' +
@@ -219,7 +222,7 @@
         }).join('') : '<span class="pc-sub">—</span>') + '</td>' +
         '<td class="ta-r pc-nw">' + money(b.got) + '</td><td class="ta-r pc-nw">' + money(b.paid) + (b.last ? '<div class="pc-sub">' + d2(b.last) + '</div>' : '') + '</td>' +
         '<td class="ta-r pc-nw">' + (Math.abs(dbt) < 0.5 ? (b.got ? '<span class="res-badge res-badge-ok">оплачено</span>' : '—') : dbt > 0 ? '<span class="res-neg">' + money(dbt) + '</span>' : '<span class="res-pos">аванс ' + money(-dbt) + '</span>') + '</td>' +
-        '<td class="ta-r pc-act">' + (canOrder() ? '<button class="btn btn-ghost btn-sm" data-pc-sup="' + s.id + '">Изменить</button>' : '') + '</td></tr>';
+        '<td class="ta-r pc-act">' + (canOrder() || canPay() ? '<button class="btn btn-ghost btn-sm" data-pc-sup="' + s.id + '">Изменить</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>';
     return h + '<input type="file" id="pcImpFile" accept=".xlsx,.xls,.csv" hidden></div>';
   }
@@ -248,16 +251,23 @@
     cur = {sup: id || ''};
     var f = function (k, l, ph) { return '<label class="pc-f"><span>' + l + '</span><input id="pcS_' + k + '" maxlength="' + (k === 'note' ? 500 : k === 'goods' ? 200 : 120) + '" value="' + E(s[k] || '') + '" placeholder="' + E(ph) + '"></label>'; };
     var cs = (s.contacts || []).length ? s.contacts : [{}];
-    modal(id ? 'Поставщик' : 'Новый поставщик', '<div class="pc-grid">' + f('name', 'Название *', 'Климат-Опт') + f('goods', 'Что возит', 'Daikin, медь, кронштейны') + f('note', 'Заметка', 'Отсрочка 14 дней') + '</div>' +
+    modal(id ? 'Поставщик' : 'Новый поставщик', '<div class="pc-grid">' + f('name', 'Название *', 'Климат-Опт') + f('goods', 'Что возит', 'Daikin, медь, кронштейны') + f('note', 'Заметка', 'Отсрочка 14 дней') +
+      '<label class="pc-f"><span>ИНН</span><input id="pcS_inn" inputmode="numeric" maxlength="12" value="' + E(s.inn || '') + '" placeholder="10 или 12 цифр"></label>' +
+      '<label class="pc-f"><span>КПП (у ИП нет)</span><input id="pcS_kpp" maxlength="9" value="' + E(s.kpp || '') + '" placeholder="9 знаков"></label></div>' +
+      '<label class="res-check pc-vat"><input type="checkbox" id="pcS_vat"' + (s.vat ? ' checked' : '') + '> Работает с НДС — выставляет счета-фактуры</label>' +
+      '<div class="pc-sub">ИНН и КПП нужны бухгалтеру в выгрузке за месяц. По поставщику с НДС входящий НДС идёт к вычету (ст. 171, 172 НК).</div>' +
       '<div class="pc-f"><span>Менеджеры поставщика</span><div id="pcCts">' + cs.map(ctRow).join('') + '</div></div>' +
       '<button class="btn btn-ghost btn-sm pc-add" data-pc-ctadd>+ Менеджер</button>' +
-      '<div id="pcErr" class="pc-err" role="alert"></div><div class="pc-foot">' + (id ? '<button class="btn btn-ghost btn-sm pc-del" data-pc-supdel="' + id + '">Удалить</button>' : '') +
+      '<div id="pcErr" class="pc-err" role="alert"></div><div class="pc-foot">' + (id && canOrder() ? '<button class="btn btn-ghost btn-sm pc-del" data-pc-supdel="' + id + '">Удалить</button>' : '') +
       '<button class="btn btn-primary" data-pc-supsave>Сохранить</button></div>');
   }
   var MAIL_RE = /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/;
   async function saveSup() {
     if (busy || !cur) return;
-    var p = {id: cur.sup}; ['name', 'goods', 'note'].forEach(function (k) { p[k] = (document.getElementById('pcS_' + k) || {}).value || ''; });
+    var p = {id: cur.sup}; ['name', 'goods', 'note', 'inn', 'kpp'].forEach(function (k) { p[k] = (document.getElementById('pcS_' + k) || {}).value || ''; });
+    p.inn = p.inn.replace(/\s/g, ''); p.kpp = p.kpp.replace(/\s/g, '').toUpperCase(); p.vat = !!(document.getElementById('pcS_vat') || {}).checked;
+    if (p.inn && !/^(\d{10}|\d{12})$/.test(p.inn)) { err('ИНН — 10 цифр (компания) или 12 цифр (ИП)'); return; }
+    if (p.kpp && !/^\d{4}[0-9A-Z]{2}\d{3}$/.test(p.kpp)) { err('КПП — 9 знаков (у ИП КПП нет — оставьте пустым)'); return; }
     p.contacts = [].map.call(document.querySelectorAll('#pcCts .pc-ctrow'), function (row) {
       var c = {}; [].forEach.call(row.querySelectorAll('[data-c]'), function (el) { c[el.getAttribute('data-c')] = el.value.trim(); });
       var bi = row.querySelector('.pc-bin'); if (bi && bi.value.trim()) addChips(bi);
@@ -864,7 +874,7 @@
     else if (t.hasAttribute('data-pc-new')) openOrder('');
     else if (t.hasAttribute('data-pc-order')) openOrder(a('data-pc-order'));
     else if (t.hasAttribute('data-pc-close')) close();
-    else if (t.hasAttribute('data-pc-payadd')) { var pb = document.getElementById('pcPays'); if (pb) { pb.insertAdjacentHTML('beforeend', payRow({})); pb.lastElementChild.querySelector('[data-pp="amount"]').focus(); } }
+    else if (t.hasAttribute('data-pc-payadd')) { var pb = document.getElementById('pcPays'); if (pb) { pb.insertAdjacentHTML('beforeend', payRow({}, !!pb.getAttribute('data-vat'))); pb.lastElementChild.querySelector('[data-pp="amount"]').focus(); } }
     else if (t.hasAttribute('data-pc-payrm')) { var pr0 = t.closest('.pc-pay'); if (pr0) pr0.remove(); }
     else if (t.hasAttribute('data-pc-paysave')) savePays();
     else if (t.hasAttribute('data-pc-sup')) openSup(a('data-pc-sup'));

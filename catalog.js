@@ -244,6 +244,16 @@
       return true;
     }catch(e){toast('Не удалось подготовить файл. Проверьте интернет и попробуйте ещё раз.','error');return false;}
   }
+  // книга из нескольких листов: sheets = [{name, rows, widths}]
+  async function writeBook(fileName,sheets){
+    try{
+      var X=await loadXlsx(),wb=X.utils.book_new();
+      (sheets||[]).forEach(function(s){var ws=X.utils.aoa_to_sheet(s.rows||[[]]);ws['!cols']=(s.widths||[]).map(function(w){return{wch:w};});
+        X.utils.book_append_sheet(wb,ws,String(s.name||'Лист').replace(/[\\\/?*\[\]:]/g,' ').slice(0,31));});
+      X.writeFile(wb,fileName);
+      return true;
+    }catch(e){toast('Не удалось подготовить файл. Проверьте интернет и попробуйте ещё раз.','error');return false;}
+  }
   async function readSheet(file){
     var X=await loadXlsx();
     var buf=await file.arrayBuffer();
@@ -410,7 +420,7 @@
     catAdd:catAdd,catDelete:catDelete,catDownloadTemplate:catDownloadTemplate,catExport:catExport,
     catImportClick:catImportClick,catImportFile:catImportFile,
     whDownloadTemplate:whDownloadTemplate,whExport:whExport,whImportClick:whImportClick,whImportFile:whImportFile,
-    kpXlsx:{writeXlsx:writeXlsx,readSheet:readSheet,mapHeader:mapHeader,parseNum:parseNum},
+    kpXlsx:{writeXlsx:writeXlsx,writeBook:writeBook,readSheet:readSheet,mapHeader:mapHeader,parseNum:parseNum},
     kpCatalogEquipmentTitle:eqTitle,kpCatalogData:function(){return cat;},
     // правка каталога из других разделов (связь с 1С): fn(cat) меняет данные, потом сохраняем
     kpCatalogEdit:async function(fn){

@@ -44,15 +44,26 @@
       case 'none':case 'psn':break;
       case 'usn15':var pb=Math.max(0,o.rev-o.costs);add('УСН '+R(reg.usn,15)+'% с '+money(pb)+' (доходы − расходы)',pb*R(reg.usn,15)/100);break;
       case 'usnvat':var v=R(reg.vat,5),nds=b*v/(100+v);add('НДС '+v+'% в поступлениях',nds);add('УСН '+R(reg.usn,6)+'% с '+money(b-nds),(b-nds)*R(reg.usn,6)/100);break;
-      case 'osno':
-        var vo=R(reg.vatOsno,22),vOut=b*vo/(100+vo),vIn=reg.inVat?Math.max(0,o.inCost)*vo/(100+vo):0;
+      case 'osno':   // входящий НДС — только по расходам у поставщиков «с НДС» со счётом-фактурой (ст. 171, 172 НК)
+        var vo=R(reg.vatOsno,22),vOut=b*vo/(100+vo),vIn=Math.max(0,o.inVat||0)*vo/(100+vo);
         add('НДС '+vo+'% к уплате'+(vIn?' (с продаж '+money(vOut)+' − входящий '+money(vIn)+')':''),Math.max(0,vOut-vIn));
-        var pr=Math.max(0,(o.rev-o.rev*vo/(100+vo))-(o.costs-vIn));add('Налог на прибыль / НДФЛ '+R(reg.profit,25)+'% с '+money(pr),pr*R(reg.profit,25)/100);break;
+        var pr=Math.max(0,(o.rev-o.rev*vo/(100+vo))-(o.costs-vIn));
+        if(isIP()){var t0=ndflScale(reg)[0].pct;add('НДФЛ '+t0+'% с '+money(pr)+' (ИП; по шкале за год — «Итоги» → «Налог»)',pr*t0/100);}
+        else add('Налог на прибыль '+R(reg.profit,25)+'% с '+money(pr),pr*R(reg.profit,25)/100);break;
       case 'npd':var fz=o.kind!=='ip'&&o.kind!=='org',np=fz?R(reg.npdFiz,4):R(reg.npdOrg,6);add('НПД '+np+'% ('+(fz?'частное лицо':'ИП / компания')+')',b*np/100);break;
       default:add('УСН '+R(reg.usn,6)+'% с '+money(b),b*R(reg.usn,6)/100);
     }
     return out;
   }
+  function isIP(){return (st().legalForm||'ip')==='ip';}
+  // НДФЛ ИП на ОСНО — шкала ст. 224 п. 1 НК (с 2025 года, проверено на nalog.gov.ru 18.12.2026): ставка выше порога — только с превышения
+  var NDFL_DEF=[{upTo:2400000,pct:13},{upTo:5000000,pct:15},{upTo:20000000,pct:18},{upTo:50000000,pct:20},{upTo:'',pct:22}];
+  function ndflScale(reg){
+    var s=reg&&Array.isArray(reg.ndfl)?reg.ndfl.filter(function(t){return t&&t.pct!==''&&t.pct!=null;}):[];
+    if(!s.length)s=NDFL_DEF;
+    return s.map(function(t){return {upTo:t.upTo===''||t.upTo==null?Infinity:N(t.upTo),pct:N(t.pct)};}).sort(function(a,b){return a.upTo-b.upTo;});
+  }
+  function ndflOf(base,reg){var sum=0,prev=0;ndflScale(reg).forEach(function(t){if(base>prev)sum+=(Math.min(base,t.upTo)-prev)*t.pct/100;prev=t.upTo;});return sum;}
   function catalog(){return typeof window.kpCatalogData==='function'?window.kpCatalogData():{works:[],equipment:[],materials:[]};}
   function findQuote(num){num=String(num);return quotes().filter(function(h){return String(h.num)===num;})[0]||null;}
 
@@ -188,7 +199,8 @@
     var masterTotal=masters.reduce(function(s,m){return s+m.pay;},0);
     // налог — по режиму компании (закрытая сделка — по режиму и ставкам из снимка)
     var reg=sn?taxReg(sn.taxReg||(sn.taxPct!=null?N(sn.taxPct):0)):taxReg(st().taxReg);
-    var tc=taxCalc(reg,{base:taxBase,rev:revenue,costs:commission+purchase+materials+other+transport+delivery+masterTotal,inCost:purchase+materials,kind:q.client&&q.client.kind});
+    var inVat=(d.purchase||[]).reduce(function(s,x){return s+(lineVat(x)?N(x.cost)*(N(x.qty)||0):0);},0)+(d.other||[]).reduce(function(s,x){return s+(lineVat(x)?N(x.amount):0);},0);
+    var tc=taxCalc(reg,{base:taxBase,rev:revenue,costs:commission+purchase+materials+other+transport+delivery+masterTotal,inCost:purchase+materials,inVat:inVat,kind:q.client&&q.client.kind});
     var taxAuto=tc.tax,tax=d.tax!=null&&d.tax!==''?N(d.tax):taxAuto;
     var costs=commission+purchase+materials+tax+other+transport+delivery+masterTotal;
     var jp=payByJob(jobs,sn,masters,mDate);
@@ -267,10 +279,10 @@
   /* ── «Настройки» → «Оплата и налог»: режим налога и ставки ── */
   // Ставки по умолчанию и подсказки — с сайта ФНС (nalog.gov.ru, npd.nalog.ru), проверено 14.12.2026. Компания вписывает свои (регион может снизить УСН).
   var TAX_FIELDS={
-    usn6:[['usn','Ставка УСН, %',6,'6% — общая ставка; закон региона может снизить до 1%']],
+    usn6:[['usn','Ставка УСН, %',6,'6% — общая ставка; закон региона может снизить до 1%'],['staff','ИП: есть наёмные работники',null,'']],
     usn15:[['usn','Ставка УСН, %',15,'15% — общая ставка; закон региона может установить от 5 до 15%'],['usnMin','Минимальный налог, % от доходов за год',1,'1% — если за год налог меньше, платится минимальный']],
     usnvat:[['usn','Ставка УСН, %',6,'6% «доходы»'],['vat','Ставка НДС, %',5,'5% — доходы в 2026 от 20 до 272,5 млн ₽; 7% — от 272,5 до 490,5 млн ₽. Входящий НДС к вычету не принимается']],
-    osno:[['vatOsno','Ставка НДС, %',22,'22% — общая ставка (10% — льготные товары)'],['profit','Налог на прибыль (ООО) или НДФЛ (ИП), %',25,'Налог на прибыль — 25%. ИП: ставка НДФЛ по своей шкале'],['inVat','Закупаю оборудование и материалы у поставщиков с НДС (входящий НДС — к вычету)',null,'']],
+    osno:[['vatOsno','Ставка НДС, %',22,'22% — общая ставка (10% — льготные товары). Входящий НДС к вычету — по поставщикам с галочкой «Работает с НДС» («Закупки» → «Поставщики»)'],['profit','Налог на прибыль (ООО), %',25,'25% — общая ставка'],['ndfl','НДФЛ ИП',null,''],['ipExp','Расходы ИП',null,'']],
     npd:[['npdFiz','С частных лиц, %',4,'4% — с доходов от физических лиц'],['npdOrg','С ИП и компаний, %',6,'6% — с доходов от ИП и юрлиц'],['npdLimit','Лимит дохода за год, ₽',2400000,'2,4 млн ₽ — сверх лимита режим НПД применять нельзя']],
     psn:[['patent','Стоимость патента за год, ₽','','Сумма из расчёта патента (6% от потенциального дохода по закону региона). В сделках налог 0'],['patentFrom','Патент действует с',null,''],['patentTo','по',null,'']],
     none:[]
@@ -283,14 +295,23 @@
       Object.keys(TAX_MODES).map(function(k){return '<option value="'+k+'"'+(k===_trMode?' selected':'')+'>'+E(TAX_MODES[k])+'</option>';}).join('')+'</select></div>'+
       '<div class="tax-reg-f">'+f.map(function(x){
         var v=_trVals[x[0]];
-        if(x[0]==='inVat')return '<label class="res-check tax-reg-wide"><input type="checkbox" data-tr="inVat"'+(v?' checked':'')+'/> '+E(x[1])+'</label>';
+        if(x[0]==='staff')return '<label class="res-check tax-reg-wide"><input type="checkbox" data-tr="staff"'+(v===false?'':' checked')+'/> ИП: есть наёмные работники — налог уменьшается на страховые взносы не больше чем на 50% (без работников — на всю сумму взносов, ст. 346.21 НК)</label>';
+        if(x[0]==='ndfl'){var sc=Array.isArray(v)&&v.length?v:NDFL_DEF;
+          return '<div class="tax-reg-wide tax-ndfl"><div class="tax-reg-sub">ИП: НДФЛ по шкале — доход за год нарастающим итогом (ст. 224 НК)</div><div id="trNdfl">'+sc.map(ndflRow).join('')+'</div>'+
+            '<div class="tax-reg-hint">С 2025 года: 13% до 2,4 млн ₽, 15% — до 5 млн, 18% — до 20 млн, 20% — до 50 млн, 22% — свыше. Ставка выше порога — только с превышения. Последняя строка без суммы — «свыше».</div></div>';}
+        if(x[0]==='ipExp')return '<div class="field tax-reg-wide"><label for="trIpExp">ИП: расходы для НДФЛ (ст. 221 НК)</label><select id="trIpExp" data-tr="ipExp"><option value="fact"'+(v!=='norm'?' selected':'')+'>по документам — фактические расходы</option><option value="norm"'+(v==='norm'?' selected':'')+'>20% от дохода — если документов нет</option></select><div class="tax-reg-hint">Совмещать нельзя. Декларация 3-НДФЛ — до 30 апреля следующего года.</div></div>';
         if(x[0]==='patentFrom'||x[0]==='patentTo')return '<div class="field"><label>'+E(x[1])+'</label><input type="date" data-tr="'+x[0]+'" value="'+E(v||'')+'"/></div>';
         return '<div class="field"><label>'+E(x[1])+'</label><input type="number" min="0" step="'+(x[0]==='npdLimit'||x[0]==='patent'?'1':'0.1')+'" data-tr="'+x[0]+'" value="'+E(v==null?'':v)+'" placeholder="'+E(x[2]==null?'':x[2])+'"/>'+(x[3]?'<div class="tax-reg-hint">'+E(x[3])+'</div>':'')+'</div>';
       }).join('')+'</div>'+
       '<div class="settings-note tax-reg-note">Ставки по умолчанию — с сайта ФНС (проверено 14.12.2026). Пустое поле — берётся ставка по умолчанию. Режим и ставки, которые действуют у вас, уточните у бухгалтера. Закрытые сделки считаются по режиму на момент закрытия.</div>';
     var s=document.getElementById('trMode');if(s)s.onchange=function(){trCollect();_trMode=this.value;trRender();};
   }
-  function trCollect(){document.querySelectorAll('#taxRegBox [data-tr]').forEach(function(el){var k=el.getAttribute('data-tr');_trVals[k]=el.type==='checkbox'?el.checked:(el.type==='date'?el.value:(el.value===''?'':Math.max(0,N(el.value))));});}
+  function ndflRow(t){return '<div class="tax-ndfl-row"><span>до</span><input type="number" min="0" step="1" data-nd="upTo" value="'+E(t.upTo==null?'':t.upTo)+'" placeholder="свыше" aria-label="Порог дохода, ₽"/><span>₽ —</span><input type="number" min="0" max="100" step="0.1" data-nd="pct" value="'+E(t.pct==null?'':t.pct)+'" aria-label="Ставка, %"/><span>%</span></div>';}
+  function trCollect(){
+    document.querySelectorAll('#taxRegBox [data-tr]').forEach(function(el){var k=el.getAttribute('data-tr');_trVals[k]=el.type==='checkbox'?el.checked:(el.tagName==='SELECT'||el.type==='date'?el.value:(el.value===''?'':Math.max(0,N(el.value))));});
+    var nd=document.getElementById('trNdfl');
+    if(nd)_trVals.ndfl=[].map.call(nd.querySelectorAll('.tax-ndfl-row'),function(r){var u=r.querySelector('[data-nd="upTo"]').value,p=r.querySelector('[data-nd="pct"]').value;return {upTo:u===''?'':Math.max(0,N(u)),pct:p===''?'':Math.max(0,N(p))};}).filter(function(t){return t.pct!=='';});
+  }
   window.kpTaxRegFill=function(s){var r=taxReg(s&&s.taxReg?s.taxReg:(s&&s.taxPercent!=null?N(s.taxPercent):0));_trMode=TAX_MODES[r.mode]?r.mode:'usn6';_trVals=Object.assign({},r);delete _trVals.mode;if(!(s&&s.taxReg)&&!N(s&&s.taxPercent))_trVals.usn='';trRender();};
   window.kpTaxRegRead=function(){trCollect();var o={mode:_trMode};(TAX_FIELDS[_trMode]||[]).forEach(function(x){var v=_trVals[x[0]];if(v!==''&&v!=null)o[x[0]]=v;});return o;};
   window.kpTaxRegPct=function(){var r=window.kpTaxRegRead();return r.mode==='usn6'||r.mode==='usn15'||r.mode==='usnvat'?(r.usn!=null?N(r.usn):(r.mode==='usn15'?15:6)):0;};
@@ -308,6 +329,7 @@
       var d=res.data||{},list=d.deals;if(typeof list==='string'){try{list=JSON.parse(list);}catch(e){list=[];}}
       fins={};(list||[]).forEach(function(x){fins[String(x.num)]=x;});
       canReopen=!!d.can_reopen;moneyAll=d.money_all!==false;finLoaded=true;
+      if(!sups)await loadSups();
       return true;
     })();
     return finLoading;
@@ -353,6 +375,7 @@
     document.getElementById('finInner').innerHTML='<div class="wh-empty">Загружаю финансы…</div>';
     if(typeof loadCatalogFromServer==='function')loadCatalogFromServer();
     var ok=await loadFinances(true);
+    await loadSups();
     if(!ok){document.getElementById('finInner').innerHTML='<div class="wh-empty">Не удалось загрузить финансы. Проверьте интернет.</div>';return;}
     if(!moneyAll&&String(q.responsible_name||'').trim()!==String((window.currentEmployeeData&&currentEmployeeData.name)||'').trim()){
       document.getElementById('finInner').innerHTML='<div class="wh-empty">Финансы чужой сделки вам закрыты: директор открыл вам деньги только по вашим сделкам.</div><div class="lead-btns" style="justify-content:center"><button class="btn btn-ghost btn-sm" data-kp-click="closeDealFinance()">Закрыть</button></div>';return;
@@ -363,6 +386,38 @@
     cur={num:String(q.num),q:q,f:f};pickerOpen=false;linkOpen=false;
     render();
     if((!fins[cur.num]||synced)&&!f.closed)scheduleSave();
+  }
+  // поставщики для строк расходов (дата оплаты и поставщик — для налога: УСН признаёт расход после оплаты, ст. 346.17 НК)
+  var sups=null;
+  async function loadSups(){
+    try{var r=await sb.rpc('kp_supplier_names',rpcAuthParams());if(r&&r.data&&r.data.ok)sups=r.data.list||[];}catch(e){}
+    if(!sups)sups=[];
+  }
+  function lineVat(x){var s=x&&x.sup?supById(x.sup):null;return !!(s&&s.vat&&x.sf!==false);}
+  function supById(id){return (sups||[]).filter(function(s){return String(s.id)===String(id);})[0]||null;}
+  function acctRow(list,i,x){
+    var s=supById(x.sup),dis=canEdit()?'':' disabled';
+    return '<div class="fin-acct"><select class="fin-in" data-list="'+list+'" data-i="'+i+'" data-k="sup" data-kp-change="finAcct(this)" aria-label="Поставщик"'+dis+'>'+
+      '<option value="">Поставщик — не указан</option>'+(sups||[]).map(function(o){return '<option value="'+E(o.id)+'"'+(String(o.id)===String(x.sup||'')?' selected':'')+'>'+E(o.name)+'</option>';}).join('')+'</select>'+
+      '<label class="fin-acct-d"><span>Оплачено</span><input class="fin-in" type="date" value="'+E(x.paidAt||'')+'" data-list="'+list+'" data-i="'+i+'" data-k="paidAt" data-kp-change="finAcct(this)"'+dis+'/></label>'+
+      (s&&s.vat?'<label class="res-check fin-acct-sf"><input type="checkbox" data-list="'+list+'" data-i="'+i+'" data-k="sf" data-kp-change="finAcct(this)"'+(x.sf===false?'':' checked')+dis+'/> Счёт-фактура получена</label>':'')+'</div>';
+  }
+  var acctBusy=Promise.resolve();
+  function finAcct(el){
+    if(!cur)return;
+    var list=el.getAttribute('data-list'),i=+el.getAttribute('data-i'),k=el.getAttribute('data-k'),x=(cur.f.data[list]||[])[i];if(!x)return;
+    var v=k==='sf'?el.checked:el.value;
+    if(k==='sf'){if(v)delete x.sf;else x.sf=false;}else if(v===''){delete x[k];}else x[k]=k==='sup'?+v:v;
+    if(k==='sup')render();
+    if(!cur.f.closed){scheduleSave();return;}
+    // закрытые финансы: дату оплаты, поставщика и счёт-фактуру можно дописать — на суммы они не влияют
+    var num=cur.num,line={list:list,i:i,sup:x.sup||null,paidAt:x.paidAt||'',sf:x.sf!==false};
+    acctBusy=acctBusy.then(async function(){
+      setStatus('Сохраняю…');
+      var r=await sb.rpc('kp_fin_acct_set',Object.assign(rpcAuthParams(),{p_num:num,p_lines:[line]}));
+      var d=r&&r.data;
+      if(!d||d.ok===false){setStatus((d&&d.message)||'Не сохранилось',true);toast((d&&d.message)||'Не сохранилось','error');}else setStatus('Сохранено');
+    });
   }
   function closeDealFinance(){
     if(saveTimer){clearTimeout(saveTimer);saveTimer=null;saveNow();}
@@ -396,11 +451,11 @@
       if(N(x.qty)<=0&&N(x.whQty)>0)return '<div class="fin-muted fin-small fin-pdone">'+E(x.name)+' — '+N(x.whQty)+' шт. взято со склада, расход учтён в «Материалах со склада».</div>';
       if(x.kp)return '<div class="fin-line fin-pline">'+inp('purchase.'+i+'.name',x.name,'readonly title="Из КП — меняется в самом КП"')+
         inp('purchase.'+i+'.qty',x.qty,'type="number" readonly title="Количество из КП"','fin-qty')+
-        money0('purchase.'+i+'.cost',x.cost)+'</div>'+
+        money0('purchase.'+i+'.cost',x.cost)+'</div>'+(N(x.cost)>0&&N(x.qty)>0?acctRow('purchase',i,x):'')+
         (N(x.whQty)>0?'<div class="fin-muted fin-small">'+N(x.whQty)+' шт. взято со склада — расход учтён в «Материалах со склада».</div>':'');
       return '<div class="fin-line fin-pline">'+inp('purchase.'+i+'.name',x.name,'placeholder="Наименование" maxlength="120"')+
         inp('purchase.'+i+'.qty',x.qty,'type="number" min="0" step="1" title="Кол-во"','fin-qty')+
-        money0('purchase.'+i+'.cost',x.cost)+del('purchase',i)+'</div>'+
+        money0('purchase.'+i+'.cost',x.cost)+del('purchase',i)+'</div>'+(N(x.cost)>0&&N(x.qty)>0?acctRow('purchase',i,x):'')+
         (N(x.whQty)>0?'<div class="fin-muted fin-small">'+N(x.whQty)+' шт. взято со склада — расход учтён в «Материалах со склада».</div>':'');
     }).join('');
     var gifts=d.giftIds||[];
@@ -419,7 +474,7 @@
     }
     if(pickerOpen&&!ro)setTimeout(finWhLinkFill,0);
     var others=(d.other||[]).map(function(x,i){
-      return '<div class="fin-line">'+inp('other.'+i+'.name',x.name,'placeholder="Расход" maxlength="80"')+money0('other.'+i+'.amount',x.amount)+del('other',i)+'</div>';
+      return '<div class="fin-line">'+inp('other.'+i+'.name',x.name,'placeholder="Расход" maxlength="80"')+money0('other.'+i+'.amount',x.amount)+del('other',i)+'</div>'+(N(x.amount)>0?acctRow('other',i,x):'');
     }).join('');
 
     var jobsHtml=c.jobs.length?c.jobs.map(function(j){
@@ -486,6 +541,7 @@
         '<div class="fin-sub">Закуп оборудования <span class="fin-muted">(кол-во · цена закупки)</span></div>'+
         ((d.purchase||[]).some(function(x){return x.kp;})?'<div class="fin-muted fin-small">Оборудование и количество — из КП, цену закупки можно поправить.</div>':'')+(purch||'<div class="fin-muted fin-small">В КП нет оборудования</div>')+
         (ro?'':'<button class="fin-link fin-add" data-kp-click="finAdd(\'purchase\')">+ Строка закупа</button>')+
+        ((d.purchase||[]).some(function(x){return N(x.cost)>0&&N(x.qty)>0;})?'<div class="fin-muted fin-small">«Оплачено» — когда заплатили поставщику: для налога расход на оборудование клиента считается после оплаты поставщику и продажи клиенту (ст. 346.17 НК). Заказ через «Закупки» заполняет это сам.</div>':'')+
         '<div class="fin-sub">Материалы и подарки со склада</div>'+(mats||'<div class="fin-muted fin-small">Ничего не списано</div>')+picker+
         (ro||pickerOpen?'':(canWriteoff()?'<button class="fin-link fin-add" data-kp-click="finPicker(true)">+ Списать со склада</button>':'<div class="fin-muted fin-small">Списывают менеджер, директор, администратор</div>'))+
         '<div class="fin-sub">Прочее</div>'+
@@ -754,7 +810,7 @@
     return st==='done'||st==='prog'||!!(c.montageDate&&c.montageDate<=td);
   }
   window.finRecalc=finRecalc;window.finKeep=finKeep;
-  window.kpFin={load:loadFinances,compute:compute,taxReg:taxReg,taxCalc:taxCalc,TAX_MODES:TAX_MODES,itemNet:itemNet,partsOf:partsOf,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,bindJob:bindJob,jobOwner:function(j){ownCache=null;return jobOwner(j);},canEdit:canEdit,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
+  window.kpFin={isIP:isIP,ndflOf:ndflOf,ndflScale:ndflScale,lineVat:lineVat,supById:supById,sups:function(){return sups||[];},load:loadFinances,compute:compute,taxReg:taxReg,taxCalc:taxCalc,TAX_MODES:TAX_MODES,itemNet:itemNet,partsOf:partsOf,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,bindJob:bindJob,jobOwner:function(j){ownCache=null;return jobOwner(j);},canEdit:canEdit,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
   Object.assign(window,{openDealFinance:openDealFinance,closeDealFinance:closeDealFinance,finSet:finSet,finMaster:finMaster,finAdd:finAdd,finDel:finDel,
-    finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finLinkJob:finLinkJob,finLinkHint:finLinkHint,finUnlink:finUnlink,finClose:finClose,finClosePart:finClosePart,finWhLinkFill:finWhLinkFill});
+    finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finLinkJob:finLinkJob,finLinkHint:finLinkHint,finUnlink:finUnlink,finClose:finClose,finClosePart:finClosePart,finWhLinkFill:finWhLinkFill,finAcct:finAcct});
 })();

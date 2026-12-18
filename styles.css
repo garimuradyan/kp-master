@@ -7131,3 +7131,30 @@ body.dark .lr-strip,[data-theme="dark"] .lr-strip{background:#3a3110;border-colo
 .ob-wd-l{font-size:12px;font-weight:500;color:var(--text2)}
 .ob-wd .wd-row{margin:4px 0}
 @media(max-width:600px){.cf-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.wd-chip span{min-width:40px}}
+
+/* ===== БУХГАЛТЕР: закрытие месяца, расходы по закону (acct.js, 18.12.2026) ===== */
+.fin-acct{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;margin:4px 0 10px;padding:6px 8px;border-radius:10px;background:rgba(107,114,128,.06)}
+.fin-acct>select.fin-in{flex:1 1 180px;min-width:0;max-width:100%}
+.fin-acct-d{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--text3)}
+.fin-acct-d .fin-in{width:150px;max-width:100%}
+.fin-acct-sf{flex:1 1 100%;font-size:13px}
+.res-adj .res-adj-date{grid-column:1/-1}
+.res-adj .res-adj-date .fin-in{max-width:180px}
+.pc-pay .pc-sf{grid-column:1/-1;font-size:13px;margin-top:-2px}
+.pc-vat{margin:10px 0 2px}
+.res-locked{display:flex;gap:6px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.1);color:#92400e}
+.res-locked svg{flex:none;margin-top:2px}
+.res-close-h{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.res-close-st{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}
+.res-tiles-in{margin-top:6px}
+.res-chk{border-top:1px solid var(--border);padding:8px 0}
+.res-chk:first-of-type{border-top:0}
+.res-chk summary{display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer;font-size:14px;list-style:none}
+.res-chk summary::-webkit-details-marker{display:none}
+.res-chk summary>span:first-child{min-width:0;overflow-wrap:anywhere}
+.res-chk summary .res-badge{flex:none}
+.res-chk .fin-row{padding-left:10px}
+.res-chk-hint{padding-left:10px;margin-top:4px}
+.res-reg td .res-badge{white-space:normal}
+.res-reg td.ta-r,.res-reg th.ta-r{white-space:nowrap}
+@media(min-width:768px){.res-reg td:nth-child(2){min-width:110px}.res-reg td:last-child{min-width:120px}}

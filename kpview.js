@@ -224,7 +224,7 @@
   function docHtml(d, tpl, title, forPrint) {
     return '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">' +
       '<title>' + e(title || 'Коммерческое предложение') + '</title>' + FONT + '<style>' + CSS + (forPrint ? PRINT_CSS : 'body{padding:0}') + '</style></head><body>' +
-      (forPrint ? '<button class="pbtn" data-kp-click="window.print()">Сохранить как PDF</button>' : '') + pageHtml(d, tpl) + '</body></html>';
+      (forPrint ? (window.kpPdfBar ? kpPdfBar(794) : '<button class="pbtn" data-kp-click="window.print()">Сохранить как PDF</button>') : '') + pageHtml(d, tpl) + '</body></html>';
   }
 
   // окно просмотра в форме КП (шаг 3): документ в iframe, высота по содержимому
@@ -254,6 +254,8 @@
     if (!w) { toast('Разрешите всплывающие окна', 'error'); return; }
     w.document.write(docHtml(d, tplOf(settings), title, true)); w.document.close(); if (window.kpOn) kpOn.attach(w);
     try { w.document.title = title; } catch (x) { }
+    var c = getClientData() || {};
+    try { w.kpPdfMeta = {name: c.name || '', phone: c.phone || '', num: d.num || '', addr: c.addr || ''}; } catch (x) { }
   };
 
   // ── блок в «Настройках» → «Логотип и стиль» ──

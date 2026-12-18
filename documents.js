@@ -69,7 +69,8 @@
     if(!parts.length){toast('Нет шаблонов документов','error');return;}
     var html = buildDocumentPrintHtml(ctx, parts.join(''));
     var w = win || window.open('','_blank');
-    if(w){w.document.open();w.document.write(html);w.document.close();if(window.kpOn)kpOn.attach(w);try{w.document.title='Документы_'+safeFileName(ctx.client&&ctx.client.name?ctx.client.name:'Клиент')+'_'+ctx.num;}catch(e){}}
+    if(w){w.document.open();w.document.write(html);w.document.close();if(window.kpOn)kpOn.attach(w);try{w.document.title=docFileTitle(ctx,types);}catch(e){}
+      var c=ctx.client||{};try{w.kpPdfMeta={name:c.name||'',phone:c.phone||'',num:ctx.num||'',addr:c.addr||''};}catch(e){}}
     else toast('Разрешите всплывающие окна','error');
   };
 
@@ -81,6 +82,11 @@
     return parts.length ? buildDocumentPrintHtml(ctx, parts.join('')) : '';
   };
 
+  // имя файла: «Договор_и_акт_Иван_Петров_D-104»
+  function docFileTitle(ctx, types){
+    var n=[];if(types.contract)n.push('Договор');if(types.act)n.push(n.length?'акт':'Акт');if(types.supplyContract)n.push(n.length?'договор_поставки':'Договор_поставки');
+    return (n.length?n.join('_и_'):'Документы')+'_'+safeFileName(ctx.client&&ctx.client.name?ctx.client.name:'Клиент')+'_'+safeFileName(ctx.num);
+  }
   function safeFileName(s){
     return String(s||'').trim()
       .replace(/[\\/:*?"<>|]+/g,' ')
@@ -90,7 +96,7 @@
 
   function buildDocumentPrintHtml(ctx, body){
     var docTitle='Документы_'+safeFileName(ctx.client&&ctx.client.name?ctx.client.name:'Клиент')+'_'+ctx.num;
-    return '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no"><title>'+ctx.esc(docTitle)+'</title>'+docStyles(ctx.color)+'</head><body><button class="pbtn" data-kp-click="window.print()">' + kpIco('download') + ' Сохранить как PDF</button>'+body+'</body></html>';
+    return '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no"><title>'+ctx.esc(docTitle)+'</title>'+docStyles(ctx.color)+'</head><body>'+(window.kpPdfBar?kpPdfBar(820):'<button class="pbtn" data-kp-click="window.print()">Сохранить как PDF</button>')+body+'</body></html>';
   }
 
   function docStyles(color){

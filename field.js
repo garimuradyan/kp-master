@@ -362,35 +362,8 @@
 
   /* ── готовый акт PDF на диске компании (подписанный и исправленные) ── */
   function actsOf(j){return ((j.field&&j.field.acts)||[]).slice().sort(function(a,b){return String(b.at).localeCompare(String(a.at));});}
-  var libs=null;
-  function loadLibs(){
-    if(window.jspdf&&window.html2canvas)return Promise.resolve();
-    if(libs)return libs;
-    function add(src,sri){return new Promise(function(res,rej){var sc=document.createElement('script');sc.src=src;sc.integrity=sri;sc.crossOrigin='anonymous';sc.onload=res;sc.onerror=function(){rej(new Error('Не загрузилась библиотека PDF — проверьте интернет'));};document.head.appendChild(sc);});}
-    libs=Promise.all([add('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js','sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3'),add('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H')]).catch(function(e){libs=null;throw e;});
-    return libs;
-  }
-  // страница документа → PDF A4 (каждый лист документа — отдельные страницы)
-  async function htmlToPdf(html){
-    await loadLibs();
-    var fr=document.createElement('iframe');
-    fr.setAttribute('aria-hidden','true');
-    fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;visibility:hidden';
-    document.body.appendChild(fr);
-    try{
-      await new Promise(function(res){fr.onload=res;fr.srcdoc=html.replace('</head>','<style>.pbtn{display:none!important}html,body{background:#fff!important;padding:0!important;margin:0!important}.doc-page{box-shadow:none!important;border-radius:0!important;max-width:none!important;margin:0!important;padding:40px 44px!important}</style></head>');});
-      var doc=fr.contentDocument;
-      await Promise.all([].map.call(doc.images,function(im){return im.complete?0:new Promise(function(r){im.onload=im.onerror=r;});}));
-      var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'}),first=true;
-      var pages=doc.querySelectorAll('.doc-page');
-      for(var i=0;i<pages.length;i++){
-        var cv=await window.html2canvas(pages[i],{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:794});
-        var pw=210,ph=297,ih=cv.height*pw/cv.width,img=cv.toDataURL('image/jpeg',0.92);
-        for(var y=0;y<ih-0.5;y+=ph){if(!first)pdf.addPage();first=false;pdf.addImage(img,'JPEG',0,-y,pw,ih);}
-      }
-      return pdf.output('blob');
-    }finally{fr.remove();}
-  }
+  // страница документа → PDF A4 — общий pdfsave.js (страницы режутся между строками)
+  function htmlToPdf(html){return window.kpHtmlToPdf(html);}
   // kind: signed — с подписью клиента; corrected — исправлен после подписи, подписи клиента нет
   async function actSave(id,kind,signSrc){
     var j=job(id);if(!j)return;

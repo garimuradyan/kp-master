@@ -5294,7 +5294,10 @@ body.kp-ro-kp .cat-edit-only,body.kp-ro-kp .cat-tbl .cat-del{display:none!import
 }
 
 /* ── Финансы сделки ── */
-.dp-fin-btn{margin:0 16px 4px;align-self:flex-start}
+.dp-fin-btn{margin:12px 16px 0;align-self:flex-start;flex-shrink:0}
+/* низ карточки сделки — отдельная панель: линия над ней, ровные отступы, ничего не «плывёт» над прокруткой (замечание владельца 18.12.2026) */
+.deal-panel>.dp-body{border-bottom:1px solid var(--border)}
+.deal-panel>.dp-st-row{padding:10px 16px 14px;flex-shrink:0}
 .fin-box{max-width:1180px!important;max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:12px}
 .fin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
 .fin-col{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}

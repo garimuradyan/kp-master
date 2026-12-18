@@ -771,6 +771,8 @@
       if(res.error || (res.data && res.data.ok===false)){
         throw new Error((res.data && res.data.message) || (res.error && res.error.message) || 'Ошибка сохранения графика');
       }
+      // подтверждение выезда хранит база (migration_66): перенос даты/времени его сбрасывает
+      if(res.data && res.data.confirm) job.confirm = res.data.confirm; else delete job.confirm;
       return res.data && res.data.id;
     }
     var idx = scheduleJobs.findIndex(function(x){return String(x.id)===String(job.id);});

@@ -7,8 +7,8 @@
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function ok(res){return res&&!res.error&&res.data&&res.data.ok!==false;}
   var st={items:[],unread:0,prefs:{},role:'',vapid:''},view='feed',loaded=false,busy=false,remind=false;
-  var KINDS=[['call','Пропущенные звонки'],['lead','Новые заявки с сайта'],['chat','Сообщения в чатах'],['assigned','Мне назначили задачу или сделку'],['field','Мастер изменил работы на выезде'],['survey','Мастер прислал осмотр'],['review','Попросить отзыв у клиента'],['review_bad','Плохая оценка клиента'],['purchase','Пришёл товар под сделку'],['service','Пора ТО у клиента'],['access','Закончился доступ к программе'],['support','Ответы поддержки']];
-  var ICON={call:['ti-phone-x','#dc2626'],lead:['ti-world','#16a34a'],chat:['ti-message','#0891b2'],assigned:['ti-checklist','#2563eb'],field:['ti-tool','#7c3aed'],survey:['ti-clipboard-list','#7c3aed'],review:['ti-star','#d97706'],review_bad:['ti-star','#dc2626'],purchase:['ti-truck','#0d9488'],service:['ti-tool','#d97706'],access:['ti-lock','#dc2626'],support:['ti-help','#0d9488'],news:['ti-speakerphone','#2563eb'],security:['ti-shield','#dc2626']};
+  var KINDS=[['call','Пропущенные звонки'],['lead','Новые заявки с сайта'],['chat','Сообщения в чатах'],['assigned','Мне назначили задачу или сделку'],['field','Мастер изменил работы на выезде'],['survey','Мастер прислал осмотр'],['review','Попросить отзыв у клиента'],['review_bad','Плохая оценка клиента'],['purchase','Пришёл товар под сделку'],['confirm','Подтверждение выездов'],['service','Пора ТО у клиента'],['access','Закончился доступ к программе'],['support','Ответы поддержки']];
+  var ICON={call:['ti-phone-x','#dc2626'],lead:['ti-world','#16a34a'],chat:['ti-message','#0891b2'],assigned:['ti-checklist','#2563eb'],field:['ti-tool','#7c3aed'],survey:['ti-clipboard-list','#7c3aed'],review:['ti-star','#d97706'],review_bad:['ti-star','#dc2626'],purchase:['ti-truck','#0d9488'],confirm:['ti-calendar-check','#2563eb'],service:['ti-tool','#d97706'],access:['ti-lock','#dc2626'],support:['ti-help','#0d9488'],news:['ti-speakerphone','#2563eb'],security:['ti-shield','#dc2626']};
   var SVG={
     call:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/><line x1="23" y1="1" x2="17" y2="7"/><line x1="17" y1="1" x2="23" y2="7"/>',
     lead:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
@@ -16,6 +16,7 @@
     assigned:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
     service:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
     survey:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/>',
+    confirm:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 15.5 11 17.5 15 13.5"/>',
     review:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     review_bad:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     purchase:'<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
@@ -33,7 +34,7 @@
     var d=new Date(iso);return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
   }
   function isStaff(){return st.role==='owner'||st.role==='admin'||st.role==='manager';}
-  function kinds(){return KINDS.filter(function(k){return k[0]==='access'?st.role==='owner':(k[0]==='call'||k[0]==='lead'||k[0]==='field'||k[0]==='survey'||k[0]==='review'||k[0]==='review_bad'||k[0]==='purchase'||k[0]==='chat')?isStaff():true;});}
+  function kinds(){return KINDS.filter(function(k){return k[0]==='access'?st.role==='owner':(k[0]==='call'||k[0]==='lead'||k[0]==='field'||k[0]==='survey'||k[0]==='review'||k[0]==='review_bad'||k[0]==='purchase'||k[0]==='confirm'||k[0]==='chat')?isStaff():true;});}
 
   /* ── Каркас колокольчика (один раз) ── */
   function frame(){
@@ -81,6 +82,7 @@
     if(/^#survey-\d+$/.test(String(h||''))&&typeof kpSurveyGo==='function'){kpSurveyGo(h);return;}
     if(/^#review-\d+$/.test(String(h||''))&&typeof kpReviewGo==='function'){kpReviewGo(h);return;}
     if(/^#purchase-\d+$/.test(String(h||''))&&typeof kpPurchaseGo==='function'){kpPurchaseGo(h);return;}
+    if(h==='#confirm'&&typeof kpConfirmGo==='function'){kpConfirmGo();return;}
     var m=String(h||'').match(/^#(lead|call|task|chat)-(\d+)$/);if(!m)return;
     var id=Number(m[2]);
     if(m[1]==='lead'){

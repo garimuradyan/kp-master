@@ -416,6 +416,7 @@ function applySettings(){
   _sv('s-company',settings.company);
   _sv('s-phone',settings.phone?stripDialCodeForInput(settings.phone):'');
   _sv('s-email',settings.email);_sv('s-city',settings.city);_sv('s-inn',settings.inn);
+  if(typeof kpWorkDaysFill==='function') kpWorkDaysFill();
   _sv('s-requisites',settings.requisites);_sv('s-warranty',settings.warranty);_sv('s-signature',settings.signature);
   var _col=settings.color||(document.getElementById('s-color')||{}).defaultValue||'#0066ff';
   _sv('s-color',_col);var _ch=document.getElementById('colorHex');if(_ch)_ch.textContent=_col;
@@ -896,6 +897,8 @@ async function saveSettings(showMsg){
     taxPercent:typeof kpTaxRegPct==='function'?kpTaxRegPct():((settings&&settings.taxPercent)||0),
     masterPayOnDone:!!(document.getElementById('s-master-done')||{}).checked,
     warrantyExtend:!!(document.getElementById('s-warranty-extend')||{}).checked,
+    workDays:typeof kpWorkDaysRead==='function'?kpWorkDaysRead().workDays:((settings&&settings.workDays)||null),
+    holidays:typeof kpWorkDaysRead==='function'?kpWorkDaysRead().holidays:((settings&&settings.holidays)||[]),
     onboard:(settings&&settings.onboard)||null
   };
   [['s-to-interval','toIntervalMonths',120],['s-warranty-months','warrantyMonths',240],['s-to-remind','toRemindDays',120],['s-warranty-max','warrantyMaxMonths',240],['s-to-grace','toGraceDays',120]].forEach(function(x){var el=document.getElementById(x[0]);var v=el?String(el.value).trim():'';settings[x[1]]=v===''?'':String(Math.max(0,Math.min(x[2],Math.round(parseFloat(v)||0))));});

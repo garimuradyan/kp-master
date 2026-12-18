@@ -71,6 +71,7 @@
         '<label>ИНН<input id="obInn" inputmode="numeric" maxlength="12" value="'+esc(s.inn||val('s-inn'))+'" placeholder="770000000000"></label>'+
         '<label>Телефон<input id="obPhone" inputmode="tel" maxlength="20" value="'+esc(ph)+'" placeholder="(900) 000-00-00"></label>'+
         '<label>Город<input id="obCity" maxlength="80" value="'+esc(s.city||val('s-city'))+'" placeholder="Москва"></label></div>'+
+        '<div class="ob-wd"><span class="ob-wd-l">Рабочие дни компании</span>'+(typeof kpWorkDaysHtml==='function'?kpWorkDaysHtml('ob'):'')+'<span class="fin-muted fin-small">По ним CRM напоминает подтвердить выезды: в последний рабочий день перед выездом.</span></div>'+
         '<div class="fin-muted fin-small">Банк, КПП, адрес и директора можно дописать позже в Настройках → «Реквизиты».</div>';
     }else if(step===1){
       h+='<div class="ob-items">'+
@@ -119,6 +120,9 @@
       var set=function(id,v){var e=document.getElementById(id);if(e)e.value=v;};
       set('s-company',c);set('s-inn',inn);set('s-city',val('obCity'));
       var ph=val('obPhone');if(ph)set('s-phone',ph);
+      var wd=typeof kpWorkDaysPick==='function'?kpWorkDaysPick('ob'):null;
+      if(!wd&&document.querySelector('input[data-wd="ob"]')){toast('Отметьте хотя бы один рабочий день','error');return;}
+      if(wd){window.settings=window.settings||{};settings.workDays=wd;[].slice.call(document.querySelectorAll('input[data-wd="s"]')).forEach(function(x){x.checked=wd.indexOf(+x.value)>=0;});}
       if(btn){btn.disabled=true;btn.textContent='Сохраняю…';}
       await saveSettings(false);
     }

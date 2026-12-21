@@ -13,13 +13,13 @@
 <meta name="apple-mobile-web-app-title" content="КП Мастер"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/ https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/ https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/ https://cdn.jsdelivr.net/npm/chart.js@4.6.3/ https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/ https://cdn.jsdelivr.net/npm/jspdf@4.2.1/ https://cdn.sheetjs.com/xlsx-0.20.3/; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/ https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: data: https://jjfkkvjkjnenwyuiznzv.supabase.co wss://jjfkkvjkjnenwyuiznzv.supabase.co https://shwqnjnojvfpllsqrzph.supabase.co wss://shwqnjnojvfpllsqrzph.supabase.co https://api.kpmaster.online https://late-wildflower-7e0e.gari1998vedimail-ru.workers.dev https://cloud-api.yandex.net https://*.yandex.net https://*.yandex.ru https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:8787 http://127.0.0.1:8787; worker-src 'self' blob:; frame-src 'self' blob: data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"/>
 <meta name="referrer" content="strict-origin-when-cross-origin"/>
-<script src="./boot.js?v=153"></script>
-<script src="./kpon.js?v=153"></script>
+<script src="./boot.js?v=155"></script>
+<script src="./kpon.js?v=155"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js" integrity="sha384-DgmC6Xe2bSN2WjTDXzWYbUbxyhNP+NNkGDR/g78pCXV7E7rcVTGxVg0uIVCUUcBc" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/js/intlTelInput.min.js" integrity="sha384-C0wxawpL8iEohCAOOjdbzxKwHHdHaSVXfk2BLzieSCAeRtwCEP4TLxvERBEzwD+V" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.9.3/build/css/intlTelInput.css" integrity="sha384-cdfJPdk8yymKfWslv84TgJCwYPF/zuI2UweX7LmdwgugXY5OQ45HPhZ2r0RoiLQe" crossorigin="anonymous"/>
-<link href="./styles.css?v=153" rel="stylesheet"/>
+<link href="./styles.css?v=155" rel="stylesheet"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"/></head>
 <body>
@@ -51,7 +51,7 @@
 <div style="text-align:center;margin-top:10px"><a href="#" class="auth-toggle-link" data-kp-click="toggleAuthMode('key');return false;">Войти по ключу доступа</a></div>
 </div>
 <div class="auth-divider-line"></div>
-<p class="auth-tg-note">Нет ключа? Получите доступ в&nbsp;<a href="https://t.me/KPpayment_bot" target="_blank">Telegram-боте</a></p>
+<p class="auth-tg-note">Нет ключа? <a href="#" data-kp-click="kpAccessOpen('trial');return false;">Получить пробный доступ</a><br>Доступ закончился? <a href="#" data-kp-click="kpAccessOpen('renew');return false;">Заявка на продление</a></p>
 <div class="auth-features-list">
 <div class="auth-feature-row">
 <div style="flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg></div>
@@ -88,7 +88,7 @@
     <h1>CRM для климатических компаний</h1>
     <p class="lp-hero-sub">Управляйте командой, ведите клиентов и оформляйте коммерческие предложения в одной системе. Роли, доступы, документы — всё под контролем директора.</p>
     <div class="lp-actions">
-      <a class="lp-btn-primary" href="https://t.me/KPpayment_bot" target="_blank">Подключить компанию</a>
+      <a class="lp-btn-primary" href="#" data-kp-click="kpAccessOpen('trial');return false;">Получить пробный доступ</a>
       <a class="lp-btn-outline" href="#lp-pricing">Узнать тарифы</a>
     </div>
     <div class="lp-hero-meta">
@@ -251,7 +251,7 @@
     <div class="lp-band-txt">
       <div class="lp-band-title">Заявки, КП, монтажи и деньги — в одной CRM</div>
       <p class="lp-band-sub">От первого звонка клиента до ТО через год: менеджер, мастер и директор работают в одной системе.</p>
-      <a class="lp-btn-primary" href="https://t.me/KPpayment_bot" target="_blank" rel="noopener">Подключить компанию</a>
+      <a class="lp-btn-primary" href="#" data-kp-click="kpAccessOpen('trial');return false;">Получить пробный доступ</a>
     </div>
   </section>
 
@@ -277,7 +277,7 @@
             <li>Поддержка юр. и физ. лиц</li>
             <li>КП, договоры, акты</li>
           </ul>
-          <a class="lp-price-cta" href="https://t.me/KPpayment_bot" target="_blank">Подключить</a>
+          <a class="lp-price-cta" href="#" data-kp-click="kpAccessOpen('trial','1m');return false;">Подключить</a>
         </article>
         <article class="lp-price-card">
           <div class="lp-price-card-hdr"><div class="lp-price-period">3 месяца</div><span class="lp-price-save">−25%</span></div>
@@ -289,7 +289,7 @@
             <li>Поддержка юр. и физ. лиц</li>
             <li>КП, договоры, акты</li>
           </ul>
-          <a class="lp-price-cta" href="https://t.me/KPpayment_bot" target="_blank">Подключить</a>
+          <a class="lp-price-cta" href="#" data-kp-click="kpAccessOpen('trial','3m');return false;">Подключить</a>
         </article>
         <article class="lp-price-card">
           <div class="lp-price-card-hdr"><div class="lp-price-period">6 месяцев</div><span class="lp-price-save">−29%</span></div>
@@ -301,7 +301,7 @@
             <li>Поддержка юр. и физ. лиц</li>
             <li>КП, договоры, акты</li>
           </ul>
-          <a class="lp-price-cta" href="https://t.me/KPpayment_bot" target="_blank">Подключить</a>
+          <a class="lp-price-cta" href="#" data-kp-click="kpAccessOpen('trial','6m');return false;">Подключить</a>
         </article>
         <article class="lp-price-card lp-price-card-best">
           <div class="lp-price-card-hdr"><div class="lp-price-period">12 месяцев</div><span class="lp-price-save">−52%</span></div>
@@ -313,12 +313,12 @@
             <li>Поддержка юр. и физ. лиц</li>
             <li>КП, договоры, акты</li>
           </ul>
-          <a class="lp-price-cta" href="https://t.me/KPpayment_bot" target="_blank">Подключить — выгоднее всего</a>
+          <a class="lp-price-cta" href="#" data-kp-click="kpAccessOpen('trial','12m');return false;">Подключить — выгоднее всего</a>
         </article>
       </div>
       <div class="lp-pricing-note">
-        <span>Оплата и доступ через Telegram бот</span>
-        <a class="lp-tg-btn" href="https://t.me/KPpayment_bot" target="_blank">Открыть Telegram бот</a>
+        <span>Сначала попробуйте бесплатно — оставьте заявку, и мы откроем пробный доступ</span>
+        <a class="lp-tg-btn" href="#" data-kp-click="kpAccessOpen('trial');return false;">Получить пробный доступ</a>
       </div>
     </div>
 
@@ -336,8 +336,8 @@
           <li>Индивидуальный срок подписки</li>
         </ul>
         <div class="lp-enterprise-cta">
-          <a class="lp-btn-primary" href="https://t.me/garimuradyan" target="_blank">Оставить заявку</a>
-          <span class="lp-enterprise-note">Ответим в Telegram</span>
+          <a class="lp-btn-primary" href="#" data-kp-click="kpAccessOpen('trial','big');return false;">Оставить заявку</a>
+          <span class="lp-enterprise-note">Мы с вами свяжемся</span>
         </div>
       </div>
     </div>
@@ -353,7 +353,7 @@
         <div class="lp-contact-icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18 2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.6a16 16 0 0 0 6 6l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
         <h3>Отдел продаж</h3>
         <p>Вопросы по тарифам, доступу и подключению компании к системе.</p>
-        <a class="lp-contact-btn" href="https://t.me/KPpayment_bot" target="_blank">Написать в Telegram</a>
+        <a class="lp-contact-btn" href="#" data-kp-click="kpAccessOpen('trial');return false;">Оставить заявку</a>
       </div>
       <div class="lp-contact-card">
         <div class="lp-contact-icon"><svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></div>
@@ -579,7 +579,7 @@
 
 <div class="page" id="page-dashboard">
 <div class="page-header">
-  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Дашборд</div>
+  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Главная</div>
   <div class="page-header-sub">Общая статистика компании</div>
 </div>
 <div class="dash-grid">
@@ -832,7 +832,7 @@
 
 <div class="page" id="page-schedule">
 <div class="page-header">
-  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>График Монтажей</div>
+  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>График</div>
   <div class="page-header-sub">Расписание выездов команды</div>
 </div>
 <div class="card schedule-head-card">
@@ -1026,7 +1026,7 @@
 
 <div class="page" id="page-admin">
 <div class="page-header">
-  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Панель Администратора</div>
+  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Администратор</div>
   <div class="page-header-sub">Компании, доступы и оплаты</div>
 </div>
 <div class="stat-grid" id="adminStats">
@@ -1128,21 +1128,14 @@
   </div>
   <div class="dp-body" id="dpBody"></div>
   <button class="btn btn-primary btn-sm dp-fin-btn" data-kp-click="if(_dealsActiveDeal)openDealFinance(_dealsActiveDeal.num)">Финансы сделки</button>
-  <div class="dp-st-row">
-    <button class="dp-st-btn" data-kp-click="changeDealStatus('new')">Новая</button>
-    <button class="dp-st-btn" data-kp-click="changeDealStatus('sent')">КП отправлено</button>
-    <button class="dp-st-btn" data-kp-click="changeDealStatus('agree')">Согласование</button>
-    <button class="dp-st-btn" data-kp-click="changeDealStatus('prog')">В работе</button>
-    <button class="dp-st-btn" data-kp-click="changeDealStatus('done')">Выполнено</button>
-    <button class="dp-st-btn dp-st-lost" data-kp-click="changeDealStatus('lost')">Отказ</button>
-  </div>
+  <div class="dp-st-row" id="dpStRow"></div>
 </div>
 </div>
 
 <!-- ══════ МАСТЕР ══════ -->
 <div class="page" id="page-master">
 <div class="page-header">
-  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Мои задания</div>
+  <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Мастер</div>
   <div class="page-header-sub">Текущие заказы и наряды</div>
 </div>
 <div class="crm-stat-grid">
@@ -1632,7 +1625,7 @@
         <div class="about-v21-price-footer">Максимальная выгода</div>
       </article>
     </div>
-    <div class="about-v21-payment-note"><span>Больше 10 сотрудников — тариф без ограничений, стоимость индивидуально. Оплата и доступ через Telegram бот.</span><a class="about-v21-bot-link about-v21-telegram-button" href="https://t.me/KPpayment_bot" target="_blank">Открыть Telegram бот</a></div>
+    <div class="about-v21-payment-note"><span>Больше 10 сотрудников — тариф без ограничений, стоимость индивидуально.<span id="accAboutNote" hidden> Продление — у директора компании.</span></span><button type="button" class="btn btn-primary" id="accAboutRenew" hidden data-kp-click="kpRenewOpen()">Продлить доступ</button></div>
   </section>
 
   <section class="about-v21-section about-v21-support-section">
@@ -1814,7 +1807,7 @@
 <!-- ── КАНБАН ─────────────────────────────────────────── -->
 <div class="page" id="page-kanban">
   <div class="page-header">
-    <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18"/><rect x="10" y="3" width="5" height="11"/><rect x="17" y="3" width="5" height="15"/></svg>Воронка продаж</div>
+    <div class="page-header-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18"/><rect x="10" y="3" width="5" height="11"/><rect x="17" y="3" width="5" height="15"/></svg>Канбан</div>
     <div class="page-header-sub">Канбан-доска и стадии сделок</div>
   </div>
   <div class="kanban-wrap" id="kanban-board"><!-- заполняется JS --></div>
@@ -2005,51 +1998,54 @@
 </div>
 </div>
 
-<script src="./page.js?v=153"></script>
-<script defer="True" src="./icons.js?v=153"></script>
-<script defer="True" src="./app.js?v=153"></script>
-<script defer="True" src="./documentTemplates.js?v=153"></script>
-<script defer="True" src="./documents.js?v=153"></script>
-<script defer="True" src="./pdfsave.js?v=153"></script>
-<script defer="True" src="./schedule.js?v=153"></script>
-<script defer="True" src="./catalog.js?v=153"></script>
-<script defer="True" src="./inventory.js?v=153"></script>
-<script defer="True" src="./finance.js?v=153"></script>
-<script defer="True" src="./acct.js?v=153"></script>
-<script defer="True" src="./results.js?v=153"></script>
-<script defer="True" src="./disk.js?v=153"></script>
-<script defer="True" src="./field.js?v=153"></script>
-<script defer="True" src="./cash.js?v=153"></script>
-<script defer="True" src="./survey.js?v=153"></script>
-<script defer="True" src="./warranty.js?v=153"></script>
-<script defer="True" src="./map.js?v=153"></script>
-<script defer="True" src="./load.js?v=153"></script>
-<script defer="True" src="./reviews.js?v=153"></script>
-<script defer="True" src="./confirm.js?v=153"></script>
-<script defer="True" src="./procure.js?v=153"></script>
-<script defer="True" src="./salary.js?v=153"></script>
-<script defer="True" src="./service.js?v=153"></script>
-<script defer="True" src="./leads.js?v=153"></script>
-<script defer="True" src="./calls.js?v=153"></script>
-<script defer="True" src="./chats.js?v=153"></script>
-<script defer="True" src="./c1.js?v=153"></script>
-<script defer="True" src="./audit.js?v=153"></script>
-<script defer="True" src="./onboard.js?v=153"></script>
-<script defer="True" src="./help.js?v=153"></script>
+<script src="./page.js?v=155"></script>
+<script defer="True" src="./icons.js?v=155"></script>
+<script defer="True" src="./stages.js?v=155"></script>
+<script defer="True" src="./cfields.js?v=155"></script>
+<script defer="True" src="./app.js?v=155"></script>
+<script defer="True" src="./documentTemplates.js?v=155"></script>
+<script defer="True" src="./documents.js?v=155"></script>
+<script defer="True" src="./pdfsave.js?v=155"></script>
+<script defer="True" src="./schedule.js?v=155"></script>
+<script defer="True" src="./catalog.js?v=155"></script>
+<script defer="True" src="./inventory.js?v=155"></script>
+<script defer="True" src="./finance.js?v=155"></script>
+<script defer="True" src="./acct.js?v=155"></script>
+<script defer="True" src="./results.js?v=155"></script>
+<script defer="True" src="./disk.js?v=155"></script>
+<script defer="True" src="./field.js?v=155"></script>
+<script defer="True" src="./cash.js?v=155"></script>
+<script defer="True" src="./survey.js?v=155"></script>
+<script defer="True" src="./warranty.js?v=155"></script>
+<script defer="True" src="./map.js?v=155"></script>
+<script defer="True" src="./load.js?v=155"></script>
+<script defer="True" src="./reviews.js?v=155"></script>
+<script defer="True" src="./confirm.js?v=155"></script>
+<script defer="True" src="./procure.js?v=155"></script>
+<script defer="True" src="./salary.js?v=155"></script>
+<script defer="True" src="./service.js?v=155"></script>
+<script defer="True" src="./leads.js?v=155"></script>
+<script defer="True" src="./calls.js?v=155"></script>
+<script defer="True" src="./chats.js?v=155"></script>
+<script defer="True" src="./c1.js?v=155"></script>
+<script defer="True" src="./audit.js?v=155"></script>
+<script defer="True" src="./onboard.js?v=155"></script>
+<script defer="True" src="./help.js?v=155"></script>
 <script defer="True" src="./learn.js?v=153"></script>
-<script defer="True" src="./news.js?v=153"></script>
-<script defer="True" src="./billing.js?v=153"></script>
-<script defer="True" src="./support.js?v=153"></script>
-<script defer="True" src="./perms.js?v=153"></script>
-<script defer="True" src="./stats.js?v=153"></script>
-<script defer="True" src="./bg.js?v=153"></script>
-<script defer="True" src="./clientorg.js?v=153"></script>
-<script defer="True" src="./kpview.js?v=153"></script>
-<script defer="True" src="./navgroups.js?v=153"></script>
-<script defer="True" src="./journal.js?v=153"></script>
-<script defer="True" src="./notify.js?v=153"></script>
-<script defer="True" src="./mobile.js?v=153"></script>
-<script defer="True" src="./uistyle.js?v=153"></script>
-<script src="./landing.js?v=153"></script>
+<script defer="True" src="./news.js?v=155"></script>
+<script defer="True" src="./billing.js?v=155"></script>
+<script defer="True" src="./access.js?v=155"></script>
+<script defer="True" src="./support.js?v=155"></script>
+<script defer="True" src="./perms.js?v=155"></script>
+<script defer="True" src="./stats.js?v=155"></script>
+<script defer="True" src="./bg.js?v=155"></script>
+<script defer="True" src="./clientorg.js?v=155"></script>
+<script defer="True" src="./kpview.js?v=155"></script>
+<script defer="True" src="./navgroups.js?v=155"></script>
+<script defer="True" src="./journal.js?v=155"></script>
+<script defer="True" src="./notify.js?v=155"></script>
+<script defer="True" src="./mobile.js?v=155"></script>
+<script defer="True" src="./uistyle.js?v=155"></script>
+<script src="./landing.js?v=155"></script>
 </body>
 </html>

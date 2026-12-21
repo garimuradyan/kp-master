@@ -444,7 +444,7 @@
     opt('?', 'Выберите сделку');
     opt('', 'Ни к какой — отдельная работа');
     deals.forEach(function(h){
-      opt(String(h.num), 'КП ' + h.num + ' · ' + (titles[smap[h.status||'new']] || 'Новые') + (h.total ? ' · ' + (typeof fmt==='function' ? fmt(h.total) : h.total) : ''));
+      opt(String(h.num), 'КП ' + h.num + ' · ' + (window.kpStName ? kpStName(h.status) : (titles[smap[h.status||'new']] || 'Новые')) + (h.total ? ' · ' + (typeof fmt==='function' ? fmt(h.total) : h.total) : ''));
     });
     sel.value = [].some.call(sel.options, function(o){ return o.value === want; }) ? want : '?';
     box.hidden = false;

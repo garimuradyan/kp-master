@@ -19,6 +19,27 @@
 
   function e(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function R(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽'; }
+  // ── цвет КП (решение владельца 21.12.2026, макет документы/макет_цвета_КП.html): settings.kpColor (#rrggbb, пусто — чёрно-серый),
+  // settings.kpColorLv: 1 только суммы, 2 суммы и заголовки (по умолчанию), 3 фирменный. Расположение шаблонов не меняется — только цвет.
+  var PAL = [['', 'Чёрно-серый'], ['#1f5fbf', 'Синий'], ['#0b7a86', 'Бирюзовый'], ['#13795b', 'Изумрудный'], ['#b5491a', 'Терракота'], ['#8e2340', 'Бордо'], ['#4338ca', 'Индиго'], ['#8a6510', 'Золото']];
+  var LVS = [[1, 'Только суммы', '«К оплате» и итоги разделов'], [2, 'Суммы и заголовки', '+ названия разделов, «К оплате» в плашке'], [3, 'Фирменный', '+ полоса сверху, заголовок, шапка таблиц']];
+  function colOk(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : ''; }
+  function lvOk(v) { v = parseInt(v, 10); return v >= 1 && v <= 3 ? v : 2; }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function hx(a) { return '#' + a.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function lum(a) { a = a.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
+  // слишком светлый цвет — темнее, пока цифры на белом (и белые цифры на плашке) не будут читаться (контраст ≥ 4.6)
+  function colSafe(c) { var a = rgb(c), n = 0; while (1.05 / (lum(a) + 0.05) < 4.6 && n < 40) { a = a.map(function (v) { return v * 0.92; }); n++; } return hx(a); }
+  function colTint(c, k) { return hx(rgb(c).map(function (v) { return 255 - (255 - v) * k; })); }
+  function colCss(c, lv) {
+    c = colOk(c); if (!c) return ''; lv = lvOk(lv);
+    var k = colSafe(c), r = '.tot .f span:last-child,.tot div.it span:last-child,.d .sub td.cs,.o h3 .nw,.p h3 .nw,.s .sec .nw{color:' + k + '}.tot .f{border-top-color:' + k + '!important}';
+    if (lv >= 2) r += '.d h3,.o h3,.p h3,.s .sec{color:' + k + '}.d th,.o th,.p th,.s th{border-bottom-color:' + k + '!important}' +
+      '.tot .f{background:' + k + ';color:#fff!important;border-top:0!important;border-radius:6px;padding:9px 12px!important;margin-top:8px!important}.tot .f span:last-child{color:#fff}';
+    if (lv >= 3) r += '.page{border-top:6px solid ' + k + '}.d .box div:first-child,.o h1,.p .hd .t b,.s h1,.d .co .nm,.o .rq .nm,.p .hd .nm,.s .hd .nm{color:' + k + '}' +
+      '.d th,.o th,.p th,.s th{background:' + colTint(k, 0.09) + '}.s th{padding-left:6px}.o .rq{border-bottom-color:' + k + '}';
+    return r + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+  }
   function tplOf(s) { var t = s && s.kpTpl; return /^[dops]$/.test(t || '') ? t : 'd'; }
 
   // ── CSS документа (из утверждённого макета, вариант «меньше линий») ──
@@ -133,6 +154,7 @@
       num: kpDocNum(), date: new Date().toLocaleDateString('ru-RU'), mgr: mgr,
       client: org ? (org.name || c.name) : c.name, clientSub: org ? [org.inn ? 'ИНН ' + org.inn : '', c.name && c.name !== org.name ? 'Контакт: ' + c.name : ''].filter(Boolean).join(' · ') : '',
       clientPhone: c.phone || '', clientEmail: c.email || '', addr: [c.city, c.addr].filter(Boolean).join(', '),
+      obj: window.kpCf ? kpCf.kpRows() : [],
       groups: G, tot: tot, grand: t.grand, hasEq: equipment.length > 0, hasWk: services.length > 0 || G.length > (equipment.length ? 1 : 0),
       notes: c.notes || '', warranty: s.warranty || '',
       photos: (typeof quotePhotos !== 'undefined' ? quotePhotos : []).map(function (p) { return p.dataURL; }).filter(Boolean)
@@ -171,6 +193,10 @@
   function empty(d) { return d.groups.length ? '' : '<p style="margin-top:20px;color:#777">Позиции не добавлены</p>'; }
   function rq(d) { return [d.ids].filter(Boolean).map(e).join('') + (d.ids && d.contacts.length ? '<br>' : '') + e(d.contacts.join(' · ')); }
   function mi(l, v, cls) { return v ? '<div' + (cls ? ' class="' + cls + '"' : '') + '><i>' + l + '</i>' + v + '</div>' : ''; }
+  // поля сделки «Показывать клиенту в КП» (cfields.js) — в блоке заказчика каждого шаблона
+  function objD(d) { return (d.obj || []).map(function (r) { return '<span>' + e(r[0]) + '</span><b>' + e(r[1]) + '</b>'; }).join(''); }
+  function objO(d) { return (d.obj || []).map(function (r) { return '<br>' + e(r[0]) + ': ' + e(r[1]); }).join(''); }
+  function objM(d) { return (d.obj || []).map(function (r) { return mi(e(r[0]), e(r[1])); }).join(''); }
   function signName(d) { return d.mgr || d.boss || ''; }
 
   var V = {
@@ -180,7 +206,7 @@
         (d.mgr ? '<div><span>Менеджер</span><b>' + e(d.mgr) + (d.phone ? '<br><span class="nw" style="padding:0;color:#111">' + e(d.phone) + '</span>' : '') + '</b></div>' : '') + '</div></div>' +
         '<div class="in"><div class="cl"><span>Заказчик</span><b>' + e(d.client) + (d.clientSub ? '<br><small>' + e(d.clientSub) + '</small>' : '') + '</b>' +
         (d.clientPhone ? '<span>Телефон</span><b class="nw">' + e(d.clientPhone) + '</b>' : '') + (d.clientEmail ? '<span>Эл. почта</span><b>' + e(d.clientEmail) + '</b>' : '') +
-        (d.addr ? '<span>Адрес объекта</span><b>' + e(d.addr) + '</b>' : '') + '</div>' + empty(d) +
+        (d.addr ? '<span>Адрес объекта</span><b>' + e(d.addr) + '</b>' : '') + objD(d) + '</div>' + empty(d) +
         d.groups.map(function (g) { return '<h3>' + e(g.t) + '</h3><table>' + head() + '<tbody>' + rows(g) + '<tr class="sub"><td></td><td colspan="4">Итого по разделу</td><td class="cs nw">' + R(g.sum) + '</td></tr></tbody></table>'; }).join('') +
         '<div class="tot">' + totH(d) + '</div>' +
         (d.notes || d.warranty ? '<div class="terms"><b>Условия</b><ol>' + (d.notes ? '<li class="pre">' + e(d.notes) + '</li>' : '') + (d.warranty ? '<li class="pre">' + e(d.warranty) + '</li>' : '') + '</ol></div>' : '') +
@@ -191,7 +217,7 @@
     o: function (d) {
       return ban(d) + '<div class="o"><div class="rq"><div>' + nameOrLogo(d) + '</div><div class="r">' + rq(d) + '</div></div>' +
         '<div class="in"><div class="hd"><div>Исх. № ' + e(d.num) + '<br>от ' + e(d.date) + '</div><div class="to">Заказчику:<b>' + e(d.client) + '</b>' +
-        (d.clientSub ? e(d.clientSub) + '<br>' : '') + (d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span><br>' : '') + e(d.addr) + '</div></div>' +
+        (d.clientSub ? e(d.clientSub) + '<br>' : '') + (d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span><br>' : '') + e(d.addr) + objO(d) + '</div></div>' +
         '<h1>КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ</h1><div class="sub0">' + sub0(d) + '</div>' +
         '<p>Направляем расчёт стоимости ' + (d.hasEq && d.hasWk ? 'оборудования и работ' : d.hasEq ? 'оборудования' : 'работ') + ' по вашему объекту.</p>' + empty(d) +
         d.groups.map(function (g) { return '<h3>' + e(g.t) + ' — <span class="nw">' + R(g.sum) + '</span></h3><table>' + head() + '<tbody>' + rows(g) + '</tbody></table>'; }).join('') +
@@ -203,7 +229,7 @@
       return ban(d) + '<div class="p"><div class="hd"><div>' + nameOrLogo(d) + '</div><div class="t"><b>Коммерческое предложение</b><span>№ ' + e(d.num) + ' от ' + e(d.date) + '</span></div></div>' +
         '<div class="in"><div class="meta">' + mi('Исполнитель', e(d.company)) + mi('Телефон', d.phone ? '<span class="nw">' + e(d.phone) + '</span>' : '') +
         (d.mgr ? mi('Менеджер', e(d.mgr)) : mi('Эл. почта', e(d.email))) + mi('ИНН', e(d.inn)) + '</div><div class="meta">' +
-        mi('Заказчик', e(d.client) + (d.clientSub ? '<br><small>' + e(d.clientSub) + '</small>' : '')) + mi('Телефон', d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span>' : '') + mi('Адрес объекта', e(d.addr), 'w2') + '</div>' + empty(d) +
+        mi('Заказчик', e(d.client) + (d.clientSub ? '<br><small>' + e(d.clientSub) + '</small>' : '')) + mi('Телефон', d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span>' : '') + mi('Адрес объекта', e(d.addr), 'w2') + objM(d) + '</div>' + empty(d) +
         d.groups.map(function (g) { return '<h3><span>' + e(g.t) + '</span><span class="nw">' + R(g.sum) + '</span></h3><table>' + head() + '<tbody>' + rows(g) + '</tbody></table>'; }).join('') +
         '<div class="bt"><div class="terms">' + (d.notes ? '<div class="pre"><b>Примечание</b>' + e(d.notes) + '</div>' : '') + (d.warranty ? '<div class="pre"><b>Гарантия</b>' + e(d.warranty) + '</div>' : '') + '</div><div class="tot">' + totH(d) + '</div></div>' + photos(d) +
         '<div class="sig"><div>' + e(d.mgr ? 'Менеджер · ' + d.mgr : 'Исполнитель') + '</div><div>Заказчик · ' + e(d.client) + '</div><div>Дата</div></div><div class="ft"></div></div></div>';
@@ -212,7 +238,7 @@
       return ban(d) + '<div class="s"><div class="hd"><div>' + logo(d) + (d.company ? '<div class="nm" style="margin-top:' + (d.logo ? '8px' : '0') + '">' + e(d.company) + '</div>' : '') + '<div class="rq">' + e(d.ids) + '</div></div><div class="r">' + d.contacts.map(e).join('<br>') + '</div></div>' +
         '<div class="in"><h1>Коммерческое предложение</h1>' +
         '<div class="blk"><div class="lab">Документ</div><div class="kv">' + mi('Номер', e(d.num)) + mi('Дата', e(d.date)) + (d.mgr ? mi('Менеджер', e(d.mgr)) + mi('Телефон', d.phone ? '<span class="nw">' + e(d.phone) + '</span>' : '') : '') + '</div></div>' +
-        '<div class="blk"><div class="lab">Заказчик</div><div class="kv">' + mi(d.clientSub ? 'Организация' : 'Имя', e(d.client) + (d.clientSub ? '<br><small>' + e(d.clientSub) + '</small>' : '')) + mi('Телефон', d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span>' : '') + mi('Адрес объекта', e(d.addr), 'w2') + '</div></div>' + empty(d) +
+        '<div class="blk"><div class="lab">Заказчик</div><div class="kv">' + mi(d.clientSub ? 'Организация' : 'Имя', e(d.client) + (d.clientSub ? '<br><small>' + e(d.clientSub) + '</small>' : '')) + mi('Телефон', d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span>' : '') + mi('Адрес объекта', e(d.addr), 'w2') + objM(d) + '</div></div>' + empty(d) +
         d.groups.map(function (g, i) { return '<div class="sec"><span>' + (i < 9 ? '0' : '') + (i + 1) + '</span><span>' + e(g.t) + '</span><span class="nw">' + R(g.sum) + '</span></div><table>' + head() + '<tbody>' + rows(g) + '</tbody></table>'; }).join('') +
         '<div class="blk" style="margin-top:22px"><div class="lab">Итог</div><div class="tot">' + totH(d) + '</div></div>' +
         (d.notes ? '<div class="blk"><div class="lab">Примечание</div><div class="pre">' + e(d.notes) + '</div></div>' : '') + (d.warranty ? '<div class="blk"><div class="lab">Гарантия</div><div class="pre">' + e(d.warranty) + '</div></div>' : '') +
@@ -223,7 +249,7 @@
   function pageHtml(d, tpl) { return '<div class="page">' + V[tpl](d) + '</div>'; }
   function docHtml(d, tpl, title, forPrint) {
     return '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">' +
-      '<title>' + e(title || 'Коммерческое предложение') + '</title>' + FONT + '<style>' + CSS + (forPrint ? PRINT_CSS : 'body{padding:0}') + '</style></head><body>' +
+      '<title>' + e(title || 'Коммерческое предложение') + '</title>' + FONT + '<style>' + CSS + colCss(d.kc !== undefined ? d.kc : (settings || {}).kpColor, d.kl !== undefined ? d.kl : (settings || {}).kpColorLv) + (forPrint ? PRINT_CSS : 'body{padding:0}') + '</style></head><body>' +
       (forPrint ? (window.kpPdfBar ? kpPdfBar(794) : '<button class="pbtn" data-kp-click="window.print()">Сохранить как PDF</button>') : '') + pageHtml(d, tpl) + '</body></html>';
   }
 
@@ -259,7 +285,7 @@
   };
 
   // ── блок в «Настройках» → «Логотип и стиль» ──
-  var cur = { tpl: 'd', banner: '', filled: false };
+  var cur = { tpl: 'd', banner: '', color: '', lv: 2, filled: false };
   function box() { return document.getElementById('kpViewBox'); }
   function render() {
     var b = box(); if (!b) return;
@@ -269,17 +295,51 @@
         var on = cur.tpl === t[0];
         return '<button type="button" class="kpv-tp' + (on ? ' on' : '') + '" data-kpv-tpl="' + t[0] + '" aria-pressed="' + on + '"><div class="kpv-mini">' + MINI[t[0]] + '</div><b><span>' + t[1] + '</span><i>' + (on ? '✓' : '') + '</i></b><small>' + t[2] + '</small></button>';
       }).join('') + '</div>' +
+      '<div class="kpv-lbl">Цвет</div><div class="kpv-sw">' + PAL.map(function (p) {
+        var on = cur.color === p[0];
+        return '<button type="button" class="kpv-c' + (p[0] ? '' : ' bw') + (on ? ' on' : '') + '" data-kpv-col="' + (p[0] || 'none') + '" title="' + p[1] + '" aria-label="' + p[1] + '" aria-pressed="' + on + '"' + (p[0] ? ' style="background:' + p[0] + '"' : '') + '></button>';
+      }).join('') + (function () { var own = cur.color && !PAL.some(function (p) { return p[0] === cur.color; });
+        return '<label class="kpv-c own' + (own ? ' on' : '') + '" title="Свой цвет"' + (own ? ' style="background:' + cur.color + '"' : '') + '><input type="color" id="kpvColorInput" value="' + (cur.color || '#2563eb') + '" aria-label="Свой цвет"></label>'; })() + '</div>' +
+      '<div class="kpv-cname">' + colName() + (typeof logoDataURL !== 'undefined' && logoDataURL ? ' <button type="button" class="kpv-link" data-kpv-logo="1">Взять цвет с логотипа</button>' : '') + '</div>' +
+      '<div class="kpv-lbl">Сколько цвета</div><div class="kpv-lv">' + LVS.map(function (x) {
+        var on = cur.lv === x[0];
+        return '<button type="button" class="kpv-l' + (on ? ' on' : '') + '" data-kpv-lv="' + x[0] + '" aria-pressed="' + on + '"' + (cur.color ? '' : ' disabled') + '><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
+      }).join('') + '</div>' +
       '<div class="kpv-lbl">Картинка для шапки <span>(необязательно)</span></div><div class="kpv-upl"><div>' +
       '<div class="kpv-zone' + (cur.banner ? ' has' : '') + '" data-kpv-up="1" role="button" tabindex="0"' + (cur.banner ? ' style="background-image:url(\'' + cur.banner + '\')"' : '') + '>' + (cur.banner ? '' : 'Нажмите, чтобы загрузить<br>широкое фото или баннер компании') + '</div>' +
       '<input type="file" accept="image/*" id="kpvBannerInput" hidden>' +
       '<div class="kpv-btns"><button type="button" class="btn btn-ghost btn-sm" data-kpv-up="1">Загрузить</button>' + (cur.banner ? '<button type="button" class="btn btn-ghost btn-sm" data-kpv-rm="1">Удалить</button>' : '') + '</div></div>' +
       '<div class="kpv-hint"><b>Как лучше:</b> широкая картинка, примерно 2000 × 500 — фото ваших работ, офиса или фирменный баннер. Программа сама её сожмёт.<br><br><b>Не загружена</b> — КП начинается сразу с названия (или логотипа) компании, без фона.</div></div>' +
-      '<div class="kpv-note">Логотип берётся из этого же блока выше. Цвета в КП — только чёрный и серый. Изменения вступят в силу после «Сохранить настройки».</div>' +
+      '<div class="kpv-note">Логотип берётся из этого же блока выше. Цвет — только в КП, договор и акт остаются чёрно-белыми. Изменения вступят в силу после «Сохранить настройки».</div>' +
       '<div class="kpv-btns" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm" data-kpv-pv="1">Посмотреть пример КП</button></div></div>';
   }
-  window.kpViewFill = function (s) { cur.tpl = tplOf(s); cur.banner = (s && s.kpBanner) || ''; cur.filled = true; render(); };
+  function colName() {
+    if (!cur.color) return 'Как сейчас: чёрный и серый';
+    var p = PAL.filter(function (x) { return x[0] === cur.color; })[0], k = colSafe(cur.color);
+    return p ? p[1] : 'Свой цвет' + (k !== cur.color ? ' — в КП будет чуть темнее, чтобы суммы читались' : '');
+  }
+  // основной цвет логотипа: самые частые насыщенные пиксели (белый, серый и прозрачный не считаются)
+  function logoColor(cb) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var W = 64, H = Math.max(1, Math.round(64 * img.naturalHeight / Math.max(1, img.naturalWidth))), c = document.createElement('canvas'); c.width = W; c.height = H;
+        var x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H); var px = x.getImageData(0, 0, W, H).data, B = {};
+        for (var i = 0; i < px.length; i += 4) {
+          var r = px[i], g = px[i + 1], b = px[i + 2], a = px[i + 3], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (a < 200 || mx - mn < 40 || mx > 245 && mn > 200) continue;
+          var key = (r >> 4) + ',' + (g >> 4) + ',' + (b >> 4); (B[key] = B[key] || [0, 0, 0, 0]); B[key][0] += r; B[key][1] += g; B[key][2] += b; B[key][3]++;
+        }
+        var best = null; Object.keys(B).forEach(function (k) { if (!best || B[k][3] > best[3]) best = B[k]; });
+        cb(best ? hx([best[0] / best[3], best[1] / best[3], best[2] / best[3]]) : '');
+      } catch (e) { cb(''); }
+    };
+    img.onerror = function () { cb(''); };
+    img.src = logoDataURL;
+  }
+  window.kpViewFill = function (s) { cur.tpl = tplOf(s); cur.banner = (s && s.kpBanner) || ''; cur.color = colOk(s && s.kpColor); cur.lv = lvOk(s && s.kpColorLv); cur.filled = true; render(); };
   // настройки ещё не показывались — сохраняем как было (не стираем картинку)
-  window.kpViewRead = function () { if (!cur.filled) { var s = settings || {}; return { kpTpl: tplOf(s), kpBanner: s.kpBanner || '' }; } return { kpTpl: cur.tpl, kpBanner: cur.banner || '' }; };
+  window.kpViewRead = function () { if (!cur.filled) { var s = settings || {}; return { kpTpl: tplOf(s), kpBanner: s.kpBanner || '', kpColor: colOk(s.kpColor), kpColorLv: lvOk(s.kpColorLv) }; } return { kpTpl: cur.tpl, kpBanner: cur.banner || '', kpColor: cur.color, kpColorLv: cur.lv }; };
 
   function loadBanner(file) {
     if (!file) return;
@@ -306,23 +366,27 @@
     r.readAsDataURL(file);
   }
   function showSample() {
-    var d = sample(); d.banner = cur.banner;
+    var d = sample(); d.banner = cur.banner; d.kc = cur.color; d.kl = cur.lv;
     var w = window.open('', '_blank');
     if (!w) { toast('Разрешите всплывающие окна', 'error'); return; }
     w.document.write(docHtml(d, cur.tpl, 'Пример КП', true)); w.document.close(); if (window.kpOn) kpOn.attach(w);
   }
   document.addEventListener('click', function (ev) {
-    var t = ev.target.closest && ev.target.closest('[data-kpv-tpl],[data-kpv-up],[data-kpv-rm],[data-kpv-pv]');
+    var t = ev.target.closest && ev.target.closest('[data-kpv-tpl],[data-kpv-up],[data-kpv-rm],[data-kpv-pv],[data-kpv-col],[data-kpv-lv],[data-kpv-logo]');
     if (!t || !box() || !box().contains(t)) return;
     if (t.dataset.kpvTpl) { cur.tpl = t.dataset.kpvTpl; render(); }
     else if (t.dataset.kpvUp) { var i = document.getElementById('kpvBannerInput'); if (i) i.click(); }
     else if (t.dataset.kpvRm) { cur.banner = ''; render(); }
     else if (t.dataset.kpvPv) showSample();
+    else if (t.dataset.kpvCol) { cur.color = t.dataset.kpvCol === 'none' ? '' : colOk(t.dataset.kpvCol); render(); }
+    else if (t.dataset.kpvLv) { cur.lv = lvOk(t.dataset.kpvLv); render(); }
+    else if (t.dataset.kpvLogo) logoColor(function (c) { if (!c) { toast('На логотипе нет яркого цвета — выберите цвет сами', 'error'); return; } cur.color = c; render(); });
   });
   document.addEventListener('keydown', function (ev) {
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.kpvUp && box() && box().contains(ev.target)) { ev.preventDefault(); ev.target.click(); }
   });
   document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'kpvColorInput') { cur.color = colOk(ev.target.value); render(); return; }
     if (ev.target && ev.target.id === 'kpvBannerInput') { loadBanner(ev.target.files && ev.target.files[0]); ev.target.value = ''; }
   });
   if (document.readyState !== 'loading') render(); else document.addEventListener('DOMContentLoaded', render);

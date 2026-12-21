@@ -6,7 +6,6 @@
    • Кабинет владельца сервиса (Админ): карточка «Новости компаниям» — написать, кому, нужна ли отметка, кто ознакомился. */
 (function(){
   'use strict';
-  var BOT='https://t.me/KPpayment_bot';
   var KIND={news:'Новость',terms:'Изменение условий',maintenance:'Плановые работы'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function ok(res){return res&&!res.error&&res.data&&res.data.ok!==false;}
@@ -53,7 +52,7 @@
       var n=graceLeft();
       var h='<div class="ob-banner ro-banner" id="roBanner" role="alert"><span><b>Оплата закончилась — только просмотр и выгрузка'+(n?' ещё '+n+' '+days(n):'')+'.</b> '+
         (isEmp()?'Попросите директора продлить оплату.':'Продлите оплату — всё сразу заработает.')+'</span>'+
-        (isEmp()?'':'<a class="btn btn-primary btn-sm" href="'+BOT+'" target="_blank" rel="noopener">Продлить</a>')+'</div>';
+        (isEmp()&&!(window.currentEmployeeData&&currentEmployeeData.role==='admin')?'':'<button type="button" class="btn btn-primary btn-sm" data-kp-click="kpRenewOpen()">Продлить доступ</button>')+'</div>';
       if(!ro||ro.parentNode!==host){if(ro)ro.remove();host.insertAdjacentHTML('afterbegin',h);}
     }else if(ro)ro.remove();
     var it=st.items.filter(function(x){return !x.read;})[0];

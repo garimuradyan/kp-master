@@ -39,6 +39,24 @@
     accountant: 'money', analytics: 'money',
     warehouse: 'stock', catalog: 'stock'
   };
+  // значки карточек «Настроек» (решение владельца 21.12.2026, макет документы/макет_шапки_разделов.html):
+  // у карточки со своим разделом меню — его значок и цвет группы, у остальных — свои в том же стиле
+  var SET_ICO = {
+    company: '<path class="f" d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+    style: '<path class="f" d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".6"/><circle cx="17.5" cy="10.5" r=".6"/><circle cx="6.5" cy="12.5" r=".6"/><circle cx="8.5" cy="7.5" r=".6"/>',
+    sign: '<path d="m15 5 4 4"/><path class="f" d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+    contract: '<path class="f" d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h6"/><path d="M8 13h8M8 17h5"/>',
+    supply: '<path class="f" d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4"/><path d="M14 2v5h6v3"/><path d="M8 13h3"/><path d="m17 13 4 2v4l-4 2-4-2v-4z"/><path d="m13 15 4 2 4-2M17 17v4"/>',
+    fields: '<rect class="f" x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/>',
+    site: '<circle class="f" cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    c1: '<path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path class="f" d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/>'
+  };
+  // начало названия карточки → [значок, группа]
+  var SET_CARDS = [['Компания', 'company', 'company'], ['Логотип и стиль', 'style', 'company'], ['Подпись и печать', 'sign', 'company'],
+    ['Шаблон договора на монтаж', 'contract', 'company'], ['Шаблон договора поставки', 'supply', 'company'], ['Стадии сделки', 'kanban', 'sales'],
+    ['Свои поля', 'fields', 'sales'], ['Диск компании', 'files', 'company'], ['Приём заявок', 'site', 'sales'], ['Телефония', 'calls', 'comm'],
+    ['Чаты', 'chats', 'comm'], ['Связь с 1С', 'c1', 'money'], ['Журнал действий', 'history', 'company'], ['Оплата и налог', 'accountant', 'money'],
+    ['ТО и гарантия', 'service', 'work'], ['Прайс', 'catalog', 'stock']];
   var DEF_IC = 2;
 
   function svg(p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>'; }
@@ -74,6 +92,37 @@
       if (old) b.replaceChild(s, old); else b.insertBefore(s, b.firstChild);
     });
   }
+
+  /* шапки разделов: тот же значок, что в меню (решение владельца 21.12.2026) */
+  function heads() {
+    Array.prototype.forEach.call(document.querySelectorAll('.page[id^="page-"] .page-header'), function (h) {
+      var pg = h.closest('.page'), key = pg && pg.id.slice(5), t = h.querySelector('.page-header-title');
+      if (!t || !ICO[key] || h.querySelector('.kp-ph')) return;
+      var old = t.querySelector('svg'); if (old) old.remove();
+      var sub = h.querySelector('.page-header-sub');
+      var row = document.createElement('div'); row.className = 'kp-ph';
+      var ic = document.createElement('span'); ic.className = 'kp-hi g-' + (GRP[key] || 'company'); ic.innerHTML = svg(ICO[key]);
+      var tx = document.createElement('div'); tx.className = 'kp-ph-tx';
+      t.parentNode.insertBefore(row, t);
+      row.appendChild(ic); row.appendChild(tx); tx.appendChild(t);
+      if (sub && sub.parentNode === row.parentNode) tx.appendChild(sub);
+      h.classList.add('kp-ph-on');
+    });
+  }
+  /* значки карточек: один стиль и размер по всей программе, цвет группы раздела */
+  function cards() {
+    Array.prototype.forEach.call(document.querySelectorAll('.card-title > .icon:not(.kp-ci)'), function (i) {
+      var pg = i.closest('.page'), key = pg ? pg.id.slice(5) : '', grp = GRP[key] || 'company';
+      if (key === 'settings') {
+        var tt = (i.parentNode.textContent || '').trim();
+        var m = SET_CARDS.filter(function (c) { return tt.indexOf(c[0]) === 0; })[0];
+        if (m) { i.innerHTML = svg(ICO[m[1]] || SET_ICO[m[1]]); grp = m[2]; }
+      }
+      i.classList.add('kp-ci', 'g-' + grp);
+    });
+  }
+  var _dq = 0;
+  function deco() { if (_dq) return; _dq = requestAnimationFrame(function () { _dq = 0; heads(); cards(); }); }
 
   /* сервер */
   function api(fn, args) {
@@ -185,6 +234,8 @@
     hook();
     var nav = document.querySelector('.sidebar-nav');
     if (nav && window.MutationObserver) new MutationObserver(decorate).observe(nav, { childList: true });
+    deco();
+    if (window.MutationObserver) new MutationObserver(deco).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

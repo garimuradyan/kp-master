@@ -550,7 +550,7 @@
   function mine(name) { return !!D.me && String(name || '').trim() === String(D.me).trim(); }
   function askCollect(mode) {
     var rows = [], used = {};   // свободный остаток склада делится между сделками, а не берётся каждой целиком
-    deals().filter(function (h) { return h.status === 'prog' && h.num && (mode === 'all' || mine(h.responsible_name)); }).forEach(function (h) {
+    deals().filter(function (h) { return (window.kpStWork ? kpStWork(h.status) : h.status === 'prog') && h.num && (mode === 'all' || mine(h.responsible_name)); }).forEach(function (h) {
       need(h).forEach(function (x) {
         var fr = x.whId ? Math.max(0, (x.free || 0) - (used[x.whId] || 0)) : 0, take = Math.min(fr, x.miss);
         if (x.whId) used[x.whId] = (used[x.whId] || 0) + take;

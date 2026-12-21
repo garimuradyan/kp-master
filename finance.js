@@ -807,7 +807,7 @@
   function owes(q,c){
     var st=(q&&q.status)||'new';if(st==='lost'||!c||!(c.debt>0.5))return false;
     var t=new Date(),td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
-    return st==='done'||st==='prog'||!!(c.montageDate&&c.montageDate<=td);
+    return st==='done'||(window.kpStWork?kpStWork(st):st==='prog')||!!(c.montageDate&&c.montageDate<=td);
   }
   window.finRecalc=finRecalc;window.finKeep=finKeep;
   window.kpFin={isIP:isIP,ndflOf:ndflOf,ndflScale:ndflScale,lineVat:lineVat,supById:supById,sups:function(){return sups||[];},load:loadFinances,compute:compute,taxReg:taxReg,taxCalc:taxCalc,TAX_MODES:TAX_MODES,itemNet:itemNet,partsOf:partsOf,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,bindJob:bindJob,jobOwner:function(j){ownCache=null;return jobOwner(j);},canEdit:canEdit,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};

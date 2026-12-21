@@ -25,7 +25,7 @@
   function day(iso){var d=new Date(String(iso||'').slice(0,10)+'T12:00:00');return isNaN(d)?'':d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'});}
   function num1c(n){return String(n||'').replace(/^0+(?=\d)/,'')||'—';}
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
-  var STAGES=[['new','Новые'],['sent','КП отправлено'],['agree','Согласование'],['prog','В работе'],['done','Выполнено']];
+  function STAGES(){return kpStages().filter(function(s){return s.k!=='lost';}).map(function(s){return [s.k,s.n];});}  // стадии компании (stages.js)
   var DEF={docKind:'kp',showStatus:true,autoStage:false,stageInvoice:'agree',stagePaid:'prog',findBy:['phone','inn','email'],
     phoneIn:{field:true,name:true,full:false,comment:false},nameTpl:'{ФИО} / {телефон}',addrTo:'Тема',matchBy:'article',validDays:5};
   function S(){return Object.assign({},DEF,(cf&&cf.settings)||{});}
@@ -157,8 +157,8 @@
       +'<label class="c1-r c1-r-wide"><span></span><span class="ch-check"><input type="checkbox" id="c1rShow"'+(s.showStatus?' checked':'')+'> Показывать в сделке, выставлен ли в 1С счёт и оплачен ли он</span></label>'
       +'<label class="c1-r c1-r-wide"><span></span><span class="ch-check"><input type="checkbox" id="c1rAuto"'+(s.autoStage?' checked':'')+' data-kp-change="kpC1AutoToggle(this)"> Сделка сама переходит на этап</span></label>'
       +'<div id="c1rStages" class="c1-rules-sub"'+(s.autoStage?'':' style="display:none"')+'>'
-        +'<label class="c1-r"><span>Счёт выставлен →</span><select id="c1rStInv">'+opt(STAGES,s.stageInvoice,'не менять')+'</select></label>'
-        +'<label class="c1-r"><span>Оплачен →</span><select id="c1rStPaid">'+opt(STAGES,s.stagePaid,'не менять')+'</select></label></div>'
+        +'<label class="c1-r"><span>Счёт выставлен →</span><select id="c1rStInv">'+opt(STAGES(),s.stageInvoice,'не менять')+'</select></label>'
+        +'<label class="c1-r"><span>Оплачен →</span><select id="c1rStPaid">'+opt(STAGES(),s.stagePaid,'не менять')+'</select></label></div>'
       +'<div class="c1-r"><span>Кто может отправлять в 1С</span><span class="settings-note">директор, администратор, менеджеры</span></div>'
       +'</div><div class="lead-btns"><button class="btn btn-primary btn-sm" data-kp-click="kpC1SaveRules(this)">Сохранить правила</button></div></div>';
     // проверить на примере
@@ -480,7 +480,7 @@
     if(r.ok){
       applyDeal(id,r);closeModal();
       toast((r.updated?'Обновлено в 1С':'Отправлено в 1С')+(r.c1&&r.c1.num?': № '+num1c(r.c1.num):'')+(r.kontrCreated?' · создан контрагент':''),'success');
-      if(r.status){var st=STAGES.find(function(x){return x[0]===r.status;});if(st)toast('Сделка перешла на этап «'+st[1]+'»','success');}
+      if(r.status){var st=STAGES().find(function(x){return x[0]===r.status;});if(st)toast('Сделка перешла на этап «'+st[1]+'»','success');}
       loadMap();
       return;
     }
@@ -524,7 +524,7 @@
     if(b){b.disabled=false;b.textContent='Обновить статус';}
     if(!r.ok){toast(r.message||'Не удалось проверить','error');return;}
     applyDeal(id,r);
-    if(r.status){var st=STAGES.find(function(x){return x[0]===r.status;});if(st)toast('Сделка перешла на этап «'+st[1]+'»','success');}
+    if(r.status){var st=STAGES().find(function(x){return x[0]===r.status;});if(st)toast('Сделка перешла на этап «'+st[1]+'»','success');}
   }
   kpDealBlock('c1', 40, function(h){dealShown=h&&h.id||null;if(dealShown&&canSend()){pending={};dealBlock(dealShown);}});
   setTimeout(function wait(){

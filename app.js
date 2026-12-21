@@ -174,6 +174,7 @@ async function doLogin(){
     if(!sb){setAuthMsg('Ошибка соединения. Обновите страницу и попробуйте снова.');return;}
     setAuthMsg('Проверяю...','var(--text2)');
     var res=await sb.rpc('kp_login',{p_key:key,p_device_id:getDeviceId()});
+    if(res.data&&res.data.expired&&typeof kpAccessExpired==='function'){setAuthMsg('');kpAccessExpired(res.data);return;}
     if(res.error||rpcFailed(res)){console.error('kp_login response',res);setAuthMsg(rpcMsg(res,'Ключ не найден'));return;}
     var data=res.data&&res.data.key_data;
     if(!data||!data.id){setAuthMsg('Ошибка входа. Данные ключа не получены.');return;}
@@ -2655,6 +2656,7 @@ async function doEmployeeLogin(){
   var res;
   try{res=await sb.rpc('kp_employee_login',{p_login:login,p_pass_hash:passHash,p_fingerprint:getDeviceId()});}
   catch(e){setAuthMsg('Ошибка соединения');return;}
+  if(res.data&&res.data.expired&&typeof kpAccessExpired==='function'){setAuthMsg('');kpAccessExpired(res.data);return;}
   if(res.error||rpcFailed(res)){setAuthMsg(rpcMsg(res,'Неверный логин или пароль'));return;}
   var emp=res.data.employee,comp=res.data.company;
   if(!emp||!comp){setAuthMsg('Ошибка входа');return;}

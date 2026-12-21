@@ -7374,6 +7374,42 @@ body.acc-lock{overflow:hidden}
   .acc-dl{grid-template-columns:minmax(0,1fr);gap:2px}
   .acc-dl span{margin-top:6px}
 }
+/* продление: своё окно (пункт 33, migration_72) */
+.acc-co{display:flex;gap:12px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin:0 0 16px;min-width:0}
+.acc-co-ic{flex:0 0 42px;width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#3b82f6,#2563eb);display:flex;align-items:center;justify-content:center}
+.acc-co-ic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.acc-co-tx{min-width:0;flex:1 1 auto}
+.acc-co-tx b{display:block;font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.acc-co-tx span{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;overflow-wrap:anywhere}
+.acc-st{display:inline-block;font-style:normal;font-size:12px;font-weight:500;border-radius:20px;padding:2px 9px;margin-top:6px;line-height:1.4}
+.acc-st.s-r{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+.acc-st.s-y{background:color-mix(in srgb,#d97706 15%,transparent);color:#b45309}
+.acc-st.s-g{background:color-mix(in srgb,#16a34a 13%,transparent);color:#15803d}
+[data-theme="dark"] .acc-st.s-y{color:#fbbf24}
+[data-theme="dark"] .acc-st.s-g{color:#4ade80}
+.acc-lbl{font-size:13px;color:var(--text2);margin:0 0 8px;line-height:1.35}
+.acc-tf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;margin:0 0 16px}
+.acc-tf button{position:relative;text-align:left;border:1.5px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 12px;font-family:inherit;color:var(--text);cursor:pointer;min-width:0}
+.acc-tf button b{display:block;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.acc-tf button span{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.4;overflow-wrap:anywhere}
+.acc-tf button i{position:absolute;top:-9px;right:10px;font-style:normal;font-size:11px;font-weight:600;background:#16a34a;color:#fff;border-radius:20px;padding:1px 8px;line-height:1.5;white-space:nowrap}
+.acc-tf button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent)}
+.acc-tf .acc-tf-wide{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.acc-tf .acc-tf-wide span{margin:0}
+.acc-who{position:relative;border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:13px;line-height:1.45;margin:0 0 14px;min-width:0}
+.acc-who span{color:var(--text2)}
+.acc-who b{font-weight:500;overflow-wrap:anywhere;min-width:0}
+.acc-who .acc-link{grid-column:1/-1;justify-self:start;margin-top:2px}
+.acc-link{border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.acc-sum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 0 0;margin:0 0 14px;border-top:1px dashed var(--border);font-size:13px;color:var(--text2)}
+.acc-sum b{font-size:18px;font-weight:600;color:var(--text);white-space:nowrap}
+.acc-safe{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:var(--text);background:color-mix(in srgb,var(--success) 9%,transparent);border:1px solid color-mix(in srgb,var(--success) 28%,transparent);border-radius:10px;padding:9px 12px;margin:12px 0 0}
+.acc-safe svg{flex:0 0 16px;width:16px;height:16px;stroke:var(--success);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
+.acc-tabs2{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:4px;margin:0 0 16px}
+.acc-tabs2 button{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:8px;padding:8px 6px;font:500 13px inherit;font-family:inherit;color:var(--text2);cursor:pointer;overflow-wrap:anywhere}
+.acc-tabs2 button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.acc-row.acc-one{grid-template-columns:minmax(0,1fr)}
+@media (max-width:400px){.acc-tf{grid-template-columns:minmax(0,1fr)}}
 /* ══════ СВОИ ПОЛЯ (cfields.js, migration_71) ══════ */
 .cf-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:600;color:var(--text);margin:0 0 10px}
 .cf-h small{font-size:12px;font-weight:400;color:var(--text3)}

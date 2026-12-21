@@ -59,32 +59,33 @@
     var renew = kind === 'renew';
     var ov = dlg('accDlg',
       '<div class="acc-t">' + (renew ? 'Продление доступа' : 'Пробный доступ к CRM') + '</div>' +
-      '<p class="acc-s">' + (renew ? 'Доступ закончился? Оставьте данные компании — мы свяжемся с вами и продлим доступ.'
+      '<p class="acc-s">' + (renew ? 'Напишите, как вас найти, — мы свяжемся и продлим доступ.'
         : 'Оставьте данные компании — мы свяжемся с вами и откроем доступ.') + '</p>' +
       '<form class="acc-form" novalidate autocomplete="on">' +
-      '<div class="acc-f acc-org-f"><label for="accQ">ИНН или название компании <i>*</i></label>' +
+      '<div class="acc-f acc-org-f"><label for="accQ">' + (renew ? 'Компания или ИНН' : 'ИНН или название компании') + ' <i>*</i></label>' +
         '<input id="accQ" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="accList" placeholder="Например, 7701234567">' +
         '<div class="corg-list" id="accList" role="listbox" hidden></div>' +
         '<div class="acc-hint" id="accHint">Выберите фирму из списка — реквизиты подставятся сами.</div></div>' +
       '<div class="acc-org" id="accOrg" hidden></div>' +
       '<div class="acc-f" id="accNameF" hidden><label for="accName">Название компании <i>*</i></label><input id="accName" maxlength="200" placeholder="ООО «…» или ИП …"></div>' +
-      '<div class="acc-row">' +
+      '<div class="acc-row"' + (renew ? ' hidden' : '') + '>' +
         '<div class="acc-f"><label for="accContact">Как к вам обращаться <i>*</i></label><input id="accContact" maxlength="80" autocomplete="name"></div>' +
         '<div class="acc-f"><label for="accStaff">Сотрудников в компании</label><select id="accStaff"><option value="">—</option><option>до 5</option><option>6–10</option><option>больше 10</option></select></div>' +
       '</div>' +
-      '<div class="acc-row">' +
+      '<div class="acc-row' + (renew ? ' acc-one' : '') + '">' +
         '<div class="acc-f"><label for="accPhone">Телефон <i>*</i></label><input id="accPhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+7"></div>' +
-        '<div class="acc-f"><label for="accEmail">Почта <i>*</i></label><input id="accEmail" type="email" maxlength="120" autocomplete="email"></div>' +
+        '<div class="acc-f"' + (renew ? ' hidden' : '') + '><label for="accEmail">Почта <i>*</i></label><input id="accEmail" type="email" maxlength="120" autocomplete="email"></div>' +
       '</div>' +
-      '<div class="acc-f"><label for="accComment">Комментарий</label><textarea id="accComment" maxlength="1000" rows="2" placeholder="' +
-        (renew ? 'Например, на какой срок продлить' : 'Например, сколько бригад, чем сейчас пользуетесь') + '"></textarea></div>' +
+      '<div class="acc-f"' + (renew ? ' hidden' : '') + '><label for="accComment">Комментарий</label><textarea id="accComment" maxlength="1000" rows="2" placeholder="Например, сколько бригад, чем сейчас пользуетесь"></textarea></div>' +
       '<div class="acc-hp" aria-hidden="true"><label>Сайт<input id="accHp" tabindex="-1" autocomplete="off"></label></div>' +
-      '<label class="acc-chk ch-check"><input type="checkbox" id="accConsent"><span>Согласен на обработку персональных данных по <a href="./privacy.html" target="_blank" rel="noopener">политике конфиденциальности</a></span></label>' +
+      '<label class="acc-chk ch-check"' + (renew ? ' hidden' : '') + '><input type="checkbox" id="accConsent"><span>Согласен на обработку персональных данных по <a href="./privacy.html" target="_blank" rel="noopener">политике конфиденциальности</a></span></label>' +
       '<div class="acc-err" hidden></div>' +
-      '<button type="submit" class="btn btn-primary acc-full" id="accSend">Отправить заявку</button>' +
+      '<button type="submit" class="btn btn-primary acc-full" id="accSend">' + (renew ? 'Отправить' : 'Отправить заявку') + '</button>' +
+      (renew ? '<p class="acc-hint acc-after">Помните данные для входа? <button type="button" class="acc-link" id="accToLogin">Продлить по ним</button> — сразу увидите сроки и цены.</p>' : '') +
       '</form>');
     if (tariff === 'big') $('accStaff').value = 'больше 10';
     ov.dataset.kind = kind; ov.dataset.tariff = TARIFF[tariff] ? tariff : '';
+    if (renew) $('accToLogin').addEventListener('click', function () { close('accDlg'); kpRenewLogin(); });
     var q = $('accQ');
     q.addEventListener('input', function () { org = null; $('accOrg').hidden = true; schedule(q.value); });
     q.addEventListener('keydown', keys);
@@ -157,7 +158,7 @@
       esc([it.city, it.boss ? (it.post ? it.post.toLowerCase() + ' ' : '') + it.boss : ''].filter(Boolean).join(' · ')) + '</span></div>';
     o.hidden = false; manual();
     if (!$('accContact').value && it.boss && it.type === 'ip') $('accContact').value = String(it.boss).split(' ')[1] || '';
-    $('accContact').focus();
+    var dk = $('accDlg'); $(dk && dk.dataset.kind === 'renew' ? 'accPhone' : 'accContact').focus();
   }
 
   async function send(ov) {
@@ -170,11 +171,12 @@
     if (org) { Object.assign(p, {org: org.name, inn: org.inn, kpp: org.kpp, ogrn: org.ogrn, city: org.city, addr: org.addr, boss: org.boss}); }
     else if (/^\d{10}(\d{2})?$/.test(digits)) { p.inn = digits; p.org = nm; }
     else p.org = q;
+    var rn = p.kind === 'renew';   // продление без входа: только компания и телефон
     var bad = !p.org || p.org.length < 2 ? ['Укажите компанию', /^\d+$/.test(digits) && !org ? 'accName' : 'accQ']
-      : !p.contact ? ['Как к вам обращаться?', 'accContact']
+      : !p.contact && !rn ? ['Как к вам обращаться?', 'accContact']
       : p.phone.replace(/\D/g, '').length < 10 ? ['Проверьте телефон', 'accPhone']
-      : !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(p.email) ? ['Проверьте почту', 'accEmail']
-      : !p.consent ? ['Нужно согласие на обработку персональных данных', 'accConsent'] : null;
+      : !rn && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(p.email) ? ['Проверьте почту', 'accEmail']
+      : !p.consent && !rn ? ['Нужно согласие на обработку персональных данных', 'accConsent'] : null;
     if (bad) { err(ov, bad[0]); var el = $(bad[1]); if (el) el.focus(); return; }
     err(ov, '');
     var b = $('accSend'); b.disabled = true; b.textContent = 'Отправляем…';
@@ -185,68 +187,202 @@
     } catch (e) { res = {ok: false, message: 'Нет связи. Проверьте интернет и отправьте ещё раз.'}; }
     if (!$('accSend')) return;
     if (res && res.ok) { okView(ov, 'Заявка отправлена', 'Спасибо! Мы с вами свяжемся.'); return; }
-    b.disabled = false; b.textContent = 'Отправить заявку';
+    b.disabled = false; b.textContent = ov.dataset.kind === 'renew' ? 'Отправить' : 'Отправить заявку';
     err(ov, (res && res.message) || 'Не удалось отправить. Попробуйте ещё раз.');
   }
 
-  /* ══════════ Продление из программы ══════════ */
+  /* ══════════ Продление: своё окно (пункт 33, migration_72; макет документы/макет_продление_доступа.html) ══════════
+     Компанию узнаём по тем же данным, по которым входят: сейчас ключ, после 9в — логин и пароль. Окно одно:
+     из программы (kp_access_renew_state / kp_access_renew), с экрана входа — по пропуску продления 'R-…'
+     (kp_access_renew_auth / _info / _send; пропуск выдают и kp_login / kp_employee_login, когда доступ закончился). */
   function boss() {
     if (!window.currentKeyData || currentKeyData.is_admin || window.kpSupportMode) return false;
     var e = window.currentEmployeeData;
-    return !e || e.role === 'admin';
+    return !e || e.role === 'admin' || e.role === 'director';
   }
+  function plural(n, a, b, c) { var m = n % 10, h = n % 100; return (m === 1 && h !== 11) ? a : (m >= 2 && m <= 4 && (h < 10 || h >= 20)) ? b : c; }
+  function expState(exp) {
+    if (!exp) return null;
+    var d = new Date(exp); if (isNaN(d)) return null;
+    var dl = Math.ceil((d - Date.now()) / 864e5);
+    if (dl <= 0) return ['r', 'Доступ закончился ' + dRu(exp)];
+    if (dl <= 7) return ['y', 'Доступ до ' + dRu(exp) + ' · ' + plural(dl, 'остался', 'осталось', 'осталось') + ' ' + dl + ' ' + dayWord(dl)];
+    return ['g', 'Доступ до ' + dRu(exp)];
+  }
+  function phoneOk(v) { var n = String(v || '').replace(/\D/g, '').length; return n >= 10 && n <= 15; }
+  function mailOk(v) { return !v || /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v); }
 
-  async function kpRenewOpen() {
-    if (!boss()) { note('Продлить доступ может директор', 'error'); return; }
-    var ov = dlg('accRenew', '<div class="acc-t">Продлить доступ</div><p class="acc-s">Загрузка…</p>');
-    var r = await sb.rpc('kp_access_renew_state', rpcAuthParams());
-    if (!$('accRenew')) return;
-    var d = (r && r.data) || {};
+  // d — что база знает о компании (kp_access_renew_ctx); opt: {title, send: async (p) → {ok, message, expired_tok}}
+  function renewView(ov, d, opt) {
     var tf = (d.tariffs || []).filter(function (t) { return t && t.name; });
-    var s = window.settings || {};
-    var name = s.company || currentKeyData.master_name || '';
-    var exp = currentKeyData.expires_at;
-    ov.querySelector('.acc-dlg').innerHTML = '<button type="button" class="acc-x" aria-label="Закрыть">×</button>' +
-      '<div class="acc-t">Продлить доступ</div>' +
-      '<p class="acc-s">' + esc(name) + (exp ? ' · доступ до ' + dRu(exp) : '') + '</p>' +
-      (d.open ? '<div class="acc-note">Заявка уже отправлена ' + dRu(d.at) + ' — мы с вами свяжемся. Можно отправить ещё раз с другими данными.</div>' : '') +
-      '<div class="acc-f"><label>Срок</label><div class="acc-seg" id="accTerm">' +
+    var co = d.company || {}, c = d.contact || {}, st = expState(d.expires);
+    var best = -1, bm = Infinity;
+    tf.forEach(function (t, i) { var m = +t.months || 0; if (m > 1 && t.amount / m < bm) { bm = t.amount / m; best = i; } });
+    var sel = 0; tf.forEach(function (t, i) { if (d.tariff && t.name === d.tariff) sel = i; });
+    if (d.tariff === TARIFF.big) sel = 'big';
+    var ended = st && st[0] === 'r';
+    var h = '<button type="button" class="acc-x" aria-label="Закрыть">×</button>' +
+      '<div class="acc-t">' + esc(opt.title) + '</div>' +
+      '<p class="acc-s">Выберите срок — пришлём счёт.' + (ended ? ' Все данные сохранены.' : '') + '</p>' +
+      (d.open ? '<div class="acc-note">Заявка уже отправлена ' + dRu(d.at) + ' — мы с вами свяжемся. Можно изменить срок и отправить ещё раз.</div>' : '') +
+      '<div class="acc-co"><span class="acc-co-ic">' + ico('building', 22) + '</span><div class="acc-co-tx"><b>' + esc(co.name || 'Ваша компания') + '</b>' +
+        ((co.inn || co.city) ? '<span>' + esc([co.inn ? 'ИНН ' + co.inn : '', co.city].filter(Boolean).join(' · ')) + '</span>' : '') +
+        (st ? '<em class="acc-st s-' + st[0] + '">' + esc(st[1]) + '</em>' : '') + '</div></div>' +
+      '<div class="acc-lbl">Срок</div><div class="acc-tf" id="accTerm">' +
         tf.map(function (t, i) {
-          return '<button type="button" data-i="' + i + '"' + ((d.tariff ? d.tariff === t.name : i === 0) ? ' class="on"' : '') + '>' + esc(t.name) + '<small>' + rub(t.amount) + '</small></button>';
+          var m = +t.months || 0;
+          return '<button type="button" data-i="' + i + '"' + (sel === i ? ' class="on"' : '') + '>' + (i === best ? '<i>выгоднее всего</i>' : '') +
+            '<b>' + esc(t.name) + '</b><span>' + rub(t.amount) + (m > 1 ? ' · ' + rub(t.amount / m) + '/мес' : '') + '</span></button>';
         }).join('') +
-        '<button type="button" data-i="big"' + (d.tariff === TARIFF.big ? ' class="on"' : '') + '>Больше 10 сотрудников<small>индивидуально</small></button>' +
-      '</div></div>' +
-      '<div class="acc-row">' +
-        '<div class="acc-f"><label for="accRPhone">Телефон для связи <i>*</i></label><input id="accRPhone" type="tel" maxlength="30" autocomplete="tel"></div>' +
-        '<div class="acc-f"><label for="accREmail">Почта</label><input id="accREmail" type="email" maxlength="120" autocomplete="email"></div>' +
+        '<button type="button" data-i="big" class="acc-tf-wide' + (sel === 'big' ? ' on' : '') + '"><b>' + TARIFF.big + '</b><span>индивидуально</span></button>' +
       '</div>' +
-      '<div class="acc-f"><label for="accRComment">Комментарий</label><textarea id="accRComment" maxlength="1000" rows="2"></textarea></div>' +
+      '<div class="acc-lbl">Куда прислать счёт</div>' +
+      '<div class="acc-who" id="accWho"></div>' +
+      '<div id="accWhoEd" hidden>' +
+        '<div class="acc-f"><label for="accRName">Контакт</label><input id="accRName" maxlength="80" autocomplete="name"></div>' +
+        '<div class="acc-row">' +
+          '<div class="acc-f"><label for="accRPhone">Телефон <i>*</i></label><input id="accRPhone" type="tel" maxlength="30" autocomplete="tel"></div>' +
+          '<div class="acc-f"><label for="accREmail">Почта</label><input id="accREmail" type="email" maxlength="120" autocomplete="email"></div>' +
+        '</div>' +
+        '<div class="acc-f"><label for="accRComment">Комментарий</label><textarea id="accRComment" maxlength="1000" rows="2" placeholder="Например, нужен счёт на другое юр. лицо"></textarea></div>' +
+      '</div>' +
+      '<div class="acc-sum" id="accSum"></div>' +
       '<div class="acc-err" hidden></div>' +
-      '<button type="button" class="btn btn-primary acc-full" id="accRSend">Отправить заявку</button>' +
-      '<p class="acc-hint acc-after">Мы пришлём счёт и продлим доступ после оплаты.</p>';
-    ov.querySelector('.acc-x').addEventListener('click', function () { close('accRenew'); });
+      '<button type="button" class="btn btn-primary acc-full" id="accRSend">Запросить счёт</button>' +
+      (ended ? '<div class="acc-safe">' + CHECK + '<span>Сделки, клиенты, график — всё на месте. После оплаты откроется как было.</span></div>'
+        : d.expires ? '<p class="acc-hint acc-after">Новый срок начнётся с ' + dRu(d.expires) + ' — оплаченные дни не теряются.</p>' : '');
+    var box = ov.querySelector('.acc-dlg');
+    box.innerHTML = h;
+    box.querySelector('.acc-x').addEventListener('click', function () { close(ov.id); });
+    $('accRName').value = c.name || ''; $('accRPhone').value = c.phone || ''; $('accREmail').value = c.email || '';
+    function who() {
+      var w = $('accWho'), ed = !$('accWhoEd').hidden;
+      w.hidden = ed;
+      if (ed) return;
+      var row = function (l, v) { return v ? '<span>' + l + '</span><b>' + esc(v) + '</b>' : ''; };
+      w.innerHTML = row('Контакт', $('accRName').value.trim()) + row('Телефон', $('accRPhone').value.trim()) + row('Почта', $('accREmail').value.trim()) +
+        '<button type="button" class="acc-link" id="accWhoEdit">Изменить</button>';
+      $('accWhoEdit').addEventListener('click', function () { $('accWhoEd').hidden = false; who(); $('accRPhone').focus(); });
+    }
+    if (!phoneOk(c.phone)) $('accWhoEd').hidden = false;   // телефона в «Настройках» нет — сразу поля
+    who();
     var seg = $('accTerm');
+    function sum() {
+      var on = seg.querySelector('.on'), i = on ? on.getAttribute('data-i') : '', t = tf[+i];
+      $('accSum').innerHTML = i === 'big' || !t ? '<span>Стоимость — индивидуально, мы с вами свяжемся</span>'
+        : '<span>К оплате за ' + esc(String(t.name).replace(/^1 месяц$/, 'месяц')) + '</span><b>' + rub(t.amount) + '</b>';
+    }
     if (!seg.querySelector('.on')) { var f0 = seg.querySelector('button'); if (f0) f0.classList.add('on'); }
     seg.addEventListener('click', function (e) {
       var bt = e.target.closest('button'); if (!bt) return;
       seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === bt); });
+      sum();
     });
-    $('accRPhone').value = s.phone || '';
-    $('accREmail').value = s.email || '';
+    sum();
     $('accRSend').addEventListener('click', async function () {
       var on = seg.querySelector('.on'), i = on ? on.getAttribute('data-i') : '';
       var t = i === 'big' ? {name: TARIFF.big} : tf[+i] || {};
-      var p = {tariff: t.name || '', months: t.months || null, phone: $('accRPhone').value.trim(), email: $('accREmail').value.trim(),
-        comment: $('accRComment').value.trim(), contact: window.currentEmployeeData ? currentEmployeeData.name : ''};
-      if (p.phone.replace(/\D/g, '').length < 10) { err(ov, 'Проверьте телефон'); $('accRPhone').focus(); return; }
-      if (p.email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(p.email)) { err(ov, 'Проверьте почту'); $('accREmail').focus(); return; }
+      var p = {tariff: t.name || '', months: t.months || null, contact: $('accRName').value.trim(), phone: $('accRPhone').value.trim(),
+        email: $('accREmail').value.trim(), comment: $('accRComment').value.trim()};
+      var bad = !phoneOk(p.phone) ? ['Проверьте телефон', 'accRPhone'] : !mailOk(p.email) ? ['Проверьте почту', 'accREmail'] : null;
+      if (bad) { $('accWhoEd').hidden = false; who(); err(ov, bad[0]); $(bad[1]).focus(); return; }
       err(ov, '');
       var b = $('accRSend'); b.disabled = true; b.textContent = 'Отправляем…';
-      var res = await sb.rpc('kp_access_renew', Object.assign(rpcAuthParams(), {p: p}));
+      var res = null;
+      try { res = await opt.send(p); } catch (e) { res = {ok: false, message: 'Нет связи. Проверьте интернет и отправьте ещё раз.'}; }
       if (!$('accRSend')) return;
-      if (res && !res.error && res.data && res.data.ok) { okView(ov, 'Заявка отправлена', 'Спасибо! Мы с вами свяжемся.'); renewBar(); return; }
-      b.disabled = false; b.textContent = 'Отправить заявку';
-      err(ov, (res && res.data && res.data.message) || 'Не удалось отправить. Попробуйте ещё раз.');
+      if (res && res.ok) {
+        okView(ov, 'Заявка отправлена', 'Пришлём счёт' + (p.email ? ' на ' + p.email : '') + ' и свяжемся по телефону ' + p.phone.replace(/[\s-]/g, function (c) { return c === '-' ? '\u2011' : '\u00a0'; }) + '. После оплаты доступ продлится.');
+        renewBar(); return;
+      }
+      if (res && res.expired_tok) { kpRenewLogin(); return; }
+      b.disabled = false; b.textContent = 'Запросить счёт';
+      err(ov, (res && res.message) || 'Не удалось отправить. Попробуйте ещё раз.');
+    });
+  }
+  function staffView(ov, d) {
+    ov.querySelector('.acc-dlg').innerHTML = '<button type="button" class="acc-x" aria-label="Закрыть">×</button>' +
+      '<div class="acc-t">Доступ компании закончился</div>' +
+      '<p class="acc-s">' + esc(d.company || '') + (d.expires ? ' · с ' + dRu(d.expires) : '') + '</p>' +
+      '<p class="acc-s">Продлить может директор или администратор. Мы уже напомнили им в CRM.</p>' +
+      '<button type="button" class="btn btn-ghost acc-full" data-acc="close">Понятно</button>';
+    ov.querySelector('.acc-x').addEventListener('click', function () { close(ov.id); });
+    ov.querySelector('[data-acc="close"]').addEventListener('click', function () { close(ov.id); });
+  }
+  function rpcData(r) { return r && !r.error && r.data ? r.data : {ok: false, message: r && r.error ? 'Нет связи. Попробуйте ещё раз.' : ''}; }
+  function viaTok(tok) {
+    return function (p) { return sb.rpc('kp_access_renew_send', {p_tok: tok, p: p}).then(rpcData); };
+  }
+
+  // из программы
+  async function kpRenewOpen() {
+    if (!boss()) { note('Продлить доступ может директор или администратор', 'error'); return; }
+    var ov = dlg('accRenew', '<div class="acc-t">Продлить доступ</div><p class="acc-s">Загрузка…</p>');
+    var d = rpcData(await sb.rpc('kp_access_renew_state', rpcAuthParams()));
+    if (!$('accRenew')) return;
+    if (!d.ok) { ov.querySelector('.acc-s').textContent = d.message || 'Не удалось загрузить. Попробуйте ещё раз.'; return; }
+    renewView(ov, d, {title: 'Продлить доступ', send: function (p) { return sb.rpc('kp_access_renew', Object.assign(rpcAuthParams(), {p: p})).then(rpcData); }});
+  }
+
+  // вход с верными данными, а доступ закончился (app.js: doLogin, doEmployeeLogin)
+  async function kpAccessExpired(r) {
+    r = r || {};
+    var ov = dlg('accRenew', '<div class="acc-t">Доступ закончился</div><p class="acc-s">Загрузка…</p>');
+    if (r.staff || !r.renew) { staffView(ov, r); return; }
+    var d = rpcData(await sb.rpc('kp_access_renew_info', {p_tok: r.renew}));
+    if (!$('accRenew')) return;
+    if (!d.ok) { ov.querySelector('.acc-s').textContent = d.message || 'Не удалось загрузить. Попробуйте ещё раз.'; return; }
+    renewView(ov, d, {title: 'Доступ закончился', send: viaTok(r.renew)});
+  }
+
+  // «Продлить доступ» под входом: те же данные, что для входа (сейчас ключ или логин сотрудника; после 9в — логин и пароль)
+  function kpRenewLogin() {
+    var emp = !!($('authEmpBlock') && $('authEmpBlock').style.display !== 'none');
+    var ov = dlg('accRenew',
+      '<div class="acc-t">Продление доступа</div>' +
+      '<p class="acc-s">Введите данные, по которым входите в CRM, — покажем вашу компанию и сроки. В программу при этом не входим.</p>' +
+      '<div class="acc-tabs2" role="tablist"><button type="button" data-m="key">Ключ доступа</button><button type="button" data-m="emp">Логин и пароль</button></div>' +
+      '<form class="acc-form" novalidate>' +
+      '<div data-b="key"><div class="acc-f"><label for="accLKey">Ключ доступа</label><input id="accLKey" maxlength="120" autocomplete="off" spellcheck="false" placeholder="KLIM-2025-XXX"></div></div>' +
+      '<div data-b="emp"><div class="acc-f"><label for="accLLogin">Логин</label><input id="accLLogin" maxlength="16" autocomplete="off" autocapitalize="none" placeholder="логин латиницей"></div>' +
+        '<div class="acc-f"><label for="accLPass">Пароль</label><input id="accLPass" type="password" maxlength="16" autocomplete="off"></div></div>' +
+      '<div class="acc-err" hidden></div>' +
+      '<button type="submit" class="btn btn-primary acc-full" id="accLGo">Продолжить</button>' +
+      '<p class="acc-hint acc-after"><button type="button" class="acc-link" id="accLNo">Не могу войти</button></p>' +
+      '</form>');
+    function mode(m) {
+      ov.querySelectorAll('.acc-tabs2 button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); b.setAttribute('aria-selected', b.getAttribute('data-m') === m ? 'true' : 'false'); });
+      ov.querySelectorAll('[data-b]').forEach(function (b) { b.hidden = b.getAttribute('data-b') !== m; });
+      ov.dataset.m = m; err(ov, '');
+      setTimeout(function () { var f = $(m === 'key' ? 'accLKey' : 'accLLogin'); if (f && !f.value) f.focus(); else if (m === 'emp') $('accLPass').focus(); }, 30);
+    }
+    ov.querySelector('.acc-tabs2').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) mode(b.getAttribute('data-m')); });
+    $('accLKey').value = (($('keyInput') || {}).value || '').trim();
+    $('accLLogin').value = (($('empLoginInput') || {}).value || '').trim();
+    $('accLPass').value = ($('empPassInput') || {}).value || '';
+    mode(emp ? 'emp' : 'key');
+    $('accLNo').addEventListener('click', function () { close('accRenew'); kpAccessOpen('renew'); });
+    ov.querySelector('form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var m = ov.dataset.m, a = {p_key: null, p_login: null, p_pass_hash: null};
+      if (m === 'key') {
+        a.p_key = $('accLKey').value.trim();
+        if (!a.p_key) { err(ov, 'Введите ключ доступа'); $('accLKey').focus(); return; }
+      } else {
+        a.p_login = $('accLLogin').value.trim().toLowerCase();
+        var pw = $('accLPass').value;
+        if (!a.p_login) { err(ov, 'Введите логин'); $('accLLogin').focus(); return; }
+        if (!pw) { err(ov, 'Введите пароль'); $('accLPass').focus(); return; }
+        try { a.p_pass_hash = await sha256hex(pw); } catch (er) { err(ov, 'Не удалось проверить пароль'); return; }
+      }
+      err(ov, '');
+      var b = $('accLGo'); b.disabled = true; b.textContent = 'Проверяем…';
+      var d = rpcData(await sb.rpc('kp_access_renew_auth', a));
+      if (!$('accLGo')) return;
+      b.disabled = false; b.textContent = 'Продолжить';
+      if (d.ok && d.token) { renewView(ov, d, {title: 'Продление доступа', send: viaTok(d.token)}); return; }
+      if (d.staff) { staffView(ov, d); return; }
+      err(ov, d.message || 'Не удалось проверить. Попробуйте ещё раз.');
     });
   }
 
@@ -441,6 +577,20 @@
     A.pending = +m[1];
     if (A.loaded) { var id = A.pending; A.pending = null; admLoad().then(function () { goTo(id); }); }
   }
+  // напоминание сотрудникам «доступ закончился» (kp_access_staff_alert): #renew — окно продления
+  function renewHash() {
+    if (location.hash !== '#renew') return;
+    history.replaceState(null, '', location.pathname + location.search);
+    var n = 0;
+    (function wait() {   // ждём, чем кончится вход: программа открылась или виден экран входа
+      var aw = $('authWrap');
+      if (window.currentKeyData) { if (boss()) kpRenewOpen(); return; }
+      if (aw && aw.offsetParent && !document.documentElement.classList.contains('kp-restoring') && n > 2) { kpRenewLogin(); return; }
+      if (++n < 40) setTimeout(wait, 400);
+    })();
+  }
+  renewHash();
+  window.addEventListener('hashchange', renewHash);
   var pendingHash = /^#accreq-\d+$/.test(location.hash) ? location.hash : '';
   if (pendingHash) history.replaceState(null, '', location.pathname + location.search);
   window.addEventListener('hashchange', function () {
@@ -459,5 +609,5 @@
     })();
   }, 600);
 
-  Object.assign(window, {kpAccessOpen: kpAccessOpen, kpRenewOpen: kpRenewOpen, kpAccReqGo: kpAccReqGo});
+  Object.assign(window, {kpAccessOpen: kpAccessOpen, kpRenewOpen: kpRenewOpen, kpRenewLogin: kpRenewLogin, kpAccessExpired: kpAccessExpired, kpAccReqGo: kpAccReqGo});
 })();

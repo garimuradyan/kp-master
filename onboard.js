@@ -23,7 +23,7 @@
     if(i===0)return !!(String(s.company||'').trim()&&String(s.inn||'').trim());
     if(i===1)return !!(s.stampImage||s.signatureImage);
     if(i===2)return catCount()>0;
-    if(i===3)return (empCount||0)>0;
+    if(i===3)return (window.kpPlanIs&&kpPlanIs('master'))||(empCount||0)>0;
     return false;
   }
   function doneCount(){var n=0;for(var i=0;i<4;i++)if(done(i))n++;return n;}
@@ -85,6 +85,9 @@
         '<button class="btn btn-ghost btn-sm" data-kp-click="kpObImport()">Загрузить из Excel</button>'+
         '<button class="btn btn-ghost btn-sm" data-kp-click="kpObPage(\'catalog\')">Заполнить вручную</button></div>'+
         '<div class="fin-muted fin-small">Скачайте шаблон, вставьте свой прайс и загрузите обратно.</div>';
+    }else if(step===3&&window.kpPlanIs&&kpPlanIs('master')){   // тариф «Мастер»: сотрудников нет (migration_73)
+      h+='<div class="ob-items"><div class="ob-item"><span>✓ Вы работаете один — тариф «Мастер»</span></div></div>'+
+        '<div class="fin-muted fin-small">Все выезды в «Графике» — ваши. Понадобятся сотрудники — «О сервисе» → «Ваш тариф» → «Перейти на тариф «Компания»».</div>';
     }else if(step===3){
       h+='<div class="ob-items"><div class="ob-item"><span>'+(empCount?'✓ Сотрудников: '+empCount:'Пока работаете один')+'</span>'+
         '<button class="btn btn-ghost btn-sm" data-kp-click="kpObEmp()">Добавить сотрудника</button></div></div>'+

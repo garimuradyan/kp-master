@@ -68,9 +68,13 @@
         '<div class="acc-hint" id="accHint">Выберите фирму из списка — реквизиты подставятся сами.</div></div>' +
       '<div class="acc-org" id="accOrg" hidden></div>' +
       '<div class="acc-f" id="accNameF" hidden><label for="accName">Название компании <i>*</i></label><input id="accName" maxlength="200" placeholder="ООО «…» или ИП …"></div>' +
-      '<div class="acc-row"' + (renew ? ' hidden' : '') + '>' +
+      '<div class="acc-f"' + (renew ? ' hidden' : '') + '><span class="acc-lbl2" id="accPlanL">Как вы работаете <i>*</i></span>' +
+        '<div class="acc-plan" role="radiogroup" aria-labelledby="accPlanL">' +
+        '<button type="button" role="radio" aria-checked="false" data-acc-plan="master"><b>Работаю сам</b><span>В программе только\u00a0я</span></button>' +
+        '<button type="button" role="radio" aria-checked="false" data-acc-plan="company"><b>Компания с сотрудниками</b><span>Менеджеры, мастера, склад</span></button></div></div>' +
+      '<div class="acc-row acc-one" id="accWhoRow"' + (renew ? ' hidden' : '') + '>' +
         '<div class="acc-f"><label for="accContact">Как к вам обращаться <i>*</i></label><input id="accContact" maxlength="80" autocomplete="name"></div>' +
-        '<div class="acc-f"><label for="accStaff">Сотрудников в компании</label><select id="accStaff"><option value="">—</option><option>до 5</option><option>6–10</option><option>больше 10</option></select></div>' +
+        '<div class="acc-f" id="accStaffF" hidden><label for="accStaff">Сотрудников</label><select id="accStaff"><option value="">—</option><option>до 5</option><option>6–10</option><option>больше 10</option></select></div>' +
       '</div>' +
       '<div class="acc-row' + (renew ? ' acc-one' : '') + '">' +
         '<div class="acc-f"><label for="accPhone">Телефон <i>*</i></label><input id="accPhone" type="tel" maxlength="30" autocomplete="tel" placeholder="+7"></div>' +
@@ -83,7 +87,8 @@
       '<button type="submit" class="btn btn-primary acc-full" id="accSend">' + (renew ? 'Отправить' : 'Отправить заявку') + '</button>' +
       (renew ? '<p class="acc-hint acc-after">Помните данные для входа? <button type="button" class="acc-link" id="accToLogin">Продлить по ним</button> — сразу увидите сроки и цены.</p>' : '') +
       '</form>');
-    if (tariff === 'big') $('accStaff').value = 'больше 10';
+    ov.querySelectorAll('[data-acc-plan]').forEach(function (b) { b.addEventListener('click', function () { setPlan(ov, b.getAttribute('data-acc-plan')); }); });
+    if (tariff === 'big') { setPlan(ov, 'company'); $('accStaff').value = 'больше 10'; }
     ov.dataset.kind = kind; ov.dataset.tariff = TARIFF[tariff] ? tariff : '';
     if (renew) $('accToLogin').addEventListener('click', function () { close('accDlg'); kpRenewLogin(); });
     var q = $('accQ');
@@ -94,6 +99,14 @@
     setTimeout(function () { q.focus(); }, 30);
   }
 
+  function setPlan(ov, v) {   // «Работаю сам / Компания с сотрудниками» (migration_73)
+    ov.dataset.plan = v;
+    ov.querySelectorAll('[data-acc-plan]').forEach(function (b) { var on = b.getAttribute('data-acc-plan') === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    $('accStaffF').hidden = v !== 'company';
+    $('accWhoRow').classList.toggle('acc-one', v !== 'company');
+    if (v !== 'company') $('accStaff').value = '';
+    err(ov, '');
+  }
   function manual() {   // фирму не выбрали: ИНН цифрами — нужно название отдельно
     var v = ($('accQ') || {}).value || '';
     var f = $('accNameF'); if (!f) return;
@@ -165,7 +178,7 @@
     var q = $('accQ').value.trim(), nm = ($('accName').value || '').trim();
     var digits = q.replace(/\s/g, '');
     var p = {kind: ov.dataset.kind, contact: $('accContact').value.trim(), phone: $('accPhone').value.trim(), email: $('accEmail').value.trim(),
-      staff: $('accStaff').value, comment: $('accComment').value.trim(), consent: $('accConsent').checked, hp: $('accHp').value,
+      staff: ov.dataset.plan === 'company' ? $('accStaff').value : '', plan: ov.dataset.plan || '', comment: $('accComment').value.trim(), consent: $('accConsent').checked, hp: $('accHp').value,
       t: Date.now() - openedAt};
     if (ov.dataset.tariff) { p.tariff = TARIFF[ov.dataset.tariff]; if (MONTHS[ov.dataset.tariff]) p.months = MONTHS[ov.dataset.tariff]; }
     if (org) { Object.assign(p, {org: org.name, inn: org.inn, kpp: org.kpp, ogrn: org.ogrn, city: org.city, addr: org.addr, boss: org.boss}); }
@@ -173,11 +186,12 @@
     else p.org = q;
     var rn = p.kind === 'renew';   // продление без входа: только компания и телефон
     var bad = !p.org || p.org.length < 2 ? ['Укажите компанию', /^\d+$/.test(digits) && !org ? 'accName' : 'accQ']
+      : !p.plan && !rn ? ['Выберите, как вы работаете', null]
       : !p.contact && !rn ? ['Как к вам обращаться?', 'accContact']
       : p.phone.replace(/\D/g, '').length < 10 ? ['Проверьте телефон', 'accPhone']
       : !rn && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(p.email) ? ['Проверьте почту', 'accEmail']
       : !p.consent && !rn ? ['Нужно согласие на обработку персональных данных', 'accConsent'] : null;
-    if (bad) { err(ov, bad[0]); var el = $(bad[1]); if (el) el.focus(); return; }
+    if (bad) { err(ov, bad[0]); var el = bad[1] ? $(bad[1]) : ov.querySelector('[data-acc-plan]'); if (el) el.focus(); return; }
     err(ov, '');
     var b = $('accSend'); b.disabled = true; b.textContent = 'Отправляем…';
     var res = null;
@@ -419,6 +433,8 @@
 
   /* ══════════ Кабинет: «Заявки» ══════════ */
   var A = {items: [], tab: 'new', open: null, loaded: false};
+  var KIND = {trial: 'Пробный', renew: 'Продление', mod: 'Подключение'};
+  var PLAN = {master: 'работает сам', company: 'с сотрудниками'};
   var ST = {new: ['Новая', 'p-new'], call: ['Связался', 'p-call'], done: ['Готово', 'p-ok'], no: ['Отказ', 'p-no']};
   function isAdm() { return !!(window.currentKeyData && currentKeyData.is_admin); }
 
@@ -458,9 +474,9 @@
     if (!list.length) h += '<div class="wh-empty">' + (A.items.length ? 'Здесь пусто' : 'Заявок пока нет') + '</div>';
     else h += '<div class="acc-tbl-wrap"><table class="admin-table acc-tbl"><thead><tr><th>Когда</th><th>Вид</th><th>Компания</th><th>Контакт</th><th>Статус</th><th></th></tr></thead><tbody>' +
       list.map(function (x) {
-        var sub = [x.inn ? 'ИНН ' + x.inn : '', x.city, x.staff ? x.staff + ' сотр.' : '', x.tariff].filter(Boolean).join(' · ');
+        var sub = [x.inn ? 'ИНН ' + x.inn : '', x.city, PLAN[x.plan] && x.kind === 'trial' ? PLAN[x.plan] : '', x.staff ? x.staff + ' сотр.' : '', x.kind === 'mod' ? '' : x.tariff].filter(Boolean).join(' · ');
         return '<tr' + (A.open === x.id ? ' class="acc-on"' : '') + '><td>' + esc(dtRu(x.at)) + (x.repeats ? '<small>ещё ' + x.repeats + ' раз</small>' : '') + '</td>' +
-          '<td><span class="acc-pill p-kind">' + (x.kind === 'renew' ? 'Продление' : 'Пробный') + '</span></td>' +
+          '<td><span class="acc-pill p-kind">' + KIND[x.kind] + '</span>' + (x.kind === 'mod' ? '<small>' + esc(x.tariff) + '</small>' : '') + '</td>' +
           '<td><b class="acc-org-n">' + esc(x.org) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</td>' +
           '<td>' + esc(x.contact || '—') + '<small>' + esc([x.phone, x.email].filter(Boolean).join(' · ')) + '</small></td>' +
           '<td><span class="acc-pill ' + ST[x.status][1] + '">' + ST[x.status][0] + '</span></td>' +
@@ -473,15 +489,18 @@
   function mainBtn(x) {
     if (x.status === 'done' || x.status === 'no') return '';
     if (x.kind === 'renew') return '<button type="button" class="btn btn-primary btn-sm" data-acc-renew="' + x.id + '">Продлить</button>';
+    if (x.kind === 'mod') return x.company ? '<button type="button" class="btn btn-primary btn-sm" data-acc-plan-co="' + x.company + '">Тариф и разделы</button>' : '';
     return x.company ? '' : '<button type="button" class="btn btn-primary btn-sm" data-acc-grant="' + x.id + '">Выдать доступ</button>';
   }
   function detail(x) {
     var row = function (l, v) { return v ? '<span>' + l + '</span><b>' + esc(v) + '</b>' : ''; };
     var st = x.status;
-    return '<div class="acc-det" id="accDet"><h4>' + esc(x.org) + ' · ' + (x.kind === 'renew' ? 'продление' : 'пробный доступ') + '</h4><div class="acc-dl">' +
+    var pl = x.plan === 'master' ? 'master' : 'company';
+    return '<div class="acc-det" id="accDet"><h4>' + esc(x.org) + ' · ' + KIND[x.kind].toLowerCase() + '</h4><div class="acc-dl">' +
       row('ИНН / КПП', [x.inn, x.kpp].filter(Boolean).join(' / ')) + row('ОГРН', x.ogrn) + row('Руководитель', x.boss) + row('Адрес', x.addr) +
-      row('Контакт', [x.contact, x.phone, x.email].filter(Boolean).join(' · ')) + row('Сотрудников', x.staff) +
-      row(x.kind === 'renew' ? 'Срок' : 'Интересует тариф', x.tariff) + row('Комментарий', x.comment) +
+      row('Контакт', [x.contact, x.phone, x.email].filter(Boolean).join(' · ')) + row('Как работает', x.kind === 'trial' ? PLAN[x.plan] : '') + row('Сотрудников', x.staff) +
+      row(x.kind === 'renew' ? 'Срок' : x.kind === 'mod' ? 'Просит' : 'Интересует тариф', x.tariff) + row('Комментарий', x.comment) +
+      (x.kind === 'mod' && x.company_plan ? row('Тариф сейчас', x.company_plan === 'master' ? 'Мастер' : 'Компания') : '') +
       (x.company ? row('Компания в CRM', (x.company_name || '') + ' (№' + x.company + ')' + (x.expires ? ', доступ до ' + dRu(x.expires) : '')) : '') +
       row('Оставили ещё раз', x.repeats ? x.repeats + ' раз, последний ' + dtRu(x.repeat_at) : '') +
       '<span>Заметка</span><textarea id="accNote" rows="2" maxlength="1000" placeholder="Ваша заметка — видите только вы">' + esc(x.note || '') + '</textarea></div>' +
@@ -489,11 +508,18 @@
       (st !== 'call' && st !== 'done' ? '<button type="button" class="btn btn-ghost btn-sm" data-acc-st="call">Связался</button>' : '') +
       (st !== 'no' && st !== 'done' ? '<button type="button" class="btn btn-ghost btn-sm" data-acc-st="no">Отказ</button>' : '') +
       (st === 'no' || st === 'done' ? '<button type="button" class="btn btn-ghost btn-sm" data-acc-st="new">Вернуть в новые</button>' : '') +
-      (x.kind === 'renew' && st !== 'done' ? '<button type="button" class="btn btn-ghost btn-sm" data-acc-st="done">Готово</button>' : '') +
-      (x.kind === 'trial' && !x.company && st !== 'no' ? '<span class="acc-grant"><select id="accDays" aria-label="Срок пробного доступа"><option value="7">7 дней</option><option value="14" selected>14 дней</option><option value="30">30 дней</option></select>' +
-        '<button type="button" class="btn btn-primary btn-sm" data-acc-grant="' + x.id + '">Выдать доступ</button></span>' : '') +
+      (x.kind !== 'trial' && st !== 'done' ? '<button type="button" class="btn btn-ghost btn-sm" data-acc-st="done">Готово</button>' : '') +
+      (x.kind === 'mod' && x.company && st !== 'done' ? '<button type="button" class="btn btn-primary btn-sm" data-acc-plan-co="' + x.company + '">Тариф и разделы</button>' : '') +
       (x.kind === 'renew' && st !== 'done' ? '<button type="button" class="btn btn-primary btn-sm" data-acc-renew="' + x.id + '">Продлить</button>' : '') +
-      '</div></div>';
+      '</div>' +
+      (x.kind === 'trial' && !x.company && st !== 'no' ? '<div class="acc-grant" id="accGrant">' +
+        '<div class="acc-gf"><span>Тариф</span><div class="acc-seg2" data-acc-g="plan">' +
+          '<button type="button" class="' + (pl === 'master' ? 'on' : '') + '" data-v="master">Мастер</button><button type="button" class="' + (pl === 'company' ? 'on' : '') + '" data-v="company">Компания</button></div></div>' +
+        '<div class="acc-gf"><span>Срок пробного доступа</span><div class="acc-seg2" data-acc-g="days">' +
+          '<button type="button" data-v="7">7 дней</button><button type="button" class="on" data-v="14">14 дней</button><button type="button" data-v="30">30 дней</button></div></div>' +
+        '<button type="button" class="btn btn-primary" data-acc-grant="' + x.id + '">Выдать доступ</button>' +
+        (x.plan ? '<p class="acc-g-hint">Тариф подставлен из заявки — решаете вы.</p>' : '') + '</div>' : '') +
+      '</div>';
   }
   function byId(id) { return A.items.filter(function (x) { return x.id === id; })[0]; }
   function onClick(e) {
@@ -502,6 +528,9 @@
     if (b.hasAttribute('data-acc-open')) { var id = +b.getAttribute('data-acc-open'); A.open = A.open === id ? null : id; admRender(); if (A.open) scrollDet(); return; }
     if (b.hasAttribute('data-acc-st')) { setStatus(A.open, b.getAttribute('data-acc-st')); return; }
     if (b.hasAttribute('data-acc-grant')) { grant(+b.getAttribute('data-acc-grant')); return; }
+    if (b.hasAttribute('data-acc-plan-co')) { if (typeof window.kpPlanAdmin === 'function') kpPlanAdmin(+b.getAttribute('data-acc-plan-co')); return; }
+    var sg = b.closest('.acc-seg2');
+    if (sg) { sg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
     if (b.hasAttribute('data-acc-renew')) { renewPay(+b.getAttribute('data-acc-renew')); }
   }
   function scrollDet() { var d = $('accDet'); if (d) d.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
@@ -520,10 +549,11 @@
   }
   function grant(id) {
     var x = byId(id); if (!x) return;
-    var sel = A.open === id && $('accDays') ? +$('accDays').value : 14;
-    var ask = 'Создать компанию «' + x.org + '» и выдать пробный доступ на ' + sel + ' ' + dayWord(sel) + '? Ключ покажется один раз.';
+    var gv = function (g, d) { var b = A.open === id && document.querySelector('#accGrant [data-acc-g="' + g + '"] .on'); return b ? b.getAttribute('data-v') : d; };
+    var sel = +gv('days', 14), pl = gv('plan', x.plan === 'master' ? 'master' : 'company');
+    var ask = 'Создать компанию «' + x.org + '» на тарифе «' + (pl === 'master' ? 'Мастер' : 'Компания') + '» и выдать пробный доступ на ' + sel + ' ' + dayWord(sel) + '? Ключ покажется один раз.';
     var go = async function () {
-      var r = await sb.rpc('kp_admin_access_grant', Object.assign(rpcAuthParams(), {p_id: id, p_days: sel}));
+      var r = await sb.rpc('kp_admin_access_grant', Object.assign(rpcAuthParams(), {p_id: id, p_days: sel, p_plan: pl}));
       if (!r || r.error || !r.data || r.data.ok === false) { note((r && r.data && r.data.message) || 'Не удалось выдать доступ', 'error'); return; }
       keyView(x, r.data.key, r.data.expires);
       if (typeof loadAdminData === 'function') loadAdminData(); else admLoad();
@@ -609,5 +639,5 @@
     })();
   }, 600);
 
-  Object.assign(window, {kpAccessOpen: kpAccessOpen, kpRenewOpen: kpRenewOpen, kpRenewLogin: kpRenewLogin, kpAccessExpired: kpAccessExpired, kpAccReqGo: kpAccReqGo});
+  Object.assign(window, {kpAccDlg: dlg, kpAccClose: close, kpAccAdmReload: function () { if (A.loaded) admLoad(); }, kpAccessOpen: kpAccessOpen, kpRenewOpen: kpRenewOpen, kpRenewLogin: kpRenewLogin, kpAccessExpired: kpAccessExpired, kpAccReqGo: kpAccReqGo});
 })();

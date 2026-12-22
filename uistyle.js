@@ -60,6 +60,8 @@
   var DEF_IC = 2;
 
   function svg(p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>'; }
+  // значок раздела для других окон (plan.js — «Ваш тариф», «Тариф и разделы»)
+  window.kpUiIco = function (k) { return {svg: svg(ICO[k] || SET_ICO[k] || ''), grp: GRP[k] || (k === 'site' ? 'sales' : k === 'c1' ? 'money' : 'company')}; };
   function getIc() { var v = parseInt(localStorage.getItem('kp_ic'), 10); return v >= 1 && v <= 3 ? v : DEF_IC; }
   function getTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
 

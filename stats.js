@@ -34,7 +34,7 @@
   function lostDate(h){return D(h.lost&&h.lost.at)||stAt(h,'lost')||created(h);}
   function ago(d){var m=Math.max(0,Math.round((Date.now()-d)/60000));if(m<60)return m+' мин';var h=Math.round(m/60);if(h<48)return h+' ч';return Math.round(h/24)+' дн';}
   function dur(min){if(min<60)return Math.round(min)+' мин';if(min<60*48)return (min/60).toFixed(1).replace('.',',').replace(',0','')+' ч';return Math.round(min/1440)+' дн';}
-  function canMoney(){var r=role();return r==='director'||r==='admin'||r==='accountant'||r==='manager';}
+  function canMoney(){var r=role();return (r==='director'||r==='admin'||r==='accountant'||r==='manager')&&(!window.kpModOn||kpModOn('fin'));}
   function fins(){return window.kpFin?kpFin.all():{};}
   function dark(){return document.documentElement.getAttribute('data-theme')==='dark';}
   function css(v,f){var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return x||f;}
@@ -237,7 +237,9 @@
 
   function renderDashboard(){
     var page=document.getElementById('page-dashboard');if(!page)return;
-    var box=document.getElementById('stDash');
+    if(window.kpModOn&&!kpModOn('deals')&&typeof window.kpPlanDash==='function')return kpPlanDash();   // без «Сделок» — простая «Главная» (plan.js)
+    var pd=document.getElementById('plDash');if(pd)pd.remove();
+    var box=document.getElementById('stDash');if(box)box.hidden=false;
     if(!box){
       Array.prototype.slice.call(page.children).forEach(function(c){if(!c.classList.contains('page-header'))c.remove();});
       box=document.createElement('div');box.id='stDash';page.appendChild(box);
@@ -245,7 +247,7 @@
       var s=page.querySelector('.page-header-sub');if(s)s.textContent='Что важно сегодня и как идёт месяц';
     }
     ensureFin(renderIfOpen);
-    var hot=hotData();
+    var hot=hotData().filter(function(x){return !window.kpModOn||(x.k!=='leads'||kpModOn('leads'))&&(x.k!=='tasks'||kpModOn('tasks'));});
     var hotHtml='<div class="st-hot">'+hot.map(function(x){
       var on=hotOpen===x.k;
       return '<button class="st-hot-tile'+(x.n&&x.n!=='0'?' is-on':'')+(on?' open':'')+'" style="--c:'+x.col+'" data-kp-click="kpStatHot(\''+kpJs(x.k)+'\')">'

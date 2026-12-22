@@ -1781,13 +1781,14 @@ async function loadAdminData(){
       if(k.is_active)act+='<button class="btn btn-danger btn-sm" data-kp-click="blockKey('+k.id+')">Блок</button> ';
       else act+='<button class="btn btn-success btn-sm" data-kp-click="unblockKey('+k.id+')">Разблок</button> ';
       if(k.device_id)act+='<button class="btn btn-warn btn-sm" data-kp-click="resetDevice('+k.id+')">Сброс</button> ';
+      act+='<button class="btn btn-ghost btn-sm" data-kp-click="kpPlanAdmin('+k.id+')">Тариф и разделы</button> ';
       act+='<button class="btn btn-ghost btn-sm" title="Выдать новый ключ: старый перестанет работать" data-kp-click="kpAdmNewKey('+k.id+')">Новый ключ</button> ';
       act+='<button class="btn btn-ghost btn-sm" title="Привязать к Telegram — ключ появится в боте в «Мои ключи»" data-kp-click="setKeyTelegram('+k.id+',\''+kpJs(k.telegram_id||'')+'\')">TG'+(k.telegram_id?' ✓':'')+'</button> ';
       act+='<button class="btn btn-ghost btn-sm" data-kp-click="deleteKey('+k.id+')">Удалить</button>';
     } else act+='<button class="btn btn-warn btn-sm" data-kp-click="resetDevice('+k.id+')">Сброс устройства</button>';
     return'<tr>'+ 
       '<td><code style="font-size:12px;font-weight:700;color:var(--text3)" title="Ключ скрыт. Потерял ключ — «Новый ключ»">'+esc(k.key_hint||'скрыт')+'</code></td>'+ 
-      '<td>'+esc(k.master_name||'—')+(k.telegram_id?'<div style="font-size:11px;color:var(--text3)">TG: '+esc(String(k.telegram_id))+'</div>':'')+'</td>'+ 
+      '<td>'+esc(k.master_name||'—')+(k.is_admin?'':' <span class="pl-pill" data-plan-co="'+k.id+'" hidden></span>')+(k.telegram_id?'<div style="font-size:11px;color:var(--text3)">TG: '+esc(String(k.telegram_id))+'</div>':'')+'</td>'+ 
       '<td>'+st+'</td><td>'+dev+'</td>'+ 
       '<td style="color:var(--text2);font-size:12px">'+lu+'</td>'+ 
       '<td><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">'+act+'</div></td></tr>';

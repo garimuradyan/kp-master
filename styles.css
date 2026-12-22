@@ -7566,3 +7566,97 @@ body.acc-lock{overflow:hidden}
   .kp-hi{width:36px;height:36px;border-radius:10px}.kp-hi svg{width:20px;height:20px}
   .page-header.kp-ph-on .page-header-title{font-size:16px}
 }
+
+/* ══════ ТАРИФ И РАЗДЕЛЫ (пункт 29.3, migration_73, plan.js) ══════ */
+body.kp-off-leads #leadsCard,body.kp-off-calls #telCard,body.kp-off-chats #chatsCard,body.kp-off-c1 #c1Card,
+body.kp-off-fin #payMethodsCard,body.kp-off-service #serviceCard,body.kp-off-fin .dp-fin-btn,
+body.kp-plan-master #roleSwitcher,body.kp-plan-master .pl-master-f,body.kp-plan-master #schLoadBtn,body.kp-plan-master #schLoadCard,
+body.kp-plan-master .schedule-master-line,#tariffSection[hidden],.pl-pill[hidden],#stDash[hidden]{display:none!important}
+body.kp-off-chats .perm-list .ch-check:has([data-perm="chats"]),body.kp-off-calls .perm-list .ch-check:has([data-perm="calls"]),
+body.kp-off-stock .perm-list .ch-check:has([data-perm="warehouse"]),body.kp-off-analytics .perm-list .ch-check:has([data-perm="analytics"]),
+body.kp-off-fin .perm-list .ch-check:has([data-perm="money"]),
+body.kp-off-fin .emp-role-option:has(input[value="accountant"]),body.kp-off-stock .emp-role-option:has(input[value="warehouse"]){display:none!important}
+/* значок раздела — как в меню и карточках */
+.pl-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:#eff5ff;color:#2563eb}
+.pl-ic svg{width:18px;height:18px;fill:none;stroke:#2563eb;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pl-ic svg .f{fill:none}
+.kp-ic-2 .pl-ic svg{stroke:#1d4ed8;stroke-width:1.6}.kp-ic-2 .pl-ic svg .f{fill:#3b82f6;fill-opacity:.28}
+.kp-ic-3 .pl-ic{box-shadow:0 2px 8px rgba(15,23,42,.16)}
+.kp-ic-3 .pl-ic svg{stroke:#fff;stroke-width:2}.kp-ic-3 .pl-ic svg .f{fill:none}
+.kp-ic-3 .pl-ic.g-sales{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.kp-ic-3 .pl-ic.g-comm{background:linear-gradient(135deg,#14b8a6,#0d9488)}
+.kp-ic-3 .pl-ic.g-work{background:linear-gradient(135deg,#fb923c,#ea580c)}
+.kp-ic-3 .pl-ic.g-money{background:linear-gradient(135deg,#34d399,#059669)}
+.kp-ic-3 .pl-ic.g-stock{background:linear-gradient(135deg,#a78bfa,#7c3aed)}
+.kp-ic-3 .pl-ic.g-company{background:linear-gradient(135deg,#94a3b8,#475569)}
+[data-theme="dark"] .pl-ic{background:rgba(255,255,255,.07)}
+[data-theme="dark"] .pl-ic svg{stroke:#bfdbfe}
+[data-theme="dark"].kp-ic-2 .pl-ic svg{stroke:#e2e8f0}[data-theme="dark"].kp-ic-2 .pl-ic svg .f{fill:#60a5fa;fill-opacity:.38}
+[data-theme="dark"].kp-ic-3 .pl-ic svg{stroke:#fff}
+/* строки разделов */
+.pl-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--border);min-width:0}
+.pl-grp+.pl-row,.pl-head+.pl-row{border-top:0}
+.pl-tx{flex:1;min-width:0}
+.pl-tx b{display:block;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.pl-tx span{display:block;font-size:12.5px;color:var(--text2);line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.pl-tag{display:inline-block;font-style:normal;font-size:11.5px;line-height:1.4;margin:6px 6px 0 0;border-radius:20px;padding:2px 9px;background:var(--surface2);color:var(--text2)}
+.pl-tag-w{background:color-mix(in srgb,#f59e0b 14%,transparent);color:#b45309}
+.pl-r{flex:none;display:flex;align-items:center;justify-content:flex-end;min-width:0;max-width:52%}
+.pl-r .btn{white-space:normal;text-align:center;line-height:1.3}
+.pl-ok{font-size:13px;font-weight:500;color:var(--success,#16a34a);white-space:nowrap}
+.pl-wait{font-size:12.5px;font-weight:500;border-radius:20px;padding:4px 11px;background:color-mix(in srgb,#f59e0b 14%,transparent);color:#b45309;white-space:nowrap}
+.pl-muted{font-size:12.5px;color:var(--text3);white-space:nowrap}
+.pl-dim .pl-ic,.pl-dim .pl-tx{opacity:.5}
+.pl-row-up{margin-top:4px;padding:14px;border:1px dashed var(--border);border-radius:12px;background:var(--surface2)}
+.pl-row-up .pl-ic{opacity:.6}
+/* «Ваш тариф» в «О сервисе» */
+.pl-head{margin:0 0 10px}
+.pl-head h2{margin:0}
+.pl-s{font-size:14px;color:var(--text2);line-height:1.55;margin:6px 0 0}
+/* переключатель */
+.pl-sw{position:relative;flex:none;width:40px;height:22px;border:0;border-radius:20px;background:#cbd5e1;cursor:pointer;padding:0;transition:background .15s}
+.pl-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
+.pl-sw.on{background:var(--primary,#2563eb)}.pl-sw.on::after{left:21px}
+.pl-sw:focus-visible{outline:2px solid var(--primary,#2563eb);outline-offset:2px}
+[data-theme="dark"] .pl-sw{background:#475569}
+/* выбор тарифа — две карточки */
+.pl-seg,.acc-plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pl-seg button,.acc-plan button{display:block;text-align:left;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);padding:11px 14px;cursor:pointer;font-family:inherit;min-width:0;transition:border-color .15s,background .15s}
+.pl-seg button b,.acc-plan button b{display:block;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.pl-seg button span,.acc-plan button span{display:block;font-size:12.5px;color:var(--text2);line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.pl-seg button:hover,.acc-plan button:hover{border-color:color-mix(in srgb,var(--primary,#2563eb) 45%,var(--border))}
+.pl-seg button.on,.acc-plan button.on{border-color:var(--primary,#2563eb);background:color-mix(in srgb,var(--primary,#2563eb) 7%,var(--surface));box-shadow:0 0 0 3px color-mix(in srgb,var(--primary,#2563eb) 14%,transparent)}
+.pl-grp{font-size:12.5px;font-weight:600;color:var(--text3);margin:18px 0 2px}
+.pl-note{margin:12px 0 0;font-size:13px;line-height:1.5;border-radius:10px;padding:9px 12px;background:color-mix(in srgb,#f59e0b 12%,transparent);color:#92400e}
+.pl-ok-note{margin:0 0 16px;font-size:13px;line-height:1.5;border-radius:10px;padding:9px 12px;background:color-mix(in srgb,#16a34a 10%,transparent);color:#166534}
+[data-theme="dark"] .pl-note{color:#fcd34d}[data-theme="dark"] .pl-ok-note{color:#86efac}[data-theme="dark"] .pl-tag-w,[data-theme="dark"] .pl-wait{color:#fcd34d}
+.pl-staff{display:grid;gap:8px;margin:0 0 14px}
+.pl-staff div{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13.5px;min-width:0}
+.pl-staff b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-staff span{flex:none;font-size:12.5px;color:var(--text2)}
+.pl-foot{margin-top:18px}
+#plAdm .acc-err{margin:16px 0 0}
+.pl-pill{display:inline-block;vertical-align:1px;margin-left:6px;font-size:11.5px;font-weight:500;border-radius:20px;padding:1px 8px;background:var(--surface2);color:var(--text2);white-space:nowrap}
+.pl-pill-m{background:color-mix(in srgb,#ea580c 12%,transparent);color:#c2410c}
+[data-theme="dark"] .pl-pill-m{color:#fdba74}
+.pl-dash-acts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+/* заявка: «Как вы работаете» */
+.acc-lbl2{display:block;font-size:13px;color:var(--text2);line-height:1.35;margin:0 0 6px}
+.acc-lbl2 i{color:var(--danger);font-style:normal}
+/* кабинет: «Выдать доступ» */
+.acc-grant{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--border)}
+.acc-gf{display:flex;flex-direction:column;gap:6px;min-width:0}
+.acc-gf>span{font-size:12.5px;color:var(--text2)}
+.acc-seg2{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.acc-seg2 button{border:0;border-left:1px solid var(--border);background:transparent;color:var(--text);font-family:inherit;font-size:13px;font-weight:500;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.acc-seg2 button:first-child{border-left:0}
+.acc-seg2 button.on{background:var(--primary,#2563eb);color:#fff}
+.acc-grant>.btn{margin-left:auto}
+.acc-g-hint{flex-basis:100%;margin:0;font-size:12px;color:var(--text3)}
+.acc-det>.acc-acts:empty{display:none}
+@media (max-width:600px){
+  .pl-seg,.acc-plan{grid-template-columns:1fr}
+  .pl-row:has(.pl-r .btn){flex-wrap:wrap}
+  .pl-r:has(.btn){max-width:100%;flex-basis:100%;justify-content:flex-start;padding-left:46px}
+  .acc-grant>.btn{margin-left:0;width:100%}
+}

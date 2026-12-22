@@ -804,13 +804,16 @@
 
   // Должен ли клиент сейчас (одно правило для «Главной» и «Итогов»): работа выполнена, идёт или монтаж уже был.
   // Отказ — не долг; предоплата, ещё не внесённая до начала работ, — тоже не долг.
+  // Сделка перенесена из другой CRM, а выездов и оплат у нас по ней нет — в деньгах не участвует (решение владельца 22.12.2026).
+  function impIdle(c){return !!(c&&c.q&&c.q.imp&&!c.paid&&!(c.jobs&&c.jobs.length));}
   function owes(q,c){
+    if(impIdle(c))return false;
     var st=(q&&q.status)||'new';if(st==='lost'||!c||!(c.debt>0.5))return false;
     var t=new Date(),td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
     return st==='done'||(window.kpStWork?kpStWork(st):st==='prog')||!!(c.montageDate&&c.montageDate<=td);
   }
   window.finRecalc=finRecalc;window.finKeep=finKeep;
-  window.kpFin={isIP:isIP,ndflOf:ndflOf,ndflScale:ndflScale,lineVat:lineVat,supById:supById,sups:function(){return sups||[];},load:loadFinances,compute:compute,taxReg:taxReg,taxCalc:taxCalc,TAX_MODES:TAX_MODES,itemNet:itemNet,partsOf:partsOf,owes:owes,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,bindJob:bindJob,jobOwner:function(j){ownCache=null;return jobOwner(j);},canEdit:canEdit,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
+  window.kpFin={isIP:isIP,ndflOf:ndflOf,ndflScale:ndflScale,lineVat:lineVat,supById:supById,sups:function(){return sups||[];},load:loadFinances,compute:compute,taxReg:taxReg,taxCalc:taxCalc,TAX_MODES:TAX_MODES,itemNet:itemNet,partsOf:partsOf,owes:owes,impIdle:impIdle,drift:drift,all:function(){return fins;},quoteRevenue:quoteRevenue,findQuote:findQuote,bindJob:bindJob,jobOwner:function(j){ownCache=null;return jobOwner(j);},canEdit:canEdit,canReopen:function(){return canReopen;},moneyAll:function(){return moneyAll;},payMethods:payMethods};
   Object.assign(window,{openDealFinance:openDealFinance,closeDealFinance:closeDealFinance,finSet:finSet,finMaster:finMaster,finAdd:finAdd,finDel:finDel,
     finPicker:finPicker,finWriteoff:finWriteoff,finReturn:finReturn,finGift:finGift,finLinkOpen:finLinkOpen,finLink:finLink,finLinkJob:finLinkJob,finLinkHint:finLinkHint,finUnlink:finUnlink,finClose:finClose,finClosePart:finClosePart,finWhLinkFill:finWhLinkFill,finAcct:finAcct});
 })();

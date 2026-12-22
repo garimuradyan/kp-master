@@ -205,14 +205,15 @@
       });
     });
     var res=await sb.rpc('kp_save_catalog',Object.assign(rpcAuthParams(),{p_works:payload.works,p_equipment:payload.equipment,p_materials:payload.materials}));
-    saving=false;
-    if(res.error||rpcFailed(res)){setStatus(rpcMsg(res,'Не удалось сохранить каталог'),true);toast(rpcMsg(res,'Не удалось сохранить каталог'),'error');}
+    saving=false;var good=!(res.error||rpcFailed(res));
+    if(!good){setStatus(rpcMsg(res,'Не удалось сохранить каталог'),true);toast(rpcMsg(res,'Не удалось сохранить каталог'),'error');}
     else{
       applyToKP();
       var empty=cat[catTab].filter(function(x){return !String(x.name||'').trim();}).length;
       setStatus(empty?'Сохранено. Строк без названия: '+empty+' — в КП они не попадут.':'Сохранено');
     }
-    if(saveAgain){saveAgain=false;saveCatalog();}
+    if(saveAgain){saveAgain=false;return saveCatalog();}
+    return good;
   }
 
   // ── Excel: загрузка библиотеки, чтение, запись ─────────────────
@@ -312,7 +313,6 @@
 
   async function catImportFile(ev){
     var file=ev&&ev.target&&ev.target.files&&ev.target.files[0];if(!file||!canEdit())return;
-    if(file.size>5*1024*1024){toast('Файл больше 5 МБ','error');return;}
     var cfg=CAT_TABS[catTab],cols=colsWithAliases(visCols(cfg));
     setStatus('Читаю файл…');
     var rows;
@@ -420,7 +420,10 @@
     catAdd:catAdd,catDelete:catDelete,catDownloadTemplate:catDownloadTemplate,catExport:catExport,
     catImportClick:catImportClick,catImportFile:catImportFile,
     whDownloadTemplate:whDownloadTemplate,whExport:whExport,whImportClick:whImportClick,whImportFile:whImportFile,
-    kpXlsx:{writeXlsx:writeXlsx,writeBook:writeBook,readSheet:readSheet,mapHeader:mapHeader,parseNum:parseNum},
+    kpXlsx:{lib:loadXlsx,writeXlsx:writeXlsx,writeBook:writeBook,readSheet:readSheet,mapHeader:mapHeader,parseNum:parseNum},
+    // колонки раздела каталога и ключ «та же позиция» — для переноса данных (import.js)
+    kpCatalogCols:function(t){return colsWithAliases(visCols(CAT_TABS[t]));},
+    kpCatalogKey:function(t,it){return (t==='equipment'?eqTitle(it):String(it.name||'')).toLowerCase().replace(/\s+/g,' ').trim();},
     kpCatalogEquipmentTitle:eqTitle,kpCatalogData:function(){return cat;},
     // правка каталога из других разделов (связь с 1С): fn(cat) меняет данные, потом сохраняем
     kpCatalogEdit:async function(fn){
@@ -429,8 +432,7 @@
       fn(cat);
       ['works','equipment','materials'].forEach(function(t){cat[t]=cat[t].map(function(it){return normItem(t,it);});});
       if(isCatalogOpen())renderCatalog();
-      await saveCatalog();
-      return true;
+      return (await saveCatalog())!==false;
     }
   });
 })();

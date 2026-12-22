@@ -2100,6 +2100,9 @@ function exportSelectedContacts(){
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='контакты_выбранные.csv';a.click();
 }
 
+// большая база: клиенты рисуются по 200, дальше — «Показать ещё»
+var _contactsShown=200,_contactsQ='';
+function contactsMore(){_contactsShown+=200;renderContacts(_contactsQ);}
 function renderContacts(query){
   var tbody=document.getElementById('contactsTbody');
   var emptyRow=document.getElementById('contactsEmptyRow');
@@ -2107,6 +2110,7 @@ function renderContacts(query){
   if(!tbody)return;
 
   var q=(query||'').toLowerCase().trim();
+  if(q!==_contactsQ){_contactsQ=q;_contactsShown=200;}
   var list=q?contactsData.filter(function(c){
     return (c.name||'').toLowerCase().indexOf(q)>-1||
            (c.phone||'').toLowerCase().indexOf(q)>-1||
@@ -2118,7 +2122,7 @@ function renderContacts(query){
   var n=contactsData.length;
   if(badge)badge.textContent=n+' '+(n===1?'клиент':(n>=2&&n<=4?'клиента':'клиентов'));
 
-  Array.from(tbody.querySelectorAll('tr.contact-row')).forEach(function(r){r.remove();});
+  Array.from(tbody.querySelectorAll('tr.contact-row,tr.contacts-more')).forEach(function(r){r.remove();});
 
   if(!list.length){
     if(emptyRow){
@@ -2146,7 +2150,7 @@ function renderContacts(query){
   var _tom=new Date(_now);_tom.setDate(_tom.getDate()+1);
   var _BMONTHS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 
-  list.forEach(function(c){
+  list.slice(0,_contactsShown).forEach(function(c){
     var tr=document.createElement('tr');
     var isSel=_selectedContactIds.has(c.id);
     tr.className='contact-row'+(isSel?' contact-row-selected':'');
@@ -2184,6 +2188,11 @@ function renderContacts(query){
       '</div></td>';
     tbody.appendChild(tr);
   });
+  if(list.length>_contactsShown){
+    var more=document.createElement('tr');more.className='contacts-more';
+    more.innerHTML='<td colspan="20"><button class="btn btn-ghost btn-sm" data-kp-click="contactsMore()">Показать ещё · осталось '+(list.length-_contactsShown)+'</button></td>';
+    tbody.appendChild(more);
+  }
 }
 
 function linkedToContact(h,c){

@@ -84,7 +84,8 @@
         '<div class="lead-btns"><button class="btn btn-ghost btn-sm" data-kp-click="catDownloadTemplate()">Скачать шаблон</button>'+
         '<button class="btn btn-ghost btn-sm" data-kp-click="kpObImport()">Загрузить из Excel</button>'+
         '<button class="btn btn-ghost btn-sm" data-kp-click="kpObPage(\'catalog\')">Заполнить вручную</button></div>'+
-        '<div class="fin-muted fin-small">Скачайте шаблон, вставьте свой прайс и загрузите обратно.</div>';
+        '<div class="fin-muted fin-small">Скачайте шаблон, вставьте свой прайс и загрузите обратно.</div>'+
+        '<div class="ob-items ob-move"><div class="ob-item"><span>Работали в amoCRM, Битрикс24 или Excel? Перенесите клиентов и сделки</span><button class="btn btn-ghost btn-sm" data-kp-click="kpObMove()">Перенести</button></div></div>';
     }else if(step===3&&window.kpPlanIs&&kpPlanIs('master')){   // тариф «Мастер»: сотрудников нет (migration_73)
       h+='<div class="ob-items"><div class="ob-item"><span>✓ Вы работаете один — тариф «Мастер»</span></div></div>'+
         '<div class="fin-muted fin-small">Все выезды в «Графике» — ваши. Понадобятся сотрудники — «О сервисе» → «Ваш тариф» → «Перейти на тариф «Компания»».</div>';
@@ -136,6 +137,7 @@
   function page(p){hide();if(typeof navTo==='function')navTo(p);}
   function openAt(id){hide();if(typeof navTo==='function')navTo('settings');setTimeout(function(){var e=document.getElementById(id);if(e)e.scrollIntoView({block:'center'});},500);}
   function importXls(){hide();if(typeof navTo==='function')navTo('catalog');setTimeout(function(){if(typeof catImportClick==='function')catImportClick();},400);}
+  function move(){hide();if(typeof kpImpOpen==='function')kpImpOpen();}
   function emp(){hide();if(typeof navTo==='function')navTo('employees');setTimeout(function(){if(typeof openEmployeeForm==='function')openEmployeeForm(null);},400);}
 
   /* ── полоска «Настройка компании: N из 5» ── */
@@ -167,5 +169,5 @@
     if(typeof sp==='function'&&!sp.__kpOb){window.showPage=function(){var r=sp.apply(this,arguments);setTimeout(banner,50);return r;};Object.keys(sp).forEach(function(k){window.showPage[k]=sp[k];});window.showPage.__kpOb=true;}
   },2500);
 
-  Object.assign(window,{kpObOpen2:function(){open();},kpObGo:go,kpObNext:next,kpObFinish:finish,kpObLater:later,kpObPage:page,kpObOpen:openAt,kpObImport:importXls,kpObEmp:emp,kpObBanner:banner,kpOnboardOpen:open});
+  Object.assign(window,{kpObOpen2:function(){open();},kpObGo:go,kpObNext:next,kpObFinish:finish,kpObLater:later,kpObPage:page,kpObOpen:openAt,kpObImport:importXls,kpObEmp:emp,kpObMove:move,kpObBanner:banner,kpOnboardOpen:open});
 })();

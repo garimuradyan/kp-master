@@ -573,6 +573,7 @@
   function rcRows(cl){
     var ev=[];
     cl.deals.forEach(function(c){
+      if(kpFin.impIdle(c))return;
       var ps=c.parts||[],multi=ps.length>1;
       if(multi)ps.forEach(function(p){if(p.done&&p.date)ev.push({date:String(p.date).slice(0,10),doc:'Выполнено · КП '+c.num+' · '+p.name,acc:p.rev,paid:0});});
       else{var st=c.q.st_at||{},dn=(ps[0]&&ps[0].done)||c.q.status==='done',dt=c.montageDate||String(st.done||'').slice(0,10);

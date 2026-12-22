@@ -41,6 +41,7 @@
   function th(){return {text:css('--text2','#525252'),muted:css('--text3','#737373'),grid:dark()?'rgba(255,255,255,.07)':'#e8edf5',surface:css('--surface','#fff'),ink:css('--text','#171717')};}
   function lostReasons(){var s=(window.settings&&settings.lostReasons)||null;return Array.isArray(s)&&s.length?s:LOST_DEF;}
   function sourceOf(h){
+    if(h.imp)return 'Перенос';
     if(h.source==='call')return 'Звонки';
     if(h.source==='lead'){var L=h.lead||{};if(L.test)return '';var s=String(L.source||'');
       if(s.indexOf('chat_')===0)return CHAT[s.slice(5)]||'Чаты';return 'Сайт';}

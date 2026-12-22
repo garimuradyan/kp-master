@@ -49,13 +49,14 @@
     supply: '<path class="f" d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4"/><path d="M14 2v5h6v3"/><path d="M8 13h3"/><path d="m17 13 4 2v4l-4 2-4-2v-4z"/><path d="m13 15 4 2 4-2M17 17v4"/>',
     fields: '<rect class="f" x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/>',
     site: '<circle class="f" cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    move: '<path class="f" d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13.5h8"/><path d="m13 10.5 3 3-3 3"/>',
     c1: '<path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path class="f" d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/>'
   };
   // начало названия карточки → [значок, группа]
   var SET_CARDS = [['Компания', 'company', 'company'], ['Логотип и стиль', 'style', 'company'], ['Подпись и печать', 'sign', 'company'],
     ['Шаблон договора на монтаж', 'contract', 'company'], ['Шаблон договора поставки', 'supply', 'company'], ['Стадии сделки', 'kanban', 'sales'],
     ['Свои поля', 'fields', 'sales'], ['Диск компании', 'files', 'company'], ['Приём заявок', 'site', 'sales'], ['Телефония', 'calls', 'comm'],
-    ['Чаты', 'chats', 'comm'], ['Связь с 1С', 'c1', 'money'], ['Журнал действий', 'history', 'company'], ['Оплата и налог', 'accountant', 'money'],
+    ['Чаты', 'chats', 'comm'], ['Связь с 1С', 'c1', 'money'], ['Перенос данных', 'move', 'company'], ['Журнал действий', 'history', 'company'], ['Оплата и налог', 'accountant', 'money'],
     ['ТО и гарантия', 'service', 'work'], ['Прайс', 'catalog', 'stock']];
   var DEF_IC = 2;
 

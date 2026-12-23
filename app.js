@@ -889,6 +889,7 @@ async function saveSettings(showMsg){
     supplyContractBody:document.getElementById('s-supply-contract-body') ? document.getElementById('s-supply-contract-body').value : '',
     equipmentItems:(equipmentItems||[]).map(function(e){return{name:e.name,price:e.price,unit:e.unit};}),
     logo:logoDataURL,
+    kpMgr:typeof kpViewRead==='function'?kpViewRead().kpMgr:!(settings&&settings.kpMgr===false),
     kpTpl:typeof kpViewRead==='function'?kpViewRead().kpTpl:((settings&&settings.kpTpl)||'d'),
     kpBanner:typeof kpViewRead==='function'?kpViewRead().kpBanner:((settings&&settings.kpBanner)||''),
     kpColor:typeof kpViewRead==='function'?kpViewRead().kpColor:((settings&&settings.kpColor)||''),

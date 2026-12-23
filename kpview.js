@@ -65,7 +65,7 @@
     '.tot div>span:first-child{min-width:0;overflow-wrap:anywhere}.tot div>span.nw{flex:0 0 auto}.tot div.it{font-weight:700;border-top:1px solid #d9d9d6;margin-top:4px;padding-top:6px}' +
     '.d .tot{width:340px;max-width:100%;margin:18px 0 0 auto}.d .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}' +
     '.d .tot .f{border-top:1px solid #111;margin-top:6px;padding:8px 0 0;font-weight:700;font-size:15px}' +
-    '.d .terms{margin-top:22px;font-size:12px}.d .terms ol{padding-left:18px}.d .terms li{margin-top:5px}' +
+    '.d .terms{margin-top:22px;font-size:12px}.d .terms .pre{margin-top:5px}' +
     '.d .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;font-size:12px;align-items:start}.d .sig .l{border-bottom:1px solid #111;height:26px;margin:6px 0 3px}.d .sig small{color:#666;font-size:10.5px}' +
     '.d .ft{margin:28px 52px 0;padding:10px 0 26px;font-size:10.5px;color:#777}' +
     // 2. Официальное письмо
@@ -77,8 +77,8 @@
     '.o th{font-size:11px;padding:6px 5px;border-bottom:1px solid #111}.o td{padding:6px 5px;vertical-align:top}' +
     '.o .tot{width:340px;max-width:100%;margin:16px 0 0 auto}.o .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}' +
     '.o .tot .f{border-top:1px solid #111;margin-top:4px;padding-top:7px;font-weight:700;font-size:14px}' +
-    '.o .terms div{margin-top:10px}.o .terms b{font-weight:700}' +
-    '.o .sig{display:grid;grid-template-columns:1fr 160px 1fr;gap:16px;margin-top:40px;align-items:end;font-size:12.5px}' +
+    '.o .terms{margin-top:14px}.o .terms .pre{margin-top:5px}.o .terms b{font-weight:700}' +
+    '.o .sig{display:grid;grid-template-columns:1fr 160px 1fr;gap:24px 16px;margin-top:40px;align-items:end;font-size:12.5px}' +
     '.o .sig .l{border-bottom:1px solid #111;height:22px}.o .sig .a{padding-bottom:17px}.o .sig small{display:block;text-align:center;color:#777;font-size:10px;margin-top:2px}.o .ft{height:30px}' +
     // 3. Спецификация
     '.p .hd{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;padding:32px 52px 14px}.p .hd>div{min-width:0}' +
@@ -89,7 +89,7 @@
     '.p th{font-size:10.5px;color:#666;font-weight:400;padding:6px;border-bottom:1px solid #111}.p td{padding:5px 6px;vertical-align:top}' +
     '.p .bt{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:30px;margin-top:20px;align-items:start}' +
     '.p .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.p .tot .f{border-top:1px solid #111;font-weight:700;font-size:14px;padding:8px 0 0}' +
-    '.p .terms{font-size:11.5px;color:#333}.p .terms div+div{margin-top:8px}.p .terms b{display:block;color:#111}' +
+    '.p .terms{font-size:11.5px;color:#333}.p .terms .pre{margin-top:4px}.p .terms b{display:block;color:#111}' +
     '.p .sig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-top:34px;font-size:11px;color:#555}.p .sig div{border-top:1px solid #111;padding-top:5px}.p .ft{height:30px}' +
     // 4. Строгий
     '.s .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;padding:40px 52px 0;align-items:end}' +
@@ -100,14 +100,14 @@
     '.s .sec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;font-weight:700;margin:22px 0 8px}' +
     '.s th{font-size:10.5px;color:#777;font-weight:400;padding:0 0 5px;border-bottom:1px solid #111}.s td{padding:6px 0;vertical-align:top}' +
     '.s .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.s .tot .f{border-top:1px solid #111;margin-top:5px;padding-top:7px;font-size:16px;font-weight:700}' +
-    '.s .sig{display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:11px;color:#666}.s .sig div{border-top:1px solid #111;padding-top:24px}.s .ft{height:30px}' +
+    '.s .nt .pre+.pre{margin-top:5px}.wish{margin-top:28px;font-size:12px}.s .wish{margin:0 0 26px}.s .sig{display:grid;grid-template-columns:1fr 1fr;gap:20px;font-size:11px;color:#666}.s .sig div{border-top:1px solid #111;padding-top:24px}.s .ft{height:30px}' +
     // телефон и узкое окно
     '@media(max-width:600px){' +
     '.in,.d .top,.o .rq,.p .hd,.s .hd{padding-left:16px;padding-right:16px}.d .ft{margin-left:16px;margin-right:16px}' +
     '.d .top,.o .hd,.p .bt,.s .hd{grid-template-columns:minmax(0,1fr)}.o .to{justify-self:start}.s .hd .r{text-align:left}' +
     '.o .rq,.p .hd{flex-direction:column;align-items:flex-start}.o .rq .r,.p .hd .t{text-align:left}' +
     '.p .meta{grid-template-columns:1fr 1fr}.p .meta .w2{grid-column:1/-1}.d .tot,.o .tot{width:100%}' +
-    '.d .sig,.p .sig,.s .sig{grid-template-columns:1fr;gap:22px}.o .sig{grid-template-columns:1fr 1fr}.o .sig>div:nth-child(2){display:none}' +
+    '.d .sig,.p .sig,.s .sig{grid-template-columns:1fr;gap:22px}.o .sig{grid-template-columns:76px 80px 1fr;gap:24px 12px}' +
     '.s .blk{grid-template-columns:minmax(0,1fr);gap:6px}.s .kv{grid-template-columns:minmax(0,1fr)}.s h1{font-size:24px}' +
     '.ban{height:120px}table{font-size:11px}th{font-size:10px!important}.d th,.d td,.o th,.o td,.p th,.p td{padding-left:3px;padding-right:3px}.c1{width:20px}.cu{width:30px}.cp{width:68px}.cq{width:28px}.cs{width:84px}.phs{grid-template-columns:repeat(2,minmax(0,1fr))}}';
   var PRINT_CSS = 'html,body{background:#cdcdca}body{padding:16px 8px 40px}.page{box-shadow:0 12px 40px rgba(0,0,0,.18)}' +
@@ -143,13 +143,14 @@
     var mgr = '';
     if (window._kpEditSourceId && typeof historyData !== 'undefined') { var h = historyData.find(function (x) { return x.id === window._kpEditSourceId; }); if (h) mgr = h.responsible_name || ''; }
     if (!mgr && typeof currentEmployeeData !== 'undefined' && currentEmployeeData) mgr = currentEmployeeData.name || '';
+    if (s.kpMgr === false || roleName(mgr)) mgr = '';
     var phone = (typeof getPhoneWithDialCode === 'function' && getPhoneWithDialCode('s-phone')) || s.phone || '';
     var org = c.kind && c.kind !== 'person' && c.org ? c.org : null;
     return {
       company: s.company || '', ids: typeof kpCompanyIds === 'function' ? kpCompanyIds() : '', inn: s.inn || '',
       contacts: [phone, s.email, s.city].filter(Boolean), phone: phone, email: s.email || '',
       footer: typeof kpCompanyFooter === 'function' ? kpCompanyFooter() : '',
-      boss: s.directorName || '', bossPos: s.directorPosition || '', sign: s.signature || '',
+      by: signer(s), sign: s.signature || '',
       logo: typeof logoDataURL !== 'undefined' ? logoDataURL : null, banner: s.kpBanner || '',
       num: kpDocNum(), date: new Date().toLocaleDateString('ru-RU'), mgr: mgr,
       client: org ? (org.name || c.name) : c.name, clientSub: org ? [org.inn ? 'ИНН ' + org.inn : '', c.name && c.name !== org.name ? 'Контакт: ' + c.name : ''].filter(Boolean).join(' · ') : '',
@@ -172,9 +173,9 @@
     return {
       company: s.company || 'Ваша компания', ids: typeof kpCompanyIds === 'function' ? kpCompanyIds() : '', inn: s.inn || '',
       contacts: [phone, s.email, s.city].filter(Boolean), phone: phone, email: s.email || '',
-      footer: typeof kpCompanyFooter === 'function' ? kpCompanyFooter() : '', boss: s.directorName || '', bossPos: s.directorPosition || '', sign: s.signature || '',
+      footer: typeof kpCompanyFooter === 'function' ? kpCompanyFooter() : '', by: signer(s), sign: s.signature || '',
       logo: typeof logoDataURL !== 'undefined' ? logoDataURL : null, banner: s.kpBanner || '',
-      num: 'ПРИМЕР-1', date: new Date().toLocaleDateString('ru-RU'), mgr: 'Менеджер Иванов',
+      num: 'ПРИМЕР-1', date: new Date().toLocaleDateString('ru-RU'), mgr: cur.mgr ? 'Анна Иванова' : '',
       client: 'Иванов Сергей Петрович', clientSub: '', clientPhone: '+7 900 555-12-34', clientEmail: '', addr: 'ул. Примерная, д. 1, кв. 1',
       groups: G, tot: G.map(function (g) { return [g.t, g.sum]; }).concat([['Итого', sub], ['Скидка 5%', -dsc], ['Предоплата', -pre]]), grand: sub - dsc - pre, hasEq: true, hasWk: true,
       notes: 'Второй этап выполняем после окончания ремонта, дату согласуем заранее.', warranty: s.warranty || 'Гарантия на монтажные работы — 2 года.', photos: []
@@ -197,7 +198,13 @@
   function objD(d) { return (d.obj || []).map(function (r) { return '<span>' + e(r[0]) + '</span><b>' + e(r[1]) + '</b>'; }).join(''); }
   function objO(d) { return (d.obj || []).map(function (r) { return '<br>' + e(r[0]) + ': ' + e(r[1]); }).join(''); }
   function objM(d) { return (d.obj || []).map(function (r) { return mi(e(r[0]), e(r[1])); }).join(''); }
-  function signName(d) { return d.mgr || d.boss || ''; }
+  // документ подписывает компания, а не менеджер (решение владельца 23.12.2026): у ООО — руководитель, иначе — название компании
+  function signer(s) { return (s.legalForm === 'ooo' && s.directorName ? [s.directorPosition, s.directorName].filter(Boolean).join(' ') : s.company) || ''; }
+  // вход по ключу компании, названному ролью («Администратор»), — это не имя менеджера
+  function roleName(n) { var L = typeof ROLE_LABELS !== 'undefined' ? ROLE_LABELS : {}; return Object.keys(L).some(function (k) { return L[k] === String(n || '').trim(); }); }
+  // одно название во всех шаблонах: «Примечание» = текст из КП + «Гарантия / условия» из настроек
+  function note(d) { return [d.notes, d.warranty].filter(Boolean).map(function (t) { return '<div class="pre">' + e(t) + '</div>'; }).join(''); }
+  function wish(d) { return d.sign ? '<div class="wish">' + e(d.sign) + '</div>' : ''; }
 
   var V = {
     d: function (d) {
@@ -209,21 +216,22 @@
         (d.addr ? '<span>Адрес объекта</span><b>' + e(d.addr) + '</b>' : '') + objD(d) + '</div>' + empty(d) +
         d.groups.map(function (g) { return '<h3>' + e(g.t) + '</h3><table>' + head() + '<tbody>' + rows(g) + '<tr class="sub"><td></td><td colspan="4">Итого по разделу</td><td class="cs nw">' + R(g.sum) + '</td></tr></tbody></table>'; }).join('') +
         '<div class="tot">' + totH(d) + '</div>' +
-        (d.notes || d.warranty ? '<div class="terms"><b>Условия</b><ol>' + (d.notes ? '<li class="pre">' + e(d.notes) + '</li>' : '') + (d.warranty ? '<li class="pre">' + e(d.warranty) + '</li>' : '') + '</ol></div>' : '') +
+        (note(d) ? '<div class="terms"><b>Примечание</b>' + note(d) + '</div>' : '') +
         (d.photos.length ? '<div class="terms"><b>Фото оборудования</b>' + photos(d) + '</div>' : '') +
-        '<div class="sig"><div>' + (d.mgr ? 'Менеджер' : 'Исполнитель') + '<div class="l"></div><small>' + e(signName(d) || 'подпись') + '</small></div><div>Заказчик<div class="l"></div><small>' + e(d.client || 'подпись') + '</small></div></div></div>' +
+        wish(d) + '<div class="sig"><div>Исполнитель<div class="l"></div><small>' + e(d.by || 'подпись') + '</small></div><div>Заказчик<div class="l"></div><small>' + e(d.client || 'подпись') + '</small></div></div></div>' +
         '<div class="ft">' + e([d.company, d.footer].filter(Boolean).join(' · ')) + '</div></div>';
     },
     o: function (d) {
       return ban(d) + '<div class="o"><div class="rq"><div>' + nameOrLogo(d) + '</div><div class="r">' + rq(d) + '</div></div>' +
-        '<div class="in"><div class="hd"><div>Исх. № ' + e(d.num) + '<br>от ' + e(d.date) + '</div><div class="to">Заказчику:<b>' + e(d.client) + '</b>' +
+        '<div class="in"><div class="hd"><div>Исх. № ' + e(d.num) + '<br>от ' + e(d.date) + (d.mgr ? '<br>Менеджер: ' + e(d.mgr) : '') + '</div><div class="to">Заказчику:<b>' + e(d.client) + '</b>' +
         (d.clientSub ? e(d.clientSub) + '<br>' : '') + (d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span><br>' : '') + e(d.addr) + objO(d) + '</div></div>' +
         '<h1>КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ</h1><div class="sub0">' + sub0(d) + '</div>' +
         '<p>Направляем расчёт стоимости ' + (d.hasEq && d.hasWk ? 'оборудования и работ' : d.hasEq ? 'оборудования' : 'работ') + ' по вашему объекту.</p>' + empty(d) +
         d.groups.map(function (g) { return '<h3>' + e(g.t) + ' — <span class="nw">' + R(g.sum) + '</span></h3><table>' + head() + '<tbody>' + rows(g) + '</tbody></table>'; }).join('') +
         '<div class="tot">' + totH(d) + '</div>' +
-        '<div class="terms">' + (d.notes ? '<div class="pre"><b>Примечание.</b> ' + e(d.notes) + '</div>' : '') + (d.warranty ? '<div class="pre"><b>Гарантия.</b> ' + e(d.warranty) + '</div>' : '') + '</div>' + photos(d) +
-        '<div class="sig"><div class="a">' + e(d.mgr ? 'Менеджер' : (d.bossPos || 'Руководитель')) + '</div><div><div class="l"></div><small>подпись · М.П.</small></div><div class="a">' + e(signName(d)) + '</div></div><div class="ft"></div></div></div>';
+        (note(d) ? '<div class="terms"><div><b>Примечание</b></div>' + note(d) + '</div>' : '') + photos(d) + wish(d) +
+        '<div class="sig"><div class="a">Исполнитель</div><div><div class="l"></div><small>подпись · М.П.</small></div><div class="a">' + e(d.by) + '</div>' +
+        '<div class="a">Заказчик</div><div><div class="l"></div><small>подпись' + (d.clientSub ? ' · М.П.' : '') + '</small></div><div class="a">' + e(d.client) + '</div></div><div class="ft"></div></div></div>';
     },
     p: function (d) {
       return ban(d) + '<div class="p"><div class="hd"><div>' + nameOrLogo(d) + '</div><div class="t"><b>Коммерческое предложение</b><span>№ ' + e(d.num) + ' от ' + e(d.date) + '</span></div></div>' +
@@ -231,8 +239,8 @@
         (d.mgr ? mi('Менеджер', e(d.mgr)) : mi('Эл. почта', e(d.email))) + mi('ИНН', e(d.inn)) + '</div><div class="meta">' +
         mi('Заказчик', e(d.client) + (d.clientSub ? '<br><small>' + e(d.clientSub) + '</small>' : '')) + mi('Телефон', d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span>' : '') + mi('Адрес объекта', e(d.addr), 'w2') + objM(d) + '</div>' + empty(d) +
         d.groups.map(function (g) { return '<h3><span>' + e(g.t) + '</span><span class="nw">' + R(g.sum) + '</span></h3><table>' + head() + '<tbody>' + rows(g) + '</tbody></table>'; }).join('') +
-        '<div class="bt"><div class="terms">' + (d.notes ? '<div class="pre"><b>Примечание</b>' + e(d.notes) + '</div>' : '') + (d.warranty ? '<div class="pre"><b>Гарантия</b>' + e(d.warranty) + '</div>' : '') + '</div><div class="tot">' + totH(d) + '</div></div>' + photos(d) +
-        '<div class="sig"><div>' + e(d.mgr ? 'Менеджер · ' + d.mgr : 'Исполнитель') + '</div><div>Заказчик · ' + e(d.client) + '</div><div>Дата</div></div><div class="ft"></div></div></div>';
+        '<div class="bt"><div class="terms">' + (note(d) ? '<b>Примечание</b>' + note(d) : '') + '</div><div class="tot">' + totH(d) + '</div></div>' + photos(d) + wish(d) +
+        '<div class="sig"><div>' + e(['Исполнитель', d.by].filter(Boolean).join(' · ')) + '</div><div>Заказчик · ' + e(d.client) + '</div><div>Дата</div></div><div class="ft"></div></div></div>';
     },
     s: function (d) {
       return ban(d) + '<div class="s"><div class="hd"><div>' + logo(d) + (d.company ? '<div class="nm" style="margin-top:' + (d.logo ? '8px' : '0') + '">' + e(d.company) + '</div>' : '') + '<div class="rq">' + e(d.ids) + '</div></div><div class="r">' + d.contacts.map(e).join('<br>') + '</div></div>' +
@@ -241,9 +249,9 @@
         '<div class="blk"><div class="lab">Заказчик</div><div class="kv">' + mi(d.clientSub ? 'Организация' : 'Имя', e(d.client) + (d.clientSub ? '<br><small>' + e(d.clientSub) + '</small>' : '')) + mi('Телефон', d.clientPhone ? '<span class="nw">' + e(d.clientPhone) + '</span>' : '') + mi('Адрес объекта', e(d.addr), 'w2') + objM(d) + '</div></div>' + empty(d) +
         d.groups.map(function (g, i) { return '<div class="sec"><span>' + (i < 9 ? '0' : '') + (i + 1) + '</span><span>' + e(g.t) + '</span><span class="nw">' + R(g.sum) + '</span></div><table>' + head() + '<tbody>' + rows(g) + '</tbody></table>'; }).join('') +
         '<div class="blk" style="margin-top:22px"><div class="lab">Итог</div><div class="tot">' + totH(d) + '</div></div>' +
-        (d.notes ? '<div class="blk"><div class="lab">Примечание</div><div class="pre">' + e(d.notes) + '</div></div>' : '') + (d.warranty ? '<div class="blk"><div class="lab">Гарантия</div><div class="pre">' + e(d.warranty) + '</div></div>' : '') +
+        (note(d) ? '<div class="blk"><div class="lab">Примечание</div><div class="nt">' + note(d) + '</div></div>' : '') +
         (d.photos.length ? '<div class="blk"><div class="lab">Фото</div>' + photos(d) + '</div>' : '') +
-        '<div class="blk"><div class="lab">Подписи</div><div class="sig"><div>' + e(d.mgr ? 'Менеджер · ' + d.mgr : 'Исполнитель') + '</div><div>Заказчик · ' + e(d.client) + '</div></div></div><div class="ft"></div></div></div>';
+        '<div class="blk"><div class="lab">Подписи</div><div>' + wish(d) + '<div class="sig"><div>' + e(['Исполнитель', d.by].filter(Boolean).join(' · ')) + '</div><div>Заказчик · ' + e(d.client) + '</div></div></div></div><div class="ft"></div></div></div>';
     }
   };
   function pageHtml(d, tpl) { return '<div class="page">' + V[tpl](d) + '</div>'; }
@@ -285,7 +293,7 @@
   };
 
   // ── блок в «Настройках» → «Логотип и стиль» ──
-  var cur = { tpl: 'd', banner: '', color: '', lv: 2, filled: false };
+  var cur = { tpl: 'd', banner: '', color: '', lv: 2, mgr: true, filled: false };
   function box() { return document.getElementById('kpViewBox'); }
   function render() {
     var b = box(); if (!b) return;
@@ -305,6 +313,7 @@
         var on = cur.lv === x[0];
         return '<button type="button" class="kpv-l' + (on ? ' on' : '') + '" data-kpv-lv="' + x[0] + '" aria-pressed="' + on + '"' + (cur.color ? '' : ' disabled') + '><b>' + x[1] + '</b><span>' + x[2] + '</span></button>';
       }).join('') + '</div>' +
+      '<div class="kpv-lbl">Менеджер</div><label class="res-check"><input type="checkbox" id="kpvMgr"' + (cur.mgr ? ' checked' : '') + '> Показывать в КП имя менеджера</label>' +
       '<div class="kpv-lbl">Картинка для шапки <span>(необязательно)</span></div><div class="kpv-upl"><div>' +
       '<div class="kpv-zone' + (cur.banner ? ' has' : '') + '" data-kpv-up="1" role="button" tabindex="0"' + (cur.banner ? ' style="background-image:url(\'' + cur.banner + '\')"' : '') + '>' + (cur.banner ? '' : 'Нажмите, чтобы загрузить<br>широкое фото или баннер компании') + '</div>' +
       '<input type="file" accept="image/*" id="kpvBannerInput" hidden>' +
@@ -337,9 +346,9 @@
     img.onerror = function () { cb(''); };
     img.src = logoDataURL;
   }
-  window.kpViewFill = function (s) { cur.tpl = tplOf(s); cur.banner = (s && s.kpBanner) || ''; cur.color = colOk(s && s.kpColor); cur.lv = lvOk(s && s.kpColorLv); cur.filled = true; render(); };
+  window.kpViewFill = function (s) { cur.tpl = tplOf(s); cur.banner = (s && s.kpBanner) || ''; cur.color = colOk(s && s.kpColor); cur.lv = lvOk(s && s.kpColorLv); cur.mgr = !(s && s.kpMgr === false); cur.filled = true; render(); };
   // настройки ещё не показывались — сохраняем как было (не стираем картинку)
-  window.kpViewRead = function () { if (!cur.filled) { var s = settings || {}; return { kpTpl: tplOf(s), kpBanner: s.kpBanner || '', kpColor: colOk(s.kpColor), kpColorLv: lvOk(s.kpColorLv) }; } return { kpTpl: cur.tpl, kpBanner: cur.banner || '', kpColor: cur.color, kpColorLv: cur.lv }; };
+  window.kpViewRead = function () { if (!cur.filled) { var s = settings || {}; return { kpTpl: tplOf(s), kpBanner: s.kpBanner || '', kpColor: colOk(s.kpColor), kpColorLv: lvOk(s.kpColorLv), kpMgr: s.kpMgr !== false }; } return { kpTpl: cur.tpl, kpBanner: cur.banner || '', kpColor: cur.color, kpColorLv: cur.lv, kpMgr: cur.mgr }; };
 
   function loadBanner(file) {
     if (!file) return;
@@ -386,6 +395,7 @@
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.kpvUp && box() && box().contains(ev.target)) { ev.preventDefault(); ev.target.click(); }
   });
   document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'kpvMgr') { cur.mgr = ev.target.checked; return; }
     if (ev.target && ev.target.id === 'kpvColorInput') { cur.color = colOk(ev.target.value); render(); return; }
     if (ev.target && ev.target.id === 'kpvBannerInput') { loadBanner(ev.target.files && ev.target.files[0]); ev.target.value = ''; }
   });

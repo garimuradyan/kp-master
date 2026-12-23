@@ -26,6 +26,7 @@
     catalog: '<path class="f" d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
     employees: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle class="f" cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     files: '<path class="f" d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+    d3: '<path class="f" d="M12 2.5 21 7.3v9.4l-9 4.8-9-4.8V7.3z"/><path d="M3 7.3l9 4.9 9-4.9M12 12.2v9.3"/>',
     settings: '<path d="M20 7h-9"/><path d="M14 17H5"/><circle class="f" cx="17" cy="17" r="3"/><circle class="f" cx="7" cy="7" r="3"/>',
     learn: '<path class="f" d="M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
     journal: '<path class="f" d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5"/><path d="M10 6h8v4h-8z"/>',
@@ -35,7 +36,7 @@
   var GRP = {
     dashboard: 'sales', 'new': 'sales', deals: 'sales', kanban: 'sales', history: 'sales', contacts: 'sales', tasks: 'sales',
     chats: 'comm', calls: 'comm',
-    schedule: 'work', master: 'work', mysalary: 'work', service: 'work',
+    schedule: 'work', master: 'work', mysalary: 'work', service: 'work', d3: 'work',
     accountant: 'money', analytics: 'money',
     warehouse: 'stock', catalog: 'stock'
   };

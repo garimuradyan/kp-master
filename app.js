@@ -29,6 +29,7 @@ if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
   window.kpReportError=report;
 })();
 var sb=null;
+if(window.kpDeviceInit)window.kpDeviceInit(SURL,SKEY);   // подпись запросов ключом устройства (device.js)
 try{
   if(window.supabase&&window.supabase.createClient){sb=window.supabase.createClient(SURL,SKEY);}
 }catch(e){console.error('Supabase init error',e);}
@@ -175,6 +176,7 @@ async function doLogin(){
     setAuthMsg('Проверяю...','var(--text2)');
     var res=await sb.rpc('kp_login',{p_key:key,p_device_id:getDeviceId()});
     if(res.data&&res.data.expired&&typeof kpAccessExpired==='function'){setAuthMsg('');kpAccessExpired(res.data);return;}
+    if(res.data&&res.data.device&&typeof kpDeviceBusy==='function'){setAuthMsg('');kpDeviceBusy(res.data,doLogin);return;}
     if(res.error||rpcFailed(res)){console.error('kp_login response',res);setAuthMsg(rpcMsg(res,'Ключ не найден'));return;}
     var data=res.data&&res.data.key_data;
     if(!data||!data.id){setAuthMsg('Ошибка входа. Данные ключа не получены.');return;}
@@ -196,7 +198,7 @@ async function verifyKey(key,keyId,silent){
   if(res.error||rpcFailed(res)){
     showPublicLanding();
     if(res.error&&!(res.status>0))setAuthMsg('Нет связи с сервером. Проверьте интернет и обновите страницу.');
-    else if(!silent){setAuthMsg(rpcMsg(res,'Ошибка входа'));}
+    else if(!silent||(res.data&&res.data.device)){setAuthMsg(rpcMsg(res,'Ошибка входа'));}
     return;
   }
   var data=res.data.key_data;
@@ -2668,6 +2670,7 @@ async function doEmployeeLogin(){
   try{res=await sb.rpc('kp_employee_login',{p_login:login,p_pass_hash:passHash,p_fingerprint:getDeviceId()});}
   catch(e){setAuthMsg('Ошибка соединения');return;}
   if(res.data&&res.data.expired&&typeof kpAccessExpired==='function'){setAuthMsg('');kpAccessExpired(res.data);return;}
+  if(res.data&&res.data.emp_device&&typeof kpEmpDeviceBusy==='function'){setAuthMsg('');kpEmpDeviceBusy(res.data,doEmployeeLogin);return;}
   if(res.error||rpcFailed(res)){setAuthMsg(rpcMsg(res,'Неверный логин или пароль'));return;}
   var emp=res.data.employee,comp=res.data.company;
   if(!emp||!comp){setAuthMsg('Ошибка входа');return;}
@@ -2785,7 +2788,7 @@ document.addEventListener('click',function(ev){
   var b=ev.target&&ev.target.closest&&ev.target.closest('[data-emp-act]');if(!b)return;
   var id=b.getAttribute('data-emp-id'),e=employeesData.filter(function(x){return String(x.id)===id;})[0];if(!e)return;
   var a=b.getAttribute('data-emp-act');
-  if(a==='edit')openEmployeeForm(e);else if(a==='reset')resetEmpDevices(e.id);else if(a==='del')deleteEmployee(e.id,e.name);
+  if(a==='edit')openEmployeeForm(e);else if(a==='dev')kpEmpDevices(e.id);else if(a==='del')deleteEmployee(e.id,e.name);
 });
 
 async function sha256hex(str){
@@ -2840,10 +2843,10 @@ function renderEmployees(){
       '<td>'+esc(e.name)+cakeHtml+bdayLabel+'</td>'+
       '<td style="font-family:monospace;font-size:12px">'+esc(e.login)+'</td>'+
       '<td>'+esc(ROLE_LABELS[e.role]||e.role)+(e.role==='manager'?'<div style="font-size:11px;color:var(--text3);margin-top:1px">'+(e.money_all?'деньги: все':'деньги: свои')+'</div>':'')+'</td>'+
-      '<td style="font-size:12px">'+devInfo+'<br><span style="color:var(--text3);font-size:10px">'+lastSeen+'</span></td>'+
+      '<td style="font-size:12px">'+devInfo+'<br><span style="color:var(--text3);font-size:10px">'+lastSeen+'</span>'+(e.dev_req?'<br><span class="pl-wait ed-pill">Просит замену</span>':'')+'</td>'+
       '<td><div style="display:flex;gap:4px;flex-wrap:wrap">'+
         '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" data-emp-act="edit" data-emp-id="'+esc(e.id)+'" title="Редактировать"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'+
-        '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" data-emp-act="reset" data-emp-id="'+esc(e.id)+'" title="Сброс устройств"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.1"/></svg> Сброс</button>'+
+        '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" data-emp-act="dev" data-emp-id="'+esc(e.id)+'" title="Устройства сотрудника"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Устройства</button>'+
         '<button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;color:var(--danger)" data-emp-act="del" data-emp-id="'+esc(e.id)+'" aria-label="Удалить сотрудника">✕</button>'+
       '</div></td>'+
     '</tr>';

@@ -84,6 +84,7 @@
     if(/^#purchase-\d+$/.test(String(h||''))&&typeof kpPurchaseGo==='function'){kpPurchaseGo(h);return;}
     if(h==='#confirm'&&typeof kpConfirmGo==='function'){kpConfirmGo();return;}
     if(/^#accreq-\d+$/.test(String(h||''))&&typeof kpAccReqGo==='function'){kpAccReqGo(h);return;}
+    if(/^#empdev-/.test(String(h||''))&&typeof kpEmpDevGo==='function'){kpEmpDevGo(h);return;}
     var m=String(h||'').match(/^#(lead|call|task|chat)-(\d+)$/);if(!m)return;
     var id=Number(m[2]);
     if(m[1]==='lead'){

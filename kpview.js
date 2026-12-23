@@ -52,7 +52,7 @@
     '.c1{width:32px;text-align:center}.cp{width:92px;text-align:right}.cu{width:44px;text-align:center}.cq{width:42px;text-align:center}.cs{width:104px;text-align:right}' +
     'th.cp,th.cs{text-align:right}th.cu,th.cq,th.c1{text-align:center}' +
     '.old{display:block;text-decoration:line-through;color:#888;font-size:.88em}' +
-    '.phs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}.phs img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #d0d0d0;display:block}' +
+    '.phs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}.phs img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #d0d0d0;display:block}.o .phs,.p .phs{margin-top:18px}' +
     '.in{padding:0 52px}.pre{white-space:pre-line}' +
     // 1. Деловой
     '.d .top{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px;padding:34px 52px 0;align-items:start}' +

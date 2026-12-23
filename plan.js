@@ -7,20 +7,23 @@
    • «Мастер»: сотрудников нет, в «Графике» нет поля «Мастер» и загрузки бригад, «Главная» — последние КП и ближайшие выезды. */
 (function () {
   'use strict';
-  var MODS = ['deals', 'tasks', 'leads', 'chats', 'calls', 'service', 'fin', 'analytics', 'c1', 'stock', 'files'];
+  var MODS = ['deals', 'tasks', 'leads', 'chats', 'calls', 'service', 'fin', 'analytics', 'c1', 'stock', 'files', 'd3'];
+  var MM = ['chats', 'calls', 'd3'];   // что можно подключить тарифу «Мастер» (kp_mods_master в базе)
+  var D3_READY = false;                 // 3D ещё не встроена в программу: компании раздел не показываем, владельцу — с пометкой
   var NAME = {deals: 'Сделки и канбан', tasks: 'Задачи', leads: 'Заявки с сайта', chats: 'Чаты', calls: 'Звонки',
-    service: 'ТО и гарантия', fin: 'Итоги и финансы', analytics: 'Аналитика', c1: 'Связь с 1С', stock: 'Склад и закупки', files: 'Файлы'};
+    service: 'ТО и гарантия', fin: 'Итоги и финансы', analytics: 'Аналитика', c1: 'Связь с 1С', stock: 'Склад и закупки', files: 'Файлы', d3: '3D-планировка'};
   var DESC = {deals: 'Сделки по стадиям, канбан, ответственные', tasks: 'Задачи сотрудникам и напоминания',
     leads: 'Приём заявок с сайта и очередь менеджеров', chats: 'Telegram, WhatsApp, ВК, Авито и почта в одном окне',
     calls: 'Телефония: звонки из программы, история и записи', service: 'Плановое обслуживание и гарантийные случаи',
     fin: 'Финансы сделок, зарплата, налог, деньги у мастеров', analytics: 'Воронка, источники клиентов, скорость ответа',
-    c1: 'КП и клиенты в 1С', stock: 'Остатки, списание в сделку, заказы поставщикам', files: 'Фото и документы на диске компании'};
+    c1: 'КП и клиенты в 1С', stock: 'Остатки, списание в сделку, заказы поставщикам', files: 'Фото и документы на диске компании',
+    d3: 'Макет помещения с блоками, трассой и штробой для клиента'};
   var ICO = {deals: 'deals', tasks: 'tasks', leads: 'site', chats: 'chats', calls: 'calls', service: 'service', fin: 'accountant',
-    analytics: 'analytics', c1: 'c1', stock: 'warehouse', files: 'files'};
+    analytics: 'analytics', c1: 'c1', stock: 'warehouse', files: 'files', d3: 'd3'};
   var PAGE = {deals: 'deals', kanban: 'deals', tasks: 'tasks', chats: 'chats', calls: 'calls', service: 'service',
     accountant: 'fin', mysalary: 'fin', analytics: 'analytics', master: 'analytics', warehouse: 'stock', files: 'files', employees: 'employees'};
   var BLOCK = {c1: 'c1', chats: 'chats', lead: 'leads', procure: 'stock', warranty: 'service'};
-  var GROUPS = [['Продажи', ['deals', 'tasks', 'leads']], ['Связь с клиентами', ['chats', 'calls']], ['Работы', ['service']],
+  var GROUPS = [['Продажи', ['deals', 'tasks', 'leads']], ['Связь с клиентами', ['chats', 'calls']], ['Работы', ['service', 'd3']],
     ['Деньги', ['fin', 'analytics', 'c1']], ['Склад', ['stock']], ['Компания', ['files']]];
   var NEED_DEALS = ['leads', 'analytics'];
 
@@ -28,10 +31,14 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function $(id) { return document.getElementById(id); }
   function note(t, k) { if (typeof toast === 'function') toast(t, k || 'success'); }
+  var BETA = {d3: true};   // пометку снимать только по слову владельца
+  function nm(m) { return esc(NAME[m]) + (BETA[m] ? ' <span class="beta-tag">Beta</span>' : ''); }
   function isAdm() { return !!(window.currentKeyData && currentKeyData.is_admin && !window.currentEmployeeData); }
   function on(m) {
-    if (!P || isAdm()) return true;
+    if (isAdm()) return true;
+    if (!P) return m !== 'd3';
     if (m === 'employees') return P.plan !== 'master';
+    if (m === 'd3') return !!(P.on && P.on.d3 === true);   // 3D — только с разрешения владельца сервиса
     return !P.on || P.on[m] !== false;
   }
   function plan() { return P && !isAdm() ? P.plan : 'company'; }
@@ -50,6 +57,7 @@
   function fnMod(fn) {
     fn = String(fn || '');
     if (/^kp_chat_/.test(fn)) return 'chats';
+    if (/^kp_d3_/.test(fn)) return 'd3';
     if (/^kp_(call_|calls_|tel_)/.test(fn)) return 'calls';
     if (/^kp_c1_/.test(fn)) return 'c1';
     if (/^kp_(lead_|leads_|rr_)/.test(fn)) return 'leads';
@@ -188,8 +196,8 @@
     sec.hidden = false;
     var master = plan() === 'master', b = boss(), open = P.open || [];
     var exp = currentKeyData.expires_at ? dRu(currentKeyData.expires_at) : '';
-    var row = function (k, ic, name, desc, right) {
-      return '<div class="pl-row' + (k ? ' pl-row-' + k : '') + '">' + ui(ic) + '<div class="pl-tx"><b>' + esc(name) + '</b>' + (desc ? '<span>' + esc(desc) + '</span>' : '') + '</div><div class="pl-r">' + right + '</div></div>';
+    var row = function (k, ic, name, desc, right, beta) {
+      return '<div class="pl-row' + (k ? ' pl-row-' + k : '') + '">' + ui(ic) + '<div class="pl-tx"><b>' + esc(name) + (beta ? ' <span class="beta-tag">Beta</span>' : '') + '</b>' + (desc ? '<span>' + esc(desc) + '</span>' : '') + '</div><div class="pl-r">' + right + '</div></div>';
     };
     var okR = '<span class="pl-ok">✓ Подключено</span>';
     var ask = function (m, label) {
@@ -201,9 +209,65 @@
       ' Нужно больше — нажмите «Подключить», мы свяжемся.</p></div>';
     h += row('', 'new', 'КП, договор и акт, клиенты, прайс', '', okR) + row('', 'schedule', 'График выездов', master ? 'Свои выезды, акт с подписью клиента на объекте' : 'Выезды мастеров, подтверждение, маршруты', okR);
     if (!master) h += row('', 'employees', 'Сотрудники', 'Роли, права, замещение', okR);
-    (master ? ['chats', 'calls'] : MODS).forEach(function (m) { h += row('', ICO[m], NAME[m], DESC[m], on(m) ? okR : ask(m)); });
+    (master ? MM : MODS).filter(function (m) { return m !== 'd3' || D3_READY; }).forEach(function (m) { h += row('', ICO[m], NAME[m], DESC[m], on(m) ? okR : ask(m), BETA[m]); });
     if (master) h += row('up', 'employees', 'Сотрудники, сделки, финансы, склад, аналитика', 'Только в тарифе «Компания»', ask('company', 'Перейти на тариф «Компания»'));
+    if (master) h += '<div id="plDev">' + devHtml() + '</div>';
     sec.innerHTML = h + '</div>';
+    if (master && !DV) loadDev();
+  }
+
+  /* ── «Мастер»: свои устройства — один компьютер и один телефон (migration_75) ── */
+  var DV = null, dvAt = 0;
+  var DICO = {pc: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>'};
+  var DNAME = {pc: 'Компьютер', phone: 'Телефон'};
+  function dtRu(s) {
+    var d = new Date(s); if (isNaN(d)) return '';
+    return d.toLocaleDateString('ru-RU') + ' в ' + d.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+  }
+  function raz(n) { return n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'раза' : 'раз'; }
+  function devRows(dv, right) {
+    return ['pc', 'phone'].map(function (k) {
+      var d = (dv.items || []).filter(function (x) { return x.kind === k; })[0];
+      return '<div class="pl-row"><span class="pl-ic g-company">' + DICO[k] + '</span><div class="pl-tx"><b>' + DNAME[k] + '</b><span>' +
+        (d ? esc(d.name || 'Устройство') + ' · был в CRM ' + esc(dtRu(d.seen)) : 'Не привязан — займёт первый, с которого войдут') + '</span></div><div class="pl-r">' + right(d, k) + '</div></div>';
+    }).join('');
+  }
+  function devHtml() {
+    if (!DV) return '';
+    return '<div class="pl-grp">Ваши устройства</div>' + devRows(DV, function (d) { return d && d.me ? '<span class="pl-ok">Это устройство</span>' : ''; }) +
+      '<p class="pl-s pl-dev-n">Тариф «Мастер» — один компьютер и один телефон. Сменили устройство — войдите с нового и нажмите «Заменить». Новые устройства — без ограничения, вернуть уже заменённое можно ' + (+DV.max || 5) + ' ' + raz(+DV.max || 5) + ' за 30 дней.' + '</p>';
+  }
+  async function loadDev() {
+    if (Date.now() - dvAt < 3000) return; dvAt = Date.now();
+    var r = await sb.rpc('kp_my_devices', rpcAuthParams()), d = r && r.data;
+    if (!r || r.error || !d || !d.ok) return;
+    DV = d; var b = $('plDev'); if (b) b.innerHTML = devHtml();
+  }
+
+  // вход с третьего устройства (app.js, doLogin): что занято и «Заменить»; retry — войти ещё раз
+  function kpDeviceBusy(r, retry) {
+    if (r.emp_device) { window.kpEmpDeviceBusy(r, retry); return; }   // сотрудник — devices.js
+    var ph = r.kind === 'phone', w = ph ? 'телефон' : 'компьютер';
+    var h = '<div class="acc-t">Уже привязан другой ' + w + '</div>' +
+      '<p class="acc-s">На тарифе «Мастер» доступ работает на одном компьютере и одном телефоне. Другой браузер на том же устройстве считается новым.</p>' +
+      '<div class="pl-row"><span class="pl-ic g-company">' + DICO[ph ? 'phone' : 'pc'] + '</span><div class="pl-tx"><b>Сейчас привязан: ' + esc(r.old || 'другое устройство') + '</b>' +
+      (r.old_seen ? '<span>Был в CRM ' + esc(dtRu(r.old_seen)) + '</span>' : '') + '</div></div>' +
+      '<p class="acc-s pl-dev-n">' + (r.swap ? 'Можно заменить его на это устройство' + (r.name ? ' (' + esc(r.name) + ')' : '') + '. На старом вход сразу закроется.' +
+        (r.back ? ' Это устройство уже заменяли раньше: вернуть его можно ещё\u00a0' + (+r.left || 0) + ' ' + raz(+r.left || 0) + ' за 30 дней.' : '')
+        : 'Это устройство уже несколько раз заменяли и возвращали. Доступ рассчитан на одного человека. Если это ошибка, напишите в поддержку.') + '</p>' +
+      '<div class="acc-err" hidden></div><div class="acc-acts acc-end"><button type="button" class="btn btn-ghost" data-pl-dx>' + (r.swap ? 'Отмена' : 'Понятно') + '</button>' +
+      (r.swap ? '<button type="button" class="btn btn-primary" data-pl-ds>Заменить</button>' : '') + '</div>';
+    var ov = window.kpAccDlg('plDevBusy', h);
+    ov.querySelector('[data-pl-dx]').onclick = function () { window.kpAccClose('plDevBusy'); };
+    var s = ov.querySelector('[data-pl-ds]');
+    if (s) s.onclick = async function () {
+      s.disabled = true;
+      var x = null; try { x = await sb.rpc('kp_device_swap', {p_token: r.swap, p_device_id: getDeviceId()}); } catch (e) {}
+      var d = x && x.data;
+      if (!d || !d.ok) { s.disabled = false; var er = ov.querySelector('.acc-err'); er.textContent = (d && d.message) || 'Нет связи с сервером. Попробуйте ещё раз.'; er.hidden = false; return; }
+      window.kpAccClose('plDevBusy'); retry();
+    };
   }
   async function onTariffClick(e) {
     var bt = e.target.closest && e.target.closest('[data-pl-ask]'); if (!bt) return;
@@ -255,29 +319,30 @@
     var r = await sb.rpc('kp_admin_plan_get', Object.assign(rpcAuthParams(), {p_company: +company}));
     var d = r && r.data;
     if (!r || r.error || !d || d.ok === false) { note((d && d.message) || 'Не удалось загрузить', 'error'); return; }
-    A = {company: +company, name: d.name, plan: d.plan, mods: Object.assign({}, d.mods || {}), staff: d.staff || [], open: (d.info && d.info.open) || []};
-    MODS.forEach(function (m) { if (typeof A.mods[m] !== 'boolean') A.mods[m] = d.plan === 'master' ? false : true; });
+    A = {company: +company, name: d.name, plan: d.plan, mods: Object.assign({}, d.mods || {}), staff: d.staff || [], open: (d.info && d.info.open) || [], dev: d.devices || null, was: d.plan};
+    MODS.forEach(function (m) { if (typeof A.mods[m] !== 'boolean') A.mods[m] = m !== 'd3' && d.plan !== 'master'; });
     admDraw();
   }
   function admOn(m) {
-    if (A.plan === 'master') return (m === 'chats' || m === 'calls') && A.mods[m] === true;
+    if (A.plan === 'master') return MM.indexOf(m) > -1 && A.mods[m] === true;
+    if (m === 'd3') return A.mods.d3 === true;
     return A.mods[m] !== false;
   }
   function admDraw() {
     var D = window.kpAccDlg; if (typeof D !== 'function') return;
     var master = A.plan === 'master';
     var sw = function (m) {
-      var can = !master || m === 'chats' || m === 'calls';
+      var can = !master || MM.indexOf(m) > -1;
       if (!can) return '<span class="pl-muted">—</span>';
       var v = admOn(m);
       return '<button type="button" class="pl-sw' + (v ? ' on' : '') + '" role="switch" aria-checked="' + v + '" aria-label="' + esc(NAME[m]) + '" data-pl-sw="' + m + '"></button>';
     };
     var row = function (m) {
       var need = !master && m === 'deals' ? 'нужен для: Аналитика, Заявки с сайта' : !master && NEED_DEALS.indexOf(m) > -1 ? 'включит «Сделки и канбан»' :
-        m === 'fin' && !master ? 'роль «Бухгалтер»' : m === 'stock' && !master ? 'роль «Склад»' : '';
+        m === 'fin' && !master ? 'роль «Бухгалтер»' : m === 'stock' && !master ? 'роль «Склад»' : m === 'd3' && !D3_READY ? 'появится у компании, когда встроим 3D' : '';
       var wait = A.open.indexOf(m) > -1 ? '<em class="pl-tag pl-tag-w">просят подключить</em>' : '';
-      var dim = master && m !== 'chats' && m !== 'calls';
-      return '<div class="pl-row' + (dim ? ' pl-dim' : '') + '">' + ui(ICO[m]) + '<div class="pl-tx"><b>' + esc(NAME[m]) + '</b><span>' + esc(DESC[m]) + '</span>' +
+      var dim = master && MM.indexOf(m) < 0;
+      return '<div class="pl-row' + (dim ? ' pl-dim' : '') + '">' + ui(ICO[m]) + '<div class="pl-tx"><b>' + nm(m) + '</b><span>' + esc(DESC[m]) + '</span>' +
         (need ? '<em class="pl-tag">' + esc(need) + '</em>' : '') + wait + '</div><div class="pl-r">' + sw(m) + '</div></div>';
     };
     var h = '<div class="acc-t">' + esc(A.name) + '</div><p class="acc-s">Тариф и разделы. Меняете только вы — компания видит результат в «О сервисе» → «Ваш тариф».</p>' +
@@ -290,8 +355,8 @@
       '<div class="pl-row">' + ui('schedule') + '<div class="pl-tx"><b>График выездов</b><span>' + (master ? 'Без поля «Мастер» — все выезды его' : 'С мастерами и разделом «Мастер»') + '</span></div><div class="pl-r"><span class="pl-muted">всегда</span></div></div>' +
       (master ? '' : '<div class="pl-row">' + ui('employees') + '<div class="pl-tx"><b>Сотрудники</b><span>Роли, права, замещение</span></div><div class="pl-r"><span class="pl-muted">всегда</span></div></div>');
     if (master) {
-      h += '<div class="pl-grp">Можно подключить мастеру</div>' + row('chats') + row('calls') + '<div class="pl-grp">Только у тарифа «Компания»</div>';
-      MODS.filter(function (m) { return m !== 'chats' && m !== 'calls'; }).forEach(function (m) { h += row(m); });
+      h += '<div class="pl-grp">Можно подключить мастеру</div>' + MM.map(row).join('') + admDev() + '<div class="pl-grp">Только у тарифа «Компания»</div>';
+      MODS.filter(function (m) { return MM.indexOf(m) < 0; }).forEach(function (m) { h += row(m); });
     } else {
       GROUPS.forEach(function (g) { h += '<div class="pl-grp">' + g[0] + '</div>' + g[1].map(row).join(''); });
     }
@@ -302,6 +367,16 @@
     else ov = D('plAdm', h, true);
     ov.querySelector('.acc-x').onclick = function () { window.kpAccClose('plAdm'); };
     if (!ov.__pl) { ov.__pl = true; ov.addEventListener('click', admClick); }
+  }
+  function admDev() {   // устройства мастера: отвязать может только владелец сервиса
+    if (A.was !== 'master' || !A.dev) return '<div class="pl-grp">Устройства</div><p class="pl-s pl-dev-n">Один компьютер и один телефон — привяжутся сами при первом входе.</p>';
+    return '<div class="pl-grp">Устройства</div>' + devRows(A.dev, function (d, k) { return d ? '<button type="button" class="btn btn-ghost btn-sm" data-pl-un="' + k + '">Отвязать</button>' : ''; }) +
+      '<p class="pl-s pl-dev-n">Замен за 30 дней: ' + (+A.dev.swaps || 0) + ', из них возвратов прежнего: ' + (+A.dev.backs || 0) + (A.dev.denied ? '. Пытались войти с других устройств: ' + A.dev.denied : '') + '.</p>';
+  }
+  async function admUnbind(k) {
+    var r = await sb.rpc('kp_admin_device_reset', Object.assign(rpcAuthParams(), {p_company: A.company, p_kind: k})), d = r && r.data;
+    if (!r || r.error || !d || d.ok === false) { admErr((d && d.message) || 'Не удалось отвязать'); return; }
+    A.dev = d.devices; admDraw(); note(DNAME[k] + ' отвязан — место займёт следующий вход');
   }
   function admErr(t) { var e = document.querySelector('#plAdm .acc-err'); if (e) { e.textContent = t || ''; e.hidden = !t; } }
   function admClick(e) {
@@ -315,7 +390,7 @@
         return;
       }
       A.plan = p;
-      if (p === 'company') MODS.forEach(function (m) { if (m !== 'chats' && m !== 'calls') A.mods[m] = true; });
+      if (p === 'company') MODS.forEach(function (m) { if (MM.indexOf(m) < 0) A.mods[m] = true; });
       admDraw(); return;
     }
     if (b.hasAttribute('data-pl-sw')) {
@@ -326,6 +401,10 @@
         if (!v && m === 'deals') NEED_DEALS.forEach(function (x) { if (A.mods[x] !== false) { A.mods[x] = false; note('Выключили и «' + NAME[x] + '» — без сделок не работает'); } });
       }
       admDraw(); return;
+    }
+    if (b.hasAttribute('data-pl-un')) {   // второе нажатие подтверждает
+      if (!b.__sure) { b.__sure = true; b.textContent = 'Точно отвязать?'; return; }
+      b.disabled = true; admUnbind(b.getAttribute('data-pl-un')); return;
     }
     if (b.hasAttribute('data-pl-x')) { window.kpAccClose('plAdm'); return; }
     if (b.hasAttribute('data-pl-back')) { admDraw(); return; }
@@ -340,7 +419,7 @@
   async function admSave(force, btn) {
     btn.disabled = true; admErr('');
     var mods = {};
-    MODS.forEach(function (m) { if (A.plan === 'company' || m === 'chats' || m === 'calls') mods[m] = admOn(m); });
+    MODS.forEach(function (m) { if (A.plan === 'company' || MM.indexOf(m) > -1) mods[m] = admOn(m); });
     var r = await sb.rpc('kp_admin_plan_set', Object.assign(rpcAuthParams(), {p_company: A.company, p_plan: A.plan, p_mods: mods, p_force: !!force}));
     btn.disabled = false;
     var d = r && r.data;
@@ -381,7 +460,7 @@
     }
     if (typeof window.doLogout === 'function' && !window.doLogout.__kpPlan) {
       var lo = window.doLogout;
-      window.doLogout = function () { P = null; apply(); return lo.apply(this, arguments); };
+      window.doLogout = function () { P = null; DV = null; dvAt = 0; apply(); return lo.apply(this, arguments); };
       window.doLogout.__kpPlan = true;
     }
     fromCache(); hashGo();
@@ -392,6 +471,7 @@
   }, true);
 
   window.kpModOn = on;
+  window.kpDeviceBusy = kpDeviceBusy;
   window.kpPlanIs = function (p) { return plan() === p; };
   window.kpPlanDash = simpleDash;
   window.kpPlanAdmin = kpPlanAdmin;

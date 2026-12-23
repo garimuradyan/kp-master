@@ -7749,3 +7749,8 @@ body.kp-off-fin .emp-role-option:has(input[value="accountant"]),body.kp-off-stoc
   .imp-ft{flex-basis:100%}.imp-ft:empty,.imp-sp{display:none}
 }
 body.acc-lock #appConfirmOverlay{z-index:10060}
+
+/* ── ОКНО ДОКУМЕНТА (КП, договор, акт): поверх страницы, см. kpDocWin в pdfsave.js ── */
+.kp-docwin{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:var(--surface)}
+.kp-docwin-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--border);color:var(--text)}
+.kp-docwin iframe{flex:1;min-height:0;width:100%;border:0;background:#eef1f5;color-scheme:light}

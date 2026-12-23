@@ -66,7 +66,7 @@
     '.d .tot{width:340px;max-width:100%;margin:18px 0 0 auto}.d .tot div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}' +
     '.d .tot .f{border-top:1px solid #111;margin-top:6px;padding:8px 0 0;font-weight:700;font-size:15px}' +
     '.d .terms{margin-top:22px;font-size:12px}.d .terms ol{padding-left:18px}.d .terms li{margin-top:5px}' +
-    '.d .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;font-size:12px;align-items:end}.d .sig .l{border-bottom:1px solid #111;height:26px;margin:6px 0 3px}.d .sig small{color:#666;font-size:10.5px}' +
+    '.d .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;font-size:12px;align-items:start}.d .sig .l{border-bottom:1px solid #111;height:26px;margin:6px 0 3px}.d .sig small{color:#666;font-size:10.5px}' +
     '.d .ft{margin:28px 52px 0;padding:10px 0 26px;font-size:10.5px;color:#777}' +
     // 2. Официальное письмо
     '.o .rq{padding:30px 52px 10px;font-size:10.5px;color:#444;border-bottom:1px solid #111;display:flex;justify-content:space-between;gap:20px;align-items:flex-end}' +
@@ -110,7 +110,7 @@
     '.d .sig,.p .sig,.s .sig{grid-template-columns:1fr;gap:22px}.o .sig{grid-template-columns:1fr 1fr}.o .sig>div:nth-child(2){display:none}' +
     '.s .blk{grid-template-columns:minmax(0,1fr);gap:6px}.s .kv{grid-template-columns:minmax(0,1fr)}.s h1{font-size:24px}' +
     '.ban{height:120px}table{font-size:11px}th{font-size:10px!important}.d th,.d td,.o th,.o td,.p th,.p td{padding-left:3px;padding-right:3px}.c1{width:20px}.cu{width:30px}.cp{width:68px}.cq{width:28px}.cs{width:84px}.phs{grid-template-columns:repeat(2,minmax(0,1fr))}}';
-  var PRINT_CSS = 'body{background:#cdcdca;padding:16px 8px 40px}.page{box-shadow:0 12px 40px rgba(0,0,0,.18)}' +
+  var PRINT_CSS = 'html,body{background:#cdcdca}body{padding:16px 8px 40px}.page{box-shadow:0 12px 40px rgba(0,0,0,.18)}' +
     '.pbtn{display:block;width:100%;max-width:794px;margin:0 auto 12px;padding:13px;background:#111;color:#fff;border:0;border-radius:8px;font:700 15px "PT Sans",Arial;cursor:pointer}' +
     '@media print{.pbtn{display:none}@page{size:A4;margin:10mm 0}html,body{background:#fff!important;padding:0!important}.page{box-shadow:none;max-width:none}' +
     'tr,.tot,.sig,.terms,.blk,.phs{break-inside:avoid}h3,.sec{break-after:avoid}.ban{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
@@ -211,7 +211,7 @@
         '<div class="tot">' + totH(d) + '</div>' +
         (d.notes || d.warranty ? '<div class="terms"><b>Условия</b><ol>' + (d.notes ? '<li class="pre">' + e(d.notes) + '</li>' : '') + (d.warranty ? '<li class="pre">' + e(d.warranty) + '</li>' : '') + '</ol></div>' : '') +
         (d.photos.length ? '<div class="terms"><b>Фото оборудования</b>' + photos(d) + '</div>' : '') +
-        '<div class="sig"><div>' + (d.mgr ? 'Менеджер' : 'Исполнитель') + '<div class="l"></div><small>' + e(signName(d) || 'подпись') + '</small></div><div>Заказчик<div class="l"></div><small>' + e(d.client) + '</small></div></div></div>' +
+        '<div class="sig"><div>' + (d.mgr ? 'Менеджер' : 'Исполнитель') + '<div class="l"></div><small>' + e(signName(d) || 'подпись') + '</small></div><div>Заказчик<div class="l"></div><small>' + e(d.client || 'подпись') + '</small></div></div></div>' +
         '<div class="ft">' + e([d.company, d.footer].filter(Boolean).join(' · ')) + '</div></div>';
     },
     o: function (d) {
@@ -276,7 +276,7 @@
     if (typeof isLoggedIn === 'function' && !isLoggedIn()) { if (typeof showPublicLanding === 'function') showPublicLanding(); toast('Введите ключ доступа', 'error'); return; }
     var d = fromForm();
     var title = 'КП_' + (typeof safeFileName === 'function' ? safeFileName(getClientData().name || 'Клиент') : 'Клиент') + '_' + d.num;
-    var w = window.open('', '_blank');
+    var w = (window.kpDocWin?kpDocWin():window.open('','_blank'));
     if (!w) { toast('Разрешите всплывающие окна', 'error'); return; }
     w.document.write(docHtml(d, tplOf(settings), title, true)); w.document.close(); if (window.kpOn) kpOn.attach(w);
     try { w.document.title = title; } catch (x) { }
@@ -367,7 +367,7 @@
   }
   function showSample() {
     var d = sample(); d.banner = cur.banner; d.kc = cur.color; d.kl = cur.lv;
-    var w = window.open('', '_blank');
+    var w = (window.kpDocWin?kpDocWin():window.open('','_blank'));
     if (!w) { toast('Разрешите всплывающие окна', 'error'); return; }
     w.document.write(docHtml(d, cur.tpl, 'Пример КП', true)); w.document.close(); if (window.kpOn) kpOn.attach(w);
   }

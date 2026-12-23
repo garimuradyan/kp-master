@@ -627,7 +627,7 @@
       tr(['','<b>Обороты за период</b>','<b>'+money(r.acc)+'</b>','<b>'+money(r.paid)+'</b>',''])+'</tbody></table>'+
       '<p style="font-size:12px;margin-top:12px"><b>По данным '+E(us)+' на '+fullDate(rc.to)+' '+(Math.abs(r.close)<0.5?'задолженности нет':r.close>0?'задолженность '+E(them)+' составляет '+money(r.close):'переплата '+E(them)+' составляет '+money(-r.close))+'.</b></p>'+
       '<table style="width:100%;margin-top:36px;font-size:12px"><tr><td style="width:50%;padding-right:20px;vertical-align:top">От '+E(us)+'<br><br>_____________________ '+E(m.signer||'')+'<br><span style="font-size:10px;color:#666">М.П.</span></td><td style="vertical-align:top">От '+E(them)+'<br><br>_____________________<br><span style="font-size:10px;color:#666">М.П.</span></td></tr></table>';
-    var w=window.open('','_blank');if(!w){toast('Разрешите всплывающие окна','error');return;}
+    var w=(window.kpDocWin?kpDocWin():window.open('','_blank'));if(!w){toast('Разрешите всплывающие окна','error');return;}
     w.document.open();w.document.write('<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Акт сверки</title><style>body{font-family:Arial,sans-serif;color:#111;max-width:800px;margin:24px auto;padding:0 16px}td,th{overflow-wrap:anywhere}@media print{body{margin:0}}</style></head><body>'+body+'</body></html>');w.document.close();setTimeout(function(){try{w.print();}catch(e){}},300);
   }
 

@@ -1260,7 +1260,7 @@ function printPDF(){
     photosH+
     '<div class="ftr"><div>'+footer+'</div><div>'+esc(settings.signature||'')+'</div></div></div>'+
     '</body></html>';
-  var w=window.open('','_blank');
+  var w=(window.kpDocWin?kpDocWin():window.open('','_blank'));
   if(w){w.document.write(html);w.document.close();if(window.kpOn)kpOn.attach(w);try{w.document.title=pdfTitle;}catch(e){}}
   else toast('Разрешите всплывающие окна','error');
 }

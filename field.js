@@ -353,7 +353,7 @@
   async function actDoc(id){
     var j=job(id);if(!j)return;
     if(!docReady()){toast('Шаблон акта не загрузился — обновите страницу','error');return;}
-    var w=window.open('','_blank');if(!w){toast('Разрешите всплывающие окна для печати акта','error');return;}
+    var w=(window.kpDocWin?kpDocWin():window.open('','_blank'));if(!w){toast('Разрешите всплывающие окна для печати акта','error');return;}
     w.document.write('<p style="font-family:sans-serif">Готовлю акт…</p>');
     var f=j.field||{},corrected=!!(f.signature&&actsOf(j)[0]&&actsOf(j)[0].kind==='corrected');
     var ctx=actCtx(j,{signSrc:corrected?'':await signData(j),corrected:corrected});

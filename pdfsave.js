@@ -1,10 +1,13 @@
 /* pdfsave.js — «Сохранить как PDF» одним нажатием (решение владельца 18.12.2026).
  *
- * Окно документа (КП, договор, акт) открывается в новой вкладке. Раньше кнопка открывала окно печати
+ * Окно документа (КП, договор, акт) открывается поверх CRM (kpDocWin), а не новой вкладкой. Раньше кнопка открывала окно печати
  * браузера, где надо было ещё выбрать «Сохранить как PDF». Теперь кнопка сразу собирает PDF (jsPDF +
  * html2canvas с cdn.jsdelivr.net, грузятся только при сохранении) и скачивает файл; для бумаги — «Печать».
  * Подключён диск компании — копия файла сама ложится в папку сделки клиента (kpDisk.dealDir).
  *
+ * kpDocWin()            — окно документа: возвращает window, в него пишут document.write. Новую вкладку у части людей
+ *                         глушит браузер или блокировщик рекламы (about:blank#blocked), поэтому документ — в рамке на этой же
+ *                         странице. На iPhone и iPad печать из рамки ненадёжна — там прежняя вкладка.
  * kpPdfBar()            — разметка кнопок для окна документа (стили внутри, при печати скрыты).
  * kpSavePdf(btn)        — обработчик кнопки в окне документа; данные для диска — w.kpPdfMeta {name, phone, num, addr}.
  * kpHtmlToPdf(html)     — страница документа → PDF A4 (Blob). Листы — элементы .doc-page / .page;
@@ -153,6 +156,27 @@
     } finally { fr.remove(); }
   };
 
+  window.kpDocWin = function () {
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return window.open('', '_blank');
+    var old = document.getElementById('kpDocWin'); if (old) old.kpClose();
+    var box = document.createElement('div'), back = document.activeElement, ov = document.body.style.overflow;
+    box.id = 'kpDocWin'; box.className = 'kp-docwin'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Документ');
+    box.innerHTML = '<div class="kp-docwin-h"><b>Документ</b><button type="button" class="btn btn-ghost btn-sm">✕ Закрыть</button></div><iframe title="Документ"></iframe>';
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
+    function close() { document.removeEventListener('keydown', key, true); box.remove(); document.body.style.overflow = ov; try { if (back) back.focus(); } catch (x) { } }
+    box.kpClose = close; box.querySelector('button').addEventListener('click', close); document.addEventListener('keydown', key, true);
+    document.body.appendChild(box); document.body.style.overflow = 'hidden';
+    var fr = box.querySelector('iframe'), w = fr.contentWindow, title = document.title;
+    // имя файла в окне печати браузер берёт с заголовка страницы; Esc работает и внутри документа
+    // запись документа (document.open) снимает обработчики, поэтому ставим их после каждой загрузки рамки
+    function before() { title = document.title; document.title = w.document.title || title; }
+    function after() { document.title = title; }
+    function bind() { w.addEventListener('beforeprint', before); w.addEventListener('afterprint', after); w.addEventListener('keydown', key, true); }
+    fr.addEventListener('load', bind);
+    box.querySelector('button').focus();
+    return w;
+  };
+
   window.kpPdfBar = function (maxW) {
     var w = (maxW || 820) + 'px';
     return '<style>.pbar{display:flex;gap:10px;max-width:' + w + ';margin:0 auto 16px}.pbar button{font:600 15px -apple-system,"Segoe UI",Arial,sans-serif;border-radius:10px;padding:13px 18px;cursor:pointer;border:0}' +
@@ -172,8 +196,10 @@
     busy = true; btn.disabled = true; var label = btn.textContent; btn.textContent = 'Готовлю PDF…'; say('');
     try {
       var blob = await window.kpHtmlToPdf('<!DOCTYPE html>' + doc.documentElement.outerHTML);
-      var url = URL.createObjectURL(blob), a = doc.createElement('a');
-      a.href = url; a.download = name; a.style.display = 'none'; doc.body.appendChild(a); a.click(); a.remove();
+      // ссылку на файл нажимаем на самой странице CRM, а не внутри документа с адресом about:blank
+      var own = w && w !== window && w.parent === window ? document : doc;
+      var url = URL.createObjectURL(blob), a = own.createElement('a');
+      a.href = url; a.download = name; a.style.display = 'none'; own.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
       say('Файл «' + name + '» скачан — он в папке «Загрузки».');
       var m = w && w.kpPdfMeta;

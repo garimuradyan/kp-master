@@ -68,7 +68,7 @@
     if(types.supplyContract && window.KP_DOCUMENT_TEMPLATES && KP_DOCUMENT_TEMPLATES.supplyContract) parts.push(KP_DOCUMENT_TEMPLATES.supplyContract(ctx));
     if(!parts.length){toast('Нет шаблонов документов','error');return;}
     var html = buildDocumentPrintHtml(ctx, parts.join(''));
-    var w = win || window.open('','_blank');
+    var w = win || (window.kpDocWin?kpDocWin():window.open('','_blank'));
     if(w){w.document.open();w.document.write(html);w.document.close();if(window.kpOn)kpOn.attach(w);try{w.document.title=docFileTitle(ctx,types);}catch(e){}
       var c=ctx.client||{};try{w.kpPdfMeta={name:c.name||'',phone:c.phone||'',num:ctx.num||'',addr:c.addr||''};}catch(e){}}
     else toast('Разрешите всплывающие окна','error');

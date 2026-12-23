@@ -1773,28 +1773,28 @@ async function loadAdminData(){
     if(k.is_admin)st='<span class="status-badge status-admin">Админ</span>';
     else if(!k.is_active)st='<span class="status-badge status-blocked">✕ Заблокирован</span>';
     else if(dl===0)st='<span class="status-badge status-blocked">Истёк</span>';
-    else if(dl<=3)st='<span class="status-badge" style="background:rgba(245,158,11,.12);color:var(--warn)">' + kpIco('warn') + ' '+dl+' дн.</span>';
-    else st='<span class="status-badge status-active">✓ '+dl+' дн.</span>';
+    else if(dl<=3)st='<span class="status-badge" style="background:rgba(245,158,11,.12);color:var(--warn)">' + kpIco('warn') + '\u00a0'+dl+'\u00a0дн.</span>';
+    else st='<span class="status-badge status-active">✓\u00a0'+dl+'\u00a0дн.</span>';
     var dev=k.device_id?'<span style="font-size:11px;color:var(--text3)">Привязан</span>':'<span style="font-size:11px;color:var(--success)">Свободен</span>';
     var lu=k.last_used?new Date(k.last_used).toLocaleDateString('ru-RU'):'—';
     var act='';
     if(!k.is_admin){
-      act+='<input type="number" min="1" placeholder="Дней" id="d_'+k.id+'" style="width:65px;padding:4px 6px;font-size:12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text)"> ';
+      act+='<div class="adm-act"><input type="number" min="1" placeholder="Дней" id="d_'+k.id+'" class="adm-days"> ';
       act+='<button class="btn btn-primary btn-sm" data-kp-click="addDays('+k.id+')">+Дней</button> ';
-      if(k.is_active)act+='<button class="btn btn-danger btn-sm" data-kp-click="blockKey('+k.id+')">Блок</button> ';
-      else act+='<button class="btn btn-success btn-sm" data-kp-click="unblockKey('+k.id+')">Разблок</button> ';
-      if(k.device_id)act+='<button class="btn btn-warn btn-sm" data-kp-click="resetDevice('+k.id+')">Сброс</button> ';
-      act+='<button class="btn btn-ghost btn-sm" data-kp-click="kpPlanAdmin('+k.id+')">Тариф и разделы</button> ';
+      act+='<button class="btn btn-ghost btn-sm" data-kp-click="kpPlanAdmin('+k.id+')">Тариф и разделы</button></div><div class="adm-act">';
       act+='<button class="btn btn-ghost btn-sm" title="Выдать новый ключ: старый перестанет работать" data-kp-click="kpAdmNewKey('+k.id+')">Новый ключ</button> ';
       act+='<button class="btn btn-ghost btn-sm" title="Привязать к Telegram — ключ появится в боте в «Мои ключи»" data-kp-click="setKeyTelegram('+k.id+',\''+kpJs(k.telegram_id||'')+'\')">TG'+(k.telegram_id?' ✓':'')+'</button> ';
-      act+='<button class="btn btn-ghost btn-sm" data-kp-click="deleteKey('+k.id+')">Удалить</button>';
+      if(k.device_id)act+='<button class="btn btn-warn btn-sm" title="Отвязать устройство: войти можно будет с нового" data-kp-click="resetDevice('+k.id+')">Сброс</button> ';
+      if(k.is_active)act+='<button class="btn btn-danger btn-sm" data-kp-click="blockKey('+k.id+')">Блок</button> ';
+      else act+='<button class="btn btn-success btn-sm" data-kp-click="unblockKey('+k.id+')">Разблок</button> ';
+      act+='<button class="btn btn-ghost btn-sm" data-kp-click="deleteKey('+k.id+')">Удалить</button></div>';
     } else act+='<button class="btn btn-warn btn-sm" data-kp-click="resetDevice('+k.id+')">Сброс устройства</button>';
     return'<tr>'+ 
       '<td><code style="font-size:12px;font-weight:700;color:var(--text3)" title="Ключ скрыт. Потерял ключ — «Новый ключ»">'+esc(k.key_hint||'скрыт')+'</code></td>'+ 
-      '<td>'+esc(k.master_name||'—')+(k.is_admin?'':' <span class="pl-pill" data-plan-co="'+k.id+'" hidden></span>')+(k.telegram_id?'<div style="font-size:11px;color:var(--text3)">TG: '+esc(String(k.telegram_id))+'</div>':'')+'</td>'+ 
+      '<td>'+esc(k.master_name||'—')+(k.is_admin?'':' <span class="pl-pill" data-plan-co="'+k.id+'" hidden></span>')+(k.telegram_id&&String(k.master_name||'').indexOf(String(k.telegram_id))<0?'<div style="font-size:11px;color:var(--text3)">TG: '+esc(String(k.telegram_id))+'</div>':'')+'</td>'+ 
       '<td>'+st+'</td><td>'+dev+'</td>'+ 
       '<td style="color:var(--text2);font-size:12px">'+lu+'</td>'+ 
-      '<td><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">'+act+'</div></td></tr>';
+      '<td><div class="adm-acts">'+act+'</div></td></tr>';
   }).join('');
   loadAdminErrors();
 }

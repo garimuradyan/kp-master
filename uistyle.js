@@ -59,6 +59,13 @@
     ['Свои поля', 'fields', 'sales'], ['Диск компании', 'files', 'company'], ['Приём заявок', 'site', 'sales'], ['Телефония', 'calls', 'comm'],
     ['Чаты', 'chats', 'comm'], ['Связь с 1С', 'c1', 'money'], ['Перенос данных', 'move', 'company'], ['Журнал действий', 'history', 'company'], ['Оплата и налог', 'accountant', 'money'],
     ['ТО и гарантия', 'service', 'work'], ['Прайс', 'catalog', 'stock']];
+  // кабинет «Админ»: значки карточек, у которых своего нет
+  var ADM_ICO = {
+    news: '<path class="f" d="m3 11 18-6v14L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    err: '<path class="f" d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'
+  };
+  var ADM_CARDS = [['Заявки', 'site', 'sales'], ['Обращения в поддержку', 'chats', 'comm'], ['Оплаты', 'accountant', 'money'], ['Обучение', 'learn', 'company'],
+    ['Новости', 'news', 'comm'], ['Климат-журнал', 'journal', 'company'], ['Журнал ошибок', 'err', 'work']];
   var DEF_IC = 2;
 
   function svg(p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>'; }
@@ -115,6 +122,14 @@
   }
   /* значки карточек: один стиль и размер по всей программе, цвет группы раздела */
   function cards() {
+    Array.prototype.forEach.call(document.querySelectorAll('#page-admin .card-title'), function (t) {
+      if (t.querySelector('.icon')) return;
+      var tt = (t.textContent || '').trim(), m = ADM_CARDS.filter(function (c) { return tt.indexOf(c[0]) === 0; })[0];
+      if (!m) return;
+      var i = document.createElement('span'); i.className = 'icon kp-ci g-' + m[2];
+      i.innerHTML = svg(ICO[m[1]] || SET_ICO[m[1]] || ADM_ICO[m[1]]);
+      t.insertBefore(i, t.firstChild);
+    });
     Array.prototype.forEach.call(document.querySelectorAll('.card-title > .icon:not(.kp-ci)'), function (i) {
       var pg = i.closest('.page'), key = pg ? pg.id.slice(5) : '', grp = GRP[key] || 'company';
       if (key === 'settings') {

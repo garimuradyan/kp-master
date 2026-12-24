@@ -1819,7 +1819,7 @@ async function loadAdminErrors(){
   if(!list.length){box.innerHTML='<div style="padding:8px 0;color:var(--success)">Ошибок нет ✓</div>';return;}
   box.innerHTML=list.map(function(e){
     var when=new Date(e.last_seen).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-    var meta=[when,e.count>1?('×'+e.count):'',e.page?('раздел «'+e.page+'»'):'',e.role||'',
+    var meta=[e.robot||'',when,e.count>1?('×'+e.count):'',e.page?('раздел «'+e.page+'»'):'',e.role||'',
       e.company?e.company:(e.company_id?('компания id '+e.company_id):''),e.source?(e.source):''].filter(Boolean).join(' · ');
     return '<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px">'+
       '<div style="display:flex;gap:8px;align-items:flex-start"><code style="flex:1;min-width:0;overflow-wrap:anywhere;color:var(--danger);font-size:12px">'+esc(e.message)+'</code>'+
